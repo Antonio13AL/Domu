@@ -12,6 +12,7 @@
     "db:migrate": "node database/migrate.js",
     "db:seed": "node database/seed.js",
     "db:test:reset": "node database/reset-test.js",
+    "contract:check": "node scripts/validateContract.js",
     "lint": "eslint ."
   },
   "keywords": [],
@@ -40,6 +41,7 @@
     "@vitest/coverage-v8": "5.1.0",
     "eslint": "9.39.5",
     "globals": "17.14.0",
+    "js-yaml": "^4.3.2",
     "supertest": "7.3.2",
     "vitest": "5.1.0"
   }

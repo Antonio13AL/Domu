@@ -26,10 +26,10 @@ export default [
     },
   },
   {
-    // Los scripts CLI (`database/` y `server.js`) y el manejador de
-    // errores global comunican por consola (los 5xx deben quedar en
-    // el registro del servidor).
-    files: ["database/**/*.js", "server.js", "src/middlewares/errorHandler.js"],
+    // Los scripts CLI (`database/`, `scripts/` y `server.js`) y el
+    // manejador de errores global comunican por consola (los 5xx
+    // deben quedar en el registro del servidor).
+    files: ["database/**/*.js", "scripts/**/*.js", "server.js", "src/middlewares/errorHandler.js"],
     rules: {
       "no-console": "off",
     },
