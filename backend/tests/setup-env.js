@@ -32,3 +32,11 @@ if (testDatabase === process.env.DB_NAME) {
 
 process.env.NODE_ENV = "test";
 process.env.DB_NAME = testDatabase;
+
+// Límite global de peticiones: la suite dispara decenas de
+// peticiones desde la misma IP (127.0.0.1) y con el
+// `RATE_LIMIT_MAX` de `.env` (100) se agotaría el presupuesto,
+// produciendo 429 espurios. Se sube SOLO en test: el middleware
+// sigue montado y activo, de modo que cualquier caso puede bajar su
+// propio límite (o usar `resetKey`) y comprobar el 429.
+process.env.RATE_LIMIT_MAX = "100000";

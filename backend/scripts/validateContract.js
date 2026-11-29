@@ -293,16 +293,21 @@ async function enumerateImplementedRoutes() {
 
   const originalRouterUse = express.Router.prototype.use;
   express.Router.prototype.use = function patchedRouterUse(prefix, ...rest) {
-    if (typeof prefix === "string" && isRouter(rest[0])) {
-      mounts.push({ isApp: false, prefix, router: rest[0] });
+    const router = rest.find(isRouter);
+    if (typeof prefix === "string" && router) {
+      mounts.push({ isApp: false, prefix, router });
     }
     return originalRouterUse.call(this, prefix, ...rest);
   };
 
   const originalAppUse = express.application.use;
   express.application.use = function patchedAppUse(prefix, ...rest) {
-    if (typeof prefix === "string" && isRouter(rest[0])) {
-      mounts.push({ isApp: true, prefix, router: rest[0] });
+    // El montaje puede intercalar middlewares
+    // (`app.use("/api/v1", globalRateLimit, apiRouter)`), así que
+    // el router se busca entre todos los argumentos.
+    const router = rest.find(isRouter);
+    if (typeof prefix === "string" && router) {
+      mounts.push({ isApp: true, prefix, router });
     }
     return originalAppUse.call(this, prefix, ...rest);
   };
