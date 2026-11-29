@@ -99,6 +99,32 @@ export const USER_CREATE_FIELDS = Object.freeze([
 
 /**
  * -----------------------------------------------------------------
+ * Constante: USER_REGISTER_FIELDS
+ * Propósito: campos que `POST /auth/register` acepta recibir. El
+ * resto (`role`, `id_community`, `is_active`, `id_user`…) es de
+ * servidor: se rechaza en el origen, igual que hace la
+ * especificación OpenAPI con `additionalProperties: false`, para
+ * que ningún cliente pueda autoasignarse rol o comunidad.
+ * @type {Readonly<string[]>}
+ * -----------------------------------------------------------------
+ */
+export const USER_REGISTER_FIELDS = Object.freeze([
+  "name",
+  "surname",
+  "email",
+  "password",
+  "phone",
+  "invite_code",
+]);
+
+/** Campos que `POST /auth/login` acepta recibir. */
+const USER_LOGIN_FIELDS = Object.freeze(["email", "password"]);
+
+/** Campos que `PATCH /auth/me/password` acepta recibir. */
+const USER_PASSWORD_CHANGE_FIELDS = Object.freeze(["current_password", "new_password"]);
+
+/**
+ * -----------------------------------------------------------------
  * Función: isPlainObject
  * Propósito: comprobar que el cuerpo es un objeto JSON simple.
  * @param {unknown} value - Valor a comprobar.
@@ -158,6 +184,8 @@ export class UserModel {
   static validateRegister(data) {
     const errors = [];
     const body = typeof data === "object" && data !== null ? data : {};
+
+    pushUnknownFields(body, USER_REGISTER_FIELDS, errors);
 
     if (typeof body.name !== "string" || body.name.trim().length === 0) {
       errors.push("El nombre es obligatorio.");
@@ -224,6 +252,8 @@ export class UserModel {
     const errors = [];
     const body = typeof data === "object" && data !== null ? data : {};
 
+    pushUnknownFields(body, USER_LOGIN_FIELDS, errors);
+
     if (typeof body.email !== "string" || body.email.trim().length === 0) {
       errors.push("El correo electrónico es obligatorio.");
     } else if (!EMAIL_PATTERN.test(body.email.trim())) {
@@ -248,6 +278,8 @@ export class UserModel {
   static validatePasswordChange(data) {
     const errors = [];
     const body = typeof data === "object" && data !== null ? data : {};
+
+    pushUnknownFields(body, USER_PASSWORD_CHANGE_FIELDS, errors);
 
     if (typeof body.current_password !== "string" || body.current_password.length === 0) {
       errors.push("La contraseña actual es obligatoria.");

@@ -19,7 +19,7 @@ export class UserController {
 
   list = async (req, res, next) => {
     try {
-      const { users, pagination } = await this.#userService.list(req.query);
+      const { users, pagination } = await this.#userService.list(req.user.id, req.query);
 
       return res.status(200).json({
         status: "success",
@@ -32,7 +32,7 @@ export class UserController {
 
   create = async (req, res, next) => {
     try {
-      const { user } = await this.#userService.create(req.body);
+      const { user } = await this.#userService.create(req.body, req.user.id);
 
       return res.status(201).json({
         status: "success",
@@ -45,7 +45,7 @@ export class UserController {
 
   getById = async (req, res, next) => {
     try {
-      const { user } = await this.#userService.getById(req.params.userId);
+      const { user } = await this.#userService.getById(req.params.userId, req.user.id);
 
       return res.status(200).json({
         status: "success",
@@ -58,7 +58,7 @@ export class UserController {
 
   update = async (req, res, next) => {
     try {
-      const { user } = await this.#userService.update(req.params.userId, req.body);
+      const { user } = await this.#userService.update(req.params.userId, req.body, req.user.id);
 
       return res.status(200).json({
         status: "success",

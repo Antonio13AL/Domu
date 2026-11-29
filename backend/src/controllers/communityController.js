@@ -66,6 +66,7 @@ export class CommunityController {
       const { community } = await this.#communityService.update(
         req.params.communityId,
         req.body,
+        req.user,
       );
 
       return res.status(200).json({
@@ -82,6 +83,7 @@ export class CommunityController {
       const { community } = await this.#communityService.changeStatus(
         req.params.communityId,
         req.body,
+        req.user,
       );
 
       return res.status(200).json({
@@ -97,6 +99,7 @@ export class CommunityController {
     try {
       const { community } = await this.#communityService.rotateInviteCode(
         req.params.communityId,
+        req.user,
         req.body,
       );
 
@@ -131,6 +134,7 @@ export class CommunityController {
       const { member } = await this.#communityService.addMember(
         req.params.communityId,
         req.body,
+        req.user,
       );
 
       return res.status(200).json({
@@ -148,6 +152,7 @@ export class CommunityController {
         req.params.communityId,
         req.params.userId,
         req.body,
+        req.user,
       );
 
       return res.status(200).json({
@@ -164,6 +169,7 @@ export class CommunityController {
       const { member } = await this.#communityService.removeMember(
         req.params.communityId,
         req.params.userId,
+        req.user,
       );
 
       return res.status(200).json({

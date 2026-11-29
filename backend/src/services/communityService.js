@@ -91,19 +91,18 @@ export class CommunityService {
   /**
    * -----------------------------------------------------------------
    * El método es: #assertCommunityReadable
-   * Su propósito es autorizar la lectura de una comunidad: el presidente
-   * entra siempre; el vecino, solo si es miembro.
+   * Su propósito es autorizar el acceso a una comunidad: solo se
+   * entra si se es miembro activo de ella. El rol no es un pase:
+   * un `PRESIDENT` de otra comunidad recibe 403 igual que un
+   * vecino ajeno (regla «the president manages their community»
+   * de `backend-rules.md` y respuestas `403` del contrato).
    * @param {object} community - Fila de la comunidad.
    * @param {object} requester - `{ id, role }` del token.
    * @returns {Promise<void>}
-   * @throws {AppError} 403 si el vecino no pertenece a la comunidad.
+   * @throws {AppError} 403 si el solicitante no es miembro.
    * -----------------------------------------------------------------
    */
   async #assertCommunityReadable(community, requester) {
-    if (requester.role === "PRESIDENT") {
-      return;
-    }
-
     const membership = await this.#communityRepository.findUserCommunityId(requester.id);
 
     if (!membership || membership.id_community !== community.id_community) {
@@ -278,8 +277,9 @@ export class CommunityService {
    *   404 si no existe.
    * -----------------------------------------------------------------
    */
-  async update(communityId, input) {
+  async update(communityId, input, requester) {
     const community = await this.#loadCommunity(communityId);
+    await this.#assertCommunityReadable(community, requester);
 
     const errors = CommunityModel.validateUpdate(input);
     if (errors.length > 0) {
@@ -312,8 +312,9 @@ export class CommunityService {
    * @throws {AppError} 400 si el cuerpo no vale, 404 si no existe.
    * -----------------------------------------------------------------
    */
-  async changeStatus(communityId, input) {
+  async changeStatus(communityId, input, requester) {
     const community = await this.#loadCommunity(communityId);
+    await this.#assertCommunityReadable(community, requester);
 
     const errors = CommunityModel.validateStatusChange(input);
     if (errors.length > 0) {
@@ -338,8 +339,9 @@ export class CommunityService {
    *   409 si el código indicado ya pertenece a otra comunidad.
    * -----------------------------------------------------------------
    */
-  async rotateInviteCode(communityId, input = {}) {
+  async rotateInviteCode(communityId, requester, input = {}) {
     const community = await this.#loadCommunity(communityId);
+    await this.#assertCommunityReadable(community, requester);
 
     const errors = CommunityModel.validateInviteRotation(input);
     if (errors.length > 0) {
@@ -426,8 +428,9 @@ export class CommunityService {
    *   usuario ya está vinculado aquí o en otra comunidad.
    * -----------------------------------------------------------------
    */
-  async addMember(communityId, input) {
+  async addMember(communityId, input, requester) {
     const community = await this.#loadCommunity(communityId);
+    await this.#assertCommunityReadable(community, requester);
 
     const errors = CommunityModel.validateMemberLink(input);
     if (errors.length > 0) {
@@ -482,8 +485,9 @@ export class CommunityService {
    *   comunidad o el miembro no existen.
    * -----------------------------------------------------------------
    */
-  async updateMember(communityId, userId, input) {
+  async updateMember(communityId, userId, input, requester) {
     const community = await this.#loadCommunity(communityId);
+    await this.#assertCommunityReadable(community, requester);
     const idUser = this.#parseId(userId, "userId");
 
     const errors = CommunityModel.validateMemberUpdate(input);
@@ -529,8 +533,9 @@ export class CommunityService {
    * @throws {AppError} 
    * -----------------------------------------------------------------
    */
-  async removeMember(communityId, userId) {
+  async removeMember(communityId, userId, requester) {
     const community = await this.#loadCommunity(communityId);
+    await this.#assertCommunityReadable(community, requester);
     const idUser = this.#parseId(userId, "userId");
 
     const member = await this.#communityRepository.findMemberById(

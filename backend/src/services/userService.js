@@ -12,6 +12,7 @@ import { AppError } from "../utils/AppError.js";
 import { UserModel, USER_SORT_FIELDS, USER_UPDATABLE_FIELDS } from "../models/User.js";
 import { buildPagination, parseListParams } from "../utils/pagination.js";
 import { UserRepository } from "../repositories/userRepository.js";
+import { MembershipService } from "./membershipService.js";
 import { hashPassword } from "../security/encryption.js";
 
 /** Mensaje único de conflicto de correo. */
@@ -19,9 +20,11 @@ const EMAIL_CONFLICT = "No se pudo completar la operación con los datos proporc
 
 export class UserService {
   #userRepository;
+  #membership;
 
   constructor() {
     this.#userRepository = new UserRepository();
+    this.#membership = new MembershipService();
   }
 
   /**
@@ -50,15 +53,57 @@ export class UserService {
 
   /**
    * -----------------------------------------------------------------
+   * Método: #requesterCommunityId
+   * Propósito: recuperar la comunidad del presidente que llama. La
+   * gestión de usuarios está acotada a ella («the president manages
+   * their community»): sin comunidad no hay nada que gestionar.
+   * @param {number} requesterId - `req.user.id`.
+   * @returns {Promise<number | null>} `id_community` o `null`.
+   * @throws {AppError} 401 si la cuenta no existe o está inactiva.
+   * -----------------------------------------------------------------
+   */
+  async #requesterCommunityId(requesterId) {
+    const member = await this.#membership.loadMember(requesterId);
+
+    return member.id_community === null || member.id_community === undefined
+      ? null
+      : Number(member.id_community);
+  }
+
+  /**
+   * -----------------------------------------------------------------
+   * Método: #assertTargetInRequesterCommunity
+   * Propósito: exigir que el usuario objetivo pertenezca a la
+   * comunidad del solicitante (IDOR / escalada entre comunidades).
+   * @param {object} target - Fila del usuario objetivo.
+   * @param {number} requesterId - `req.user.id`.
+   * @returns {Promise<number>} `id_community` del solicitante.
+   * @throws {AppError} 403 si es de otra comunidad o no tiene.
+   * -----------------------------------------------------------------
+   */
+  async #assertTargetInRequesterCommunity(target, requesterId) {
+    const communityId = await this.#requesterCommunityId(requesterId);
+
+    if (communityId === null || Number(target.id_community) !== communityId) {
+      throw AppError.forbidden("No pertenece a esta comunidad.");
+    }
+
+    return communityId;
+  }
+
+  /**
+   * -----------------------------------------------------------------
    * El método: list
    * El propósito es listar el listado paginado con filtros (`GET /users`).
+   * @param {number} requesterId - `req.user.id` (presidente).
    * @param {object} query - `req.query`.
    * @returns {Promise<{ users: object[], pagination: object }>} y
    *   `page`, `limit`, `total`, `total_pages`.
-   * @throws {AppError} 400 si un filtro o la paginación no valen.
+   * @throws {AppError} 400 si un filtro o la paginación no valen,
+   *   403 si se pide la comunidad de otro.
    * -----------------------------------------------------------------
    */
-  async list(query = {}) {
+  async list(requesterId, query = {}) {
     const params = parseListParams(query, {
       allowed: USER_SORT_FIELDS,
       defaultField: "created_at",
@@ -91,6 +136,17 @@ export class UserService {
       }
     }
 
+    // El listado siempre se acota a la comunidad del solicitante:
+    // un presidente no ve ni gestiona usuarios de otras comunidades.
+    const requesterCommunityId = await this.#requesterCommunityId(requesterId);
+
+    if (requesterCommunityId === null) {
+      return {
+        users: [],
+        pagination: buildPagination({ page: params.page, limit: params.limit, total: 0 }),
+      };
+    }
+
     if (query.id_community !== undefined && query.id_community !== "") {
       const raw = String(query.id_community).trim();
       if (!/^\d{1,16}$/.test(raw) || Number(raw) < 1) {
@@ -99,8 +155,12 @@ export class UserService {
           received: raw,
         });
       }
-      filters.idCommunity = Number(raw);
+      if (Number(raw) !== requesterCommunityId) {
+        throw AppError.forbidden("No pertenece a esta comunidad.");
+      }
     }
+
+    filters.idCommunity = requesterCommunityId;
 
     const [total, rows] = await Promise.all([
       this.#userRepository.countAll(filters),
@@ -122,13 +182,15 @@ export class UserService {
    * @throws {AppError} 400 si el id no vale, 404 si no existe.
    * -----------------------------------------------------------------
    */
-  async getById(userId) {
+  async getById(userId, requesterId) {
     const id = this.#parseId(userId);
     const row = await this.#userRepository.findById(id);
 
     if (!row) {
       throw AppError.notFound("El usuario solicitado no existe.");
     }
+
+    await this.#assertTargetInRequesterCommunity(row, requesterId);
 
     return { user: UserModel.toSafeUser(row) };
   }
@@ -143,7 +205,13 @@ export class UserService {
    *   valen; 409 si el correo ya está en uso.
    * -----------------------------------------------------------------
    */
-  async create(input) {
+  async create(input, requesterId) {
+    const requesterCommunityId = await this.#requesterCommunityId(requesterId);
+
+    if (requesterCommunityId === null) {
+      throw AppError.forbidden("No pertenece a una comunidad: no puede crear usuarios.");
+    }
+
     const errors = UserModel.validateAdminCreate(input);
     if (errors.length > 0) {
       throw AppError.validation("Los datos del usuario no son válidos.", { errors });
@@ -151,6 +219,12 @@ export class UserService {
 
     const body = typeof input === "object" && input !== null ? input : {};
     const email = body.email.trim().toLowerCase();
+
+    // La cuenta nace siempre en la comunidad del presidente que
+    // llama: no puede crear usuarios en comunidades ajenas.
+    if (Number.isSafeInteger(body.id_community) && body.id_community !== requesterCommunityId) {
+      throw AppError.forbidden("No pertenece a esta comunidad.");
+    }
 
     const existing = await this.#userRepository.findByEmail(email);
     if (existing) {
@@ -172,7 +246,7 @@ export class UserService {
         // El rol solo se acepta si es un valor del enum. En caso contrario, si no
         // llega, la cuenta nace como vecina.
         role: typeof body.role === "string" && body.role !== "" ? body.role : Role.NEIGHBOR,
-        idCommunity: Number.isSafeInteger(body.id_community) ? body.id_community : null,
+        idCommunity: requesterCommunityId,
         housing: typeof body.housing === "string" && body.housing !== "" ? body.housing : null,
       });
     } catch (error) {
@@ -201,7 +275,7 @@ export class UserService {
    *   404 si no existe, 409 si el correo pertenece a otro usuario.
    * -----------------------------------------------------------------
    */
-  async update(userId, input) {
+  async update(userId, input, requesterId) {
     const id = this.#parseId(userId);
 
     const errors = UserModel.validateUserUpdate(input);
@@ -213,6 +287,11 @@ export class UserService {
     if (!existing) {
       throw AppError.notFound("El usuario solicitado no existe.");
     }
+
+    const requesterCommunityId = await this.#assertTargetInRequesterCommunity(
+      existing,
+      requesterId,
+    );
 
     const body = typeof input === "object" && input !== null ? input : {};
     const fields = {};
@@ -232,6 +311,15 @@ export class UserService {
     }
     if (Object.hasOwn(fields, "housing") && fields.housing !== null && fields.housing.trim() === "") {
       fields.housing = null;
+    }
+
+    // Una cuenta no puede moverse a otra comunidad desde aquí: para
+    // vincular o desvincular se usan los endpoints de miembros.
+    if (Object.hasOwn(fields, "id_community") && Number(fields.id_community) !== requesterCommunityId) {
+      throw AppError.forbidden("No puede cambiarse la comunidad de una cuenta desde aquí.");
+    }
+    if (Object.hasOwn(fields, "id_community")) {
+      delete fields.id_community;
     }
 
     if (fields.email) {
@@ -289,6 +377,8 @@ export class UserService {
     if (!existing) {
       throw AppError.notFound("El usuario solicitado no existe.");
     }
+
+    await this.#assertTargetInRequesterCommunity(existing, requesterId);
 
     await this.#userRepository.updateStatus(id, isActive);
 
