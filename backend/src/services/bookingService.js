@@ -194,7 +194,7 @@ function parseBookingFilters(query = {}) {
  * -----------------------------------------------------------------
  * Función: parseAvailabilityQuery
  * Propósito: validar los parámetros de
- * `GET /communities/:communityId/bookings/availability`.
+ * `GET /bookings/availability/communities/:communityId`.
  *   · `space_name` y `booking_date` son obligatorios.
  *   · `exclude_booking_id` es opcional (al editar la propia).
  * @param {object} [query] - `req.query`.
@@ -394,7 +394,7 @@ export class BookingService {
    * -----------------------------------------------------------------
    * Método: list
    * Propósito: listado paginado de reservas de una comunidad
-   * (`GET /communities/:communityId/bookings`).
+   * (`GET /bookings/communities/:communityId`).
    * @param {unknown} communityId - `req.params.communityId`.
    * @param {object} query - `req.query`.
    * @param {number} userId - Usuario autenticado.
@@ -436,7 +436,7 @@ export class BookingService {
    * -----------------------------------------------------------------
    * Método: getAvailability
    * Propósito: franjas ocupadas de un espacio en una fecha
-   * (`GET /communities/:communityId/bookings/availability`).
+   * (`GET /bookings/availability/communities/:communityId`).
    *   · Lectura sin bloqueo: responde con las reservas que ocupan
    *     el hueco (`PENDING`/`CONFIRMED`), no con la disponibilidad
    *     calculada, para que la rejilla del frontend pinte las franjas
@@ -481,7 +481,7 @@ export class BookingService {
    * -----------------------------------------------------------------
    * Método: create
    * Propósito: alta de reserva
-   * (`POST /communities/:communityId/bookings`). Nace en `PENDING`
+   * (`POST /bookings/communities/:communityId`). Nace en `PENDING`
    * y el solapamiento se decide dentro de una transacción con
    * `SELECT ... FOR UPDATE`.
    * @param {unknown} communityId - `req.params.communityId`.

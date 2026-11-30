@@ -11,7 +11,7 @@
 //
 // Aplicación:
 //
-//   · **Global** (`RATE_LIMIT_MAX`) → montado en `app.use("/api/v1",
+//   · Global (`RATE_LIMIT_MAX`) → montado en `app.use("/api/v1",
 //     …)` antes de cualquier router: protege toda la API, también
 //     los endpoints que no son de autenticación. Es el límite que
 //     exige la checklist de seguridad del proyecto.

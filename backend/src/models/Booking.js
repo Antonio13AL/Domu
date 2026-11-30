@@ -54,7 +54,7 @@ export const BOOKING_MAX_ADVANCE_DAYS = Object.freeze({ value: 30 });
 /**
  * -----------------------------------------------------------------
  * Constante: BOOKING_CREATE_FIELDS
- * Propósito: campos que `POST /communities/:communityId/bookings`
+ * Propósito: campos que `POST /bookings/communities/:communityId`
  * acepta recibir. Los identificadores y el estado son de servidor.
  * @type {Readonly<string[]>}
  * -----------------------------------------------------------------
@@ -291,7 +291,7 @@ export class BookingModel {
   /**
    * -----------------------------------------------------------------
    * Función: validateBookingCreate
-   * Propósito: validar `POST /communities/:communityId/bookings`.
+   * Propósito: validar `POST /bookings/communities/:communityId`.
    * @param {object} data - Cuerpo de la petición.
    * @param {string | Date} [referenceDate] - Fecha de referencia
    * (por defecto, hoy en UTC); existe para los tests.

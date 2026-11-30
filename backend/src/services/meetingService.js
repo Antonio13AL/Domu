@@ -148,7 +148,7 @@ export class MeetingService {
    * -----------------------------------------------------------------
    * Método: listMeetings
    * Propósito: listado paginado de reuniones de una comunidad
-   * (`GET /communities/:communityId/meetings`).
+   * (`GET /meetings/communities/:communityId`).
    * @param {unknown} communityId - `req.params.communityId`.
    * @param {object} query - `req.query`.
    * @param {number} requesterId - `req.user.id`.
@@ -192,7 +192,7 @@ export class MeetingService {
   /**
    * -----------------------------------------------------------------
    * Método: createMeeting
-   * Propósito: crear una reunión (`POST /communities/:communityId/meetings`).
+   * Propósito: crear una reunión (`POST /meetings/communities/:communityId`).
    * @param {unknown} communityId - `req.params.communityId`.
    * @param {object} input - `req.body`.
    * @param {number} requesterId - `req.user.id`.

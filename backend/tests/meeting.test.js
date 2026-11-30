@@ -83,7 +83,7 @@ function auth(token) {
  */
 async function createMeeting(title) {
   const response = await request(app)
-    .post(`${API}/communities/1/meetings`)
+    .post(`${API}/meetings/communities/1`)
     .set(auth(presidentToken))
     .send({
       date: "2027-01-15",
@@ -109,7 +109,7 @@ async function createMeeting(title) {
  */
 async function createVote(meetingId, window = {}) {
   const response = await request(app)
-    .post(`${API}/meetings/${meetingId}/votes`)
+    .post(`${API}/votes/meetings/${meetingId}`)
     .set(auth(presidentToken))
     .send({ title: "Votación de prueba", description: "Desarrollo.", ...window });
 
@@ -167,9 +167,9 @@ afterAll(async () => {
   await closePool();
 });
 
-describe("GET /communities/:communityId/meetings", () => {
+describe("GET /meetings/communities/:communityId", () => {
   it("devuelve 401 sin token", async () => {
-    const response = await request(app).get(`${API}/communities/1/meetings`);
+    const response = await request(app).get(`${API}/meetings/communities/1`);
 
     expect(response.status).toBe(401);
     expect(response.body.status).toBe("error");
@@ -178,7 +178,7 @@ describe("GET /communities/:communityId/meetings", () => {
 
   it("lista las reuniones de la comunidad para cualquier miembro", async () => {
     const response = await request(app)
-      .get(`${API}/communities/1/meetings`)
+      .get(`${API}/meetings/communities/1`)
       .set(auth(neighborToken));
 
     expect(response.status).toBe(200);
@@ -202,7 +202,7 @@ describe("GET /communities/:communityId/meetings", () => {
 
   it("devuelve 403 a un miembro de otra comunidad", async () => {
     const response = await request(app)
-      .get(`${API}/communities/1/meetings`)
+      .get(`${API}/meetings/communities/1`)
       .set(auth(outsiderToken));
 
     expect(response.status).toBe(403);
@@ -211,7 +211,7 @@ describe("GET /communities/:communityId/meetings", () => {
 
   it("devuelve 403 si la comunidad no existe, sin revelar su existencia", async () => {
     const response = await request(app)
-      .get(`${API}/communities/99999/meetings`)
+      .get(`${API}/meetings/communities/99999`)
       .set(auth(neighborToken));
 
     expect(response.status).toBe(403);
@@ -219,7 +219,7 @@ describe("GET /communities/:communityId/meetings", () => {
 
   it("rechaza un filtro de estado inválido", async () => {
     const response = await request(app)
-      .get(`${API}/communities/1/meetings?state=NOPE`)
+      .get(`${API}/meetings/communities/1?state=NOPE`)
       .set(auth(neighborToken));
 
     expect(response.status).toBe(400);
@@ -227,10 +227,10 @@ describe("GET /communities/:communityId/meetings", () => {
   });
 });
 
-describe("POST /communities/:communityId/meetings", () => {
+describe("POST /meetings/communities/:communityId", () => {
   it("prohíbe crear reuniones a un vecino", async () => {
     const response = await request(app)
-      .post(`${API}/communities/1/meetings`)
+      .post(`${API}/meetings/communities/1`)
       .set(auth(neighborToken))
       .send({
         date: "2027-02-01",
@@ -245,7 +245,7 @@ describe("POST /communities/:communityId/meetings", () => {
 
   it("valida los datos de la reunión", async () => {
     const response = await request(app)
-      .post(`${API}/communities/1/meetings`)
+      .post(`${API}/meetings/communities/1`)
       .set(auth(presidentToken))
       .send({
         date: "2027-02-30",
@@ -264,7 +264,7 @@ describe("POST /communities/:communityId/meetings", () => {
 
   it("crea la reunión en estado SCHEDULED", async () => {
     const response = await request(app)
-      .post(`${API}/communities/1/meetings`)
+      .post(`${API}/meetings/communities/1`)
       .set(auth(presidentToken))
       .send({
         date: "2027-03-01",
@@ -287,7 +287,7 @@ describe("POST /communities/:communityId/meetings", () => {
 
   it("impide al presidente de una comunidad gestionar otra", async () => {
     const response = await request(app)
-      .post(`${API}/communities/2/meetings`)
+      .post(`${API}/meetings/communities/2`)
       .set(auth(presidentToken))
       .send({
         date: "2027-03-02",
@@ -535,7 +535,7 @@ describe("Asistencia", () => {
 describe("Votaciones de una reunión", () => {
   it("lista las votaciones de la reunión", async () => {
     const response = await request(app)
-      .get(`${API}/meetings/${operationalMeetingId}/votes`)
+      .get(`${API}/votes/meetings/${operationalMeetingId}`)
       .set(auth(neighborToken));
 
     expect(response.status).toBe(200);
@@ -545,7 +545,7 @@ describe("Votaciones de una reunión", () => {
 
   it("prohíbe crear votaciones a un vecino", async () => {
     const response = await request(app)
-      .post(`${API}/meetings/${operationalMeetingId}/votes`)
+      .post(`${API}/votes/meetings/${operationalMeetingId}`)
       .set(auth(neighborToken))
       .send({ title: "No autorizada" });
 
@@ -554,7 +554,7 @@ describe("Votaciones de una reunión", () => {
 
   it("devuelve 409 al crear votaciones en una reunión cerrada", async () => {
     const response = await request(app)
-      .post(`${API}/meetings/${lifecycleMeetingId}/votes`)
+      .post(`${API}/votes/meetings/${lifecycleMeetingId}`)
       .set(auth(presidentToken))
       .send({ title: "Sobre junta cerrada" });
 
@@ -564,7 +564,7 @@ describe("Votaciones de una reunión", () => {
 
   it("crea la votación en estado DRAFT", async () => {
     const response = await request(app)
-      .post(`${API}/meetings/${operationalMeetingId}/votes`)
+      .post(`${API}/votes/meetings/${operationalMeetingId}`)
       .set(auth(presidentToken))
       .send({ title: "Ampliación de la cubierta" });
 

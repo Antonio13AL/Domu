@@ -174,7 +174,7 @@ export class IssueService {
    * -----------------------------------------------------------------
    * Método: list
    * Propósito: listado de incidencias de una comunidad con filtros
-   * (`GET /communities/:communityId/issues`).
+   * (`GET /issues/communities/:communityId`).
    * @param {unknown} communityId - `req.params.communityId`.
    * @param {object} query - `req.query`.
    * @param {number} userId - Usuario autenticado.
@@ -218,7 +218,7 @@ export class IssueService {
    * -----------------------------------------------------------------
    * Método: create
    * Propósito: alta de incidencia
-   * (`POST /communities/:communityId/issues`). El autor es siempre
+   * (`POST /issues/communities/:communityId`). El autor es siempre
    * el usuario autenticado y el estado inicial `PENDING`.
    * @param {unknown} communityId - `req.params.communityId`.
    * @param {object} data - `req.body`.

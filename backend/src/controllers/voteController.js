@@ -2,10 +2,6 @@
 // Controlador de votaciones.
 // =============================================================
 //
-// Dominio propio: todas las rutas cuyo recurso es una votación,
-// incluido el listado y la creación como subrecurso de una reunión
-// (`/meetings/:meetingId/votes`).
-//
 // Extrae `req.params`, `req.query`, `req.body` y `req.user`, llama
 // al servicio y responde con:
 //
@@ -25,7 +21,7 @@ export class VoteController {
   }
 
   /**
-   * GET /api/v1/meetings/:meetingId/votes — 200 con el listado y la paginación.
+   * GET /api/v1/votes/meetings/:meetingId — 200 con el listado y la paginación.
    */
   listVotes = async (req, res, next) => {
     try {
@@ -45,7 +41,7 @@ export class VoteController {
   };
 
   /**
-   * POST /api/v1/meetings/:meetingId/votes — 201 con la votación creada.
+   * POST /api/v1/votes/meetings/:meetingId — 201 con la votación creada.
    */
   createVote = async (req, res, next) => {
     try {

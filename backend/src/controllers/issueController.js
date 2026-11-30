@@ -21,7 +21,7 @@ export class IssueController {
   }
 
   /**
-   * GET /api/v1/communities/:communityId/issues — 200 con listado
+   * GET /api/v1/issues/communities/:communityId — 200 con listado
    * y paginación.
    */
   list = async (req, res, next) => {
@@ -42,7 +42,7 @@ export class IssueController {
   };
 
   /**
-   * POST /api/v1/communities/:communityId/issues — 201 con la
+   * POST /api/v1/issues/communities/:communityId — 201 con la
    * incidencia creada.
    */
   create = async (req, res, next) => {

@@ -7,12 +7,12 @@
 // que es por donde tiene que pasar una petición de verdad.
 //
 // Cobertura exigida:
-//   · dos creaciones **simultáneas** de la misma franja → solo una
+//   · dos creaciones simultáneas de la misma franja → solo una
 //     es efectiva; la otra responde `409 CONFLICT` y en la base de
 //     datos queda UNA sola fila;
 //   · control: dos creaciones simultáneas en franjas distintas →
 //     ambas se crean (el bloqueo no serializa de más);
-//   · dos **ediciones** simultáneas de reservas distintas hacia la
+//   · dos ediciones simultáneas de reservas distintas hacia la
 //     misma franja → solo una se aplica: el chequeo y el `UPDATE`
 //     corren en la misma transacción y bajo el candado de la
 //     comunidad.
@@ -148,9 +148,9 @@ afterAll(async () => {
 });
 
 // ===============================================================
-describe("POST /communities/:communityId/bookings — concurrencia", () => {
+describe("POST /bookings/communities/:communityId — concurrencia", () => {
   it("dos altas simultáneas de la misma franja: solo una es efectiva", async () => {
-    const url = `${BASE}/communities/${communityId}/bookings`;
+    const url = `${BASE}/bookings/communities/${communityId}`;
 
     const [first, second] = await Promise.all([
       request(app).post(url).set(auth(neighborToken)).send(bookingBody("16:00", "18:00")),
@@ -177,7 +177,7 @@ describe("POST /communities/:communityId/bookings — concurrencia", () => {
   });
 
   it("dos altas simultáneas en franjas distintas: ambas se crean", async () => {
-    const url = `${BASE}/communities/${communityId}/bookings`;
+    const url = `${BASE}/bookings/communities/${communityId}`;
 
     const [morning, evening] = await Promise.all([
       request(app).post(url).set(auth(neighborToken)).send(bookingBody("09:00", "11:00")),
@@ -191,7 +191,7 @@ describe("POST /communities/:communityId/bookings — concurrencia", () => {
   });
 
   it("dos ediciones simultáneas hacia la misma franja: solo una se aplica", async () => {
-    const url = `${BASE}/communities/${communityId}/bookings`;
+    const url = `${BASE}/bookings/communities/${communityId}`;
 
     // Dos reservas propias en frangas distintas de la misma fecha.
     const first = await request(app)

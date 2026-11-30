@@ -2,19 +2,21 @@
 // Rutas de votaciones.
 // =============================================================
 //
-// Dominio propio: las siete rutas cuyo recurso es una votación,
-// incluidas el listado y la creación como subrecurso de una reunión.
-// Las de reunión y asistencia están en `meetingRoutes.js`.
+// Se monta en `/votes` (el prefijo lo aporta `index.js`), así que
+// aquí solo se declaran rutas relativas a ese prefijo. El
+// listado y la creación son un subrecurso de la reunión; el resto
+// operan sobre la votación. Las de reunión y asistencia están en
+// `meetingRoutes.js`.
 //
-// | Método | Ruta                                       | Rol             | Descripción                |
-// | ------ | ------------------------------------------ | --------------- | -------------------------- |
-// | GET    | /meetings/:meetingId/votes                 | Miembro/Admin   | Listar votaciones          |
-// | POST   | /meetings/:meetingId/votes                 | Admin           | Crear votación             |
-// | GET    | /votes/:voteId                             | Miembro/Admin   | Detalle                    |
-// | PATCH  | /votes/:voteId                             | Admin           | Editar en DRAFT            |
-// | PATCH  | /votes/:voteId/status                      | Admin           | Abrir/cerrar               |
-// | POST   | /votes/:voteId/responses                   | Miembro         | Votar                      |
-// | GET    | /votes/:voteId/results                     | Admin/Miembro   | Resultados (vecino: CLOSED)|
+// | Método | Ruta                            | Rol             | Descripción                 |
+// | ------ | ------------------------------- | --------------- | --------------------------- |
+// | GET    | /votes/meetings/:meetingId      | Miembro/Admin   | Listar votaciones           |
+// | POST   | /votes/meetings/:meetingId      | Admin           | Crear votación              |
+// | GET    | /votes/:voteId                  | Miembro/Admin   | Detalle                     |
+// | PATCH  | /votes/:voteId                  | Admin           | Editar en `DRAFT`           |
+// | PATCH  | /votes/:voteId/status           | Admin           | Abrir/cerrar                |
+// | POST   | /votes/:voteId/responses        | Miembro         | Votar                       |
+// | GET    | /votes/:voteId/results          | Admin/Miembro   | Resultados (vecino: CLOSED) |
 //
 // Las etiquetas de rol son:
 // «Miembro» = NEIGHBOR y «Admin» = PRESIDENT. Las rutas «Miembro/
@@ -39,40 +41,37 @@ const presidentOnly = authorizeRoles(["PRESIDENT"]);
 const neighborOnly = authorizeRoles(["NEIGHBOR"]);
 
 // -------------------------------------------------------------
-// Votaciones de una reunión
+// Votaciones de una reunión → `/votes/meetings/:meetingId`
 // -------------------------------------------------------------
-router.get(
-  "/meetings/:meetingId/votes",
-  authenticateToken,
-  controller.listVotes,
-);
+router.get("/meetings/:meetingId", authenticateToken, controller.listVotes);
 router.post(
-  "/meetings/:meetingId/votes",
+  "/meetings/:meetingId",
   authenticateToken,
   presidentOnly,
   controller.createVote,
 );
 
 // -------------------------------------------------------------
-// Votación
+// Votación → `/votes/:voteId`
 // -------------------------------------------------------------
-router.get("/votes/:voteId", authenticateToken, controller.getVote);
-// La ruta con sufijo se declara antes que la genérica por claridad.
-router.get("/votes/:voteId/results", authenticateToken, controller.getResults);
+router.get("/:voteId/results", authenticateToken, controller.getResults);
+router.get("/:voteId", authenticateToken, controller.getVote);
+
 router.patch(
-  "/votes/:voteId/status",
+  "/:voteId/status",
   authenticateToken,
   presidentOnly,
   controller.changeVoteStatus,
 );
 router.patch(
-  "/votes/:voteId",
+  "/:voteId",
   authenticateToken,
   presidentOnly,
   controller.updateVote,
 );
+
 router.post(
-  "/votes/:voteId/responses",
+  "/:voteId/responses",
   authenticateToken,
   neighborOnly,
   controller.castVote,

@@ -2,21 +2,15 @@
 // Rutas de reservas de espacios comunes
 // =============================================================
 //
-// Se monta en la raíz del prefijo `/api/v1`
-//
 // | Método | Ruta                                            | Rol           | Descripción                 |
 // | ------ | ----------------------------------------------- | ------------- | --------------------------- |
-// | GET    | /communities/:communityId/bookings              | Miembro/Admin | Listado con filtros y pag.  |
-// | GET    | /communities/:communityId/bookings/availability | Miembro/Admin | Franjas ocupadas del espacio|
-// | POST   | /communities/:communityId/bookings              | Miembro/Admin | Crear (nace `PENDING`)      |
+// | GET    | /bookings/communities/:communityId              | Miembro/Admin | Listado con filtros y pag.  |
+// | GET    | /bookings/availability/communities/:communityId | Miembro/Admin | Franjas ocupadas del espacio|
+// | POST   | /bookings/communities/:communityId              | Miembro/Admin | Crear (nace `PENDING`)      |
 // | GET    | /bookings/:bookingId                            | Autor/Admin   | Detalle                     |
 // | PATCH  | /bookings/:bookingId                            | Autor/Admin   | Editar mientras `PENDING`   |
 // | PATCH  | /bookings/:bookingId/status                     | Admin         | Confirmar/rechazar/cancelar |
-// | DELETE | /bookings/:bookingId                           | Autor/Admin   | Cancelar (no borra la fila) |
-//
-// Todas las rutas se declaran **absolutas** (sin prefijo del
-// montaje), igual que incidencias, reuniones y votaciones, porque
-// este router cuelga de la raíz de `/api/v1`.
+// | DELETE | /bookings/:bookingId                            | Autor/Admin   | Cancelar (no borra la fila) |
 //
 // «Admin» = `PRESIDENT`, «Miembro» = `NEIGHBOR` y «Autor» es la
 // propiedad de la reserva. En la capa de ruta solo se
@@ -39,38 +33,38 @@ const controller = new BookingController();
 const presidentOnly = authorizeRoles(["PRESIDENT"]);
 
 // -------------------------------------------------------------
-// Reservas de la comunidad (`/communities/:communityId/bookings`)
+// Reservas de la comunidad
 // -------------------------------------------------------------
 router.get(
-  "/communities/:communityId/bookings",
+  "/communities/:communityId",
   authenticateToken,
   controller.list,
 );
 router.get(
-  "/communities/:communityId/bookings/availability",
+  "/availability/communities/:communityId",
   authenticateToken,
   controller.getAvailability,
 );
 router.post(
-  "/communities/:communityId/bookings",
+  "/communities/:communityId",
   authenticateToken,
   controller.create,
 );
 
 // -------------------------------------------------------------
-// Reserva concreta (`/bookings/:bookingId`)
+// Reserva concreta
 // -------------------------------------------------------------
-router.get("/bookings/:bookingId", authenticateToken, controller.getById);
-router.patch("/bookings/:bookingId", authenticateToken, controller.update);
+router.get("/:bookingId", authenticateToken, controller.getById);
+router.patch("/:bookingId", authenticateToken, controller.update);
 
 // Resolución de la reserva: solo el presidente confirma, rechaza o
 // cancela; el vecino cancela la suya con DELETE.
 router.patch(
-  "/bookings/:bookingId/status",
+  "/:bookingId/status",
   authenticateToken,
   presidentOnly,
   controller.changeStatus,
 );
-router.delete("/bookings/:bookingId", authenticateToken, controller.remove);
+router.delete("/:bookingId", authenticateToken, controller.remove);
 
 export default router;

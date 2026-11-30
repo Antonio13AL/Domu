@@ -3,11 +3,11 @@
 // =============================================================
 //
 // Reglas de negocio:
-//   · `GET /communities/:communityId/dashboard/summary` es
-//     exclusivo para miembros activos de la comunidad: la
-//     pertenencia se comprueba contra `users.id_community` mediante
-//     `MembershipService` (403 genérico también cuando la comunidad
-//     no existe, para no revelarla).
+//   · `GET /dashboard/summary` es exclusivo para miembros activos
+//     de la comunidad: la comunidad ya no viaja en la ruta, así que
+//     se resuelve con `users.id_community` del usuario autenticado
+//     (`MembershipService.loadMember`); un usuario sin comunidad
+//     recibe 403 genérico.
 //   · El resumen se calcula por rol:
 //       - `NEIGHBOR`: sus propias incidencias abiertas, sus
 //         votaciones todavía sin responder, su próxima reserva y la
@@ -192,31 +192,6 @@ export class DashboardService {
 
   /**
    * -----------------------------------------------------------------
-   * Método: #parseId
-   * Propósito: convertir un segmento de ruta en identificador válido.
-   * @param {unknown} value - Valor de `req.params`.
-   * @param {string} field - Nombre del parámetro (para el mensaje).
-   * @param {string} label - Nombre visible del recurso.
-   * @returns {number} Identificador positivo.
-   * @throws {AppError} 400 si no es numérico.
-   * -----------------------------------------------------------------
-   */
-  #parseId(value, field, label) {
-    const raw = typeof value === "string" ? value.trim() : "";
-    const id = /^\d{1,16}$/.test(raw) ? Number(raw) : NaN;
-
-    if (!Number.isSafeInteger(id) || id < 1) {
-      throw AppError.validation(`El identificador de ${label} no es válido.`, {
-        field,
-        received: String(value),
-      });
-    }
-
-    return id;
-  }
-
-  /**
-   * -----------------------------------------------------------------
    * Método: #buildClock
    * Propósito: fijar la referencia temporal de los KPIs. Por
    * defecto se usa el reloj actual en UTC; los tests pueden
@@ -334,20 +309,29 @@ export class DashboardService {
   /**
    * -----------------------------------------------------------------
    * Método: getSummary
-   * Propósito: resumen del panel `GET /communities/:communityId/dashboard/summary`.
-   * @param {unknown} communityId - `req.params.communityId`.
+   * Propósito: resumen del panel `GET /dashboard/summary`. La
+   * comunidad ya no llega por la ruta: el endpoint es *Authenticated*
+   * y se resuelve con `users.id_community` del usuario autenticado.
    * @param {number} requesterId - `req.user.id`.
    * @param {null | string} [now] - Reloj de prueba
    * (`YYYY-MM-DD HH:mm:ss`); por defecto, el actual.
    * @returns {Promise<{ role: string, generated_at: string, kpis: object }>}
    *   Resumen con el bloque `kpis` propio del rol.
-   * @throws {AppError} 400 si la comunidad no es válida o el reloj
-   * inyectado no lo está; 401/403 si no es miembro activo.
+   * @throws {AppError} 400 si el reloj inyectado no es válido;
+   * 401/403 si no es miembro activo o no tiene comunidad asignada.
    * -----------------------------------------------------------------
    */
-  async getSummary(communityId, requesterId, now = null) {
-    const id = this.#parseId(communityId, "communityId", "comunidad");
-    const user = await this.#membership.assertCommunityMember(requesterId, id);
+  async getSummary(requesterId, now = null) {
+    const user = await this.#membership.loadMember(requesterId);
+    const id = Number(user.id_community);
+
+    // El endpoint no recibe comunidad por la ruta, así que el único
+    // caso de fallo es un usuario sin comunidad asignada. Se responde
+    // con 403 genérico, sin revelar nada más sobre la cuenta.
+    if (!Number.isSafeInteger(id) || id < 1) {
+      throw AppError.forbidden("No pertenece a ninguna comunidad activa.");
+    }
+
     const clock = this.#buildClock(now);
 
     if (user.role === Role.PRESIDENT) {

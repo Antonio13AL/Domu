@@ -150,7 +150,7 @@ export class IssueModel {
    * -----------------------------------------------------------------
    * Método: validateCreate
    * Propósito: validar el cuerpo de
-   * `POST /communities/:communityId/issues`.
+   * `POST /issues/communities/:communityId`.
    * @param {unknown} data - `req.body`.
    * @returns {string[]} Errores en español (vacío si es válido).
    * -----------------------------------------------------------------

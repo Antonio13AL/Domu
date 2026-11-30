@@ -167,7 +167,7 @@ export class VoteService {
    * -----------------------------------------------------------------
    * Método: listVotes
    * Propósito: listado paginado de votaciones de una reunión
-   * (`GET /meetings/:meetingId/votes`).
+   * (`GET /votes/meetings/:meetingId`).
    * @param {unknown} meetingId - `req.params.meetingId`.
    * @param {object} query - `req.query`.
    * @param {number} requesterId - `req.user.id`.
@@ -201,7 +201,7 @@ export class VoteService {
    * -----------------------------------------------------------------
    * Método: createVote
    * Propósito: crear una votación en borrador
-   * (`POST /meetings/:meetingId/votes`).
+   * (`POST /votes/meetings/:meetingId`).
    * @param {unknown} meetingId - `req.params.meetingId`.
    * @param {object} input - `req.body`.
    * @param {number} requesterId - `req.user.id`.

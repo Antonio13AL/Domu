@@ -2,22 +2,19 @@
 // Rutas de incidencias
 // =============================================================
 //
-// Se monta en la raíz del prefijo `/api/v1`
+// Se monta en `/issues` (el prefijo lo aporta `index.js`), así que
+// en el código solo se declaran rutas relativas a ese prefijo.
+// La tabla siguiente muestra la ruta pública completa, que es la
+// que recibe el cliente.
 //
-// | Método | Ruta                                | Rol           | Descripción                |
-// | ------ | ----------------------------------- | ------------- | -------------------------- |
-// | GET    | /communities/:communityId/issues    | Miembro/Admin | Listado con filtros y pag. |
-// | POST   | /communities/:communityId/issues    | Miembro/Admin | Crear                      |
-// | GET    | /issues/:issueId                    | Miembro/Admin | Detalle                    |
-// | PATCH  | /issues/:issueId                    | Autor/Admin   | Editar si está `PENDING`   |
-// | PATCH  | /issues/:issueId/status             | Admin         | Cambiar estado             |
-// | DELETE | /issues/:issueId                    | Admin         | Eliminar                   |
-//
-// Todas las rutas se declaran **absolutas** (sin prefijo del
-// montaje) porque este router se monta en la raíz de `/api/v1`.
-// Si se declararan relativas (`/:issueId`), quedarían inalcanzables
-// con la familia `/communities/:communityId/issues` o, montado en
-// `/issues`, capturarían rutas desconocidas de un solo segmento.
+// | Método | Ruta                             | Rol           | Descripción                 |
+// | ------ | -------------------------------- | ------------- | --------------------------- |
+// | GET    | /issues/communities/:communityId | Miembro/Admin | Listado con filtros y pag.  |
+// | POST   | /issues/communities/:communityId | Miembro/Admin | Crear                       |
+// | GET    | /issues/:issueId                 | Miembro/Admin | Detalle                     |
+// | PATCH  | /issues/:issueId                 | Autor/Admin   | Editar si está `PENDING`    |
+// | PATCH  | /issues/:issueId/status          | Admin         | Cambiar estado              |
+// | DELETE | /issues/:issueId                 | Admin         | Eliminar                    |
 //
 // «Admin» = `PRESIDENT`. La membresía de la comunidad y el
 // ownership (autor/`PENDING`) se comprueban en el servicio; aquí
@@ -36,29 +33,29 @@ const controller = new IssueController();
 const presidentOnly = authorizeRoles(["PRESIDENT"]);
 
 router.get(
-  "/communities/:communityId/issues",
+  "/communities/:communityId",
   authenticateToken,
   controller.list,
 );
 router.post(
-  "/communities/:communityId/issues",
+  "/communities/:communityId",
   authenticateToken,
   controller.create,
 );
 
-router.get("/issues/:issueId", authenticateToken, controller.getById);
+router.get("/:issueId", authenticateToken, controller.getById);
 router.patch(
-  "/issues/:issueId/status",
+  "/:issueId/status",
   authenticateToken,
   presidentOnly,
   controller.changeStatus,
 );
 router.delete(
-  "/issues/:issueId",
+  "/:issueId",
   authenticateToken,
   presidentOnly,
   controller.remove,
 );
-router.patch("/issues/:issueId", authenticateToken, controller.update);
+router.patch("/:issueId", authenticateToken, controller.update);
 
 export default router;

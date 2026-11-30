@@ -49,7 +49,7 @@ export const MEETING_SORT_FIELDS = Object.freeze(["date", "created_at", "title",
 /**
  * -----------------------------------------------------------------
  * Constante: MEETING_CREATE_FIELDS
- * Propósito: campos que `POST /communities/:communityId/meetings`
+ * Propósito: campos que `POST /meetings/communities/:communityId`
  * acepta recibir. `minutes` no está: el acta se redacta después,
  * con `PATCH /meetings/:meetingId`.
  * @type {Readonly<string[]>}
@@ -168,7 +168,7 @@ export class MeetingModel {
   /**
    * -----------------------------------------------------------------
    * Función: validateMeetingCreate
-   * Propósito: validar `POST /communities/:communityId/meetings`.
+   * Propósito: validar `POST /meetings/communities/:communityId`.
    * @param {object} data - Cuerpo de la petición.
    * @returns {string[]} Errores en español (vacío si es válido).
    * -----------------------------------------------------------------

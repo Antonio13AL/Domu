@@ -14,13 +14,13 @@
 //
 // | Método | Ruta                                            | Código |
 // | ------ | ----------------------------------------------- | ------ |
-// | GET    | /communities/:communityId/bookings              | 200    |
-// | GET    | /communities/:communityId/bookings/availability | 200    |
-// | POST   | /communities/:communityId/bookings              | 201    |
+// | GET    | /bookings/communities/:communityId              | 200    |
+// | GET    | /bookings/availability/communities/:communityId | 200    |
+// | POST   | /bookings/communities/:communityId              | 201    |
 // | GET    | /bookings/:bookingId                            | 200    |
 // | PATCH  | /bookings/:bookingId                            | 200    |
 // | PATCH  | /bookings/:bookingId/status                     | 200    |
-// | DELETE | /bookings/:bookingId                           | 200    |
+// | DELETE | /bookings/:bookingId                            | 200    |
 // =============================================================
 
 import { BookingService } from "../services/bookingService.js";
@@ -33,7 +33,7 @@ export class BookingController {
   }
 
   /**
-   * GET /api/v1/communities/:communityId/bookings — 200 con listado
+   * GET /api/v1/bookings/communities/:communityId — 200 con listado
    * y paginación.
    */
   list = async (req, res, next) => {
@@ -54,7 +54,7 @@ export class BookingController {
   };
 
   /**
-   * GET /api/v1/communities/:communityId/bookings/availability — 200
+   * GET /api/v1/bookings/availability/communities/:communityId — 200
    * con las franjas ocupadas de un espacio en una fecha.
    */
   getAvailability = async (req, res, next) => {
@@ -75,7 +75,7 @@ export class BookingController {
   };
 
   /**
-   * POST /api/v1/communities/:communityId/bookings — 201 con la
+   * POST /api/v1/bookings/communities/:communityId — 201 con la
    * reserva creada (nace en `PENDING`).
    */
   create = async (req, res, next) => {

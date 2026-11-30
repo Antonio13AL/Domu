@@ -50,7 +50,7 @@ export const VOTE_SORT_FIELDS = Object.freeze(["created_at", "title", "status"])
 /**
  * -----------------------------------------------------------------
  * Constante: VOTE_CREATE_FIELDS
- * Propósito: campos de `POST /meetings/:meetingId/votes`. `status`
+ * Propósito: campos de `POST /votes/meetings/:meetingId`. `status`
  * no está: toda votación nace en `DRAFT`.
  * @type {Readonly<string[]>}
  * -----------------------------------------------------------------
@@ -204,7 +204,7 @@ export class VoteModel {
   /**
    * -----------------------------------------------------------------
    * Función: validateVoteCreate
-   * Propósito: validar `POST /meetings/:meetingId/votes`.
+   * Propósito: validar `POST /votes/meetings/:meetingId`.
    * @param {object} data - Cuerpo de la petición.
    * @returns {string[]} Errores en español (vacío si es válido).
    * -----------------------------------------------------------------

@@ -95,7 +95,7 @@ async function login(email) {
 /** Crea una incidencia como el vecino autor y devuelve el objeto. */
 async function createIssue(title, extra = {}) {
   const res = await request(app)
-    .post(`${BASE}/communities/${communityId}/issues`)
+    .post(`${BASE}/issues/communities/${communityId}`)
     .set(auth(authorToken))
     .send({ title, description: `Descripción de ${title}`, ...extra });
 
@@ -230,12 +230,12 @@ describe("Matriz de autorización de las incidencias", () => {
     // Realiza una petición HTTP GET simulada al listado de incidencias de la
     // comunidad, autenticándose con el token JWT del presidente
     const presidente = await request(app)
-      .get(`${BASE}/communities/${communityId}/issues`)
+      .get(`${BASE}/issues/communities/${communityId}`)
       .set(auth(presidentToken));
     // Realiza una segunda petición HTTP GET simulada exactamente al mismo endpoint,
     // pero autenticándose esta vez con el token JWT de un vecino miembro
     const vecino = await request(app)
-      .get(`${BASE}/communities/${communityId}/issues`)
+      .get(`${BASE}/issues/communities/${communityId}`)
       .set(auth(neighborToken));
 
     // Comprueba que la petición del presidente responde con el código HTTP 200 OK
@@ -253,7 +253,7 @@ describe("Matriz de autorización de las incidencias", () => {
 });
 
 // ===============================================================
-describe("POST /communities/:communityId/issues — alta", () => {
+describe("POST /issues/communities/:communityId — alta", () => {
   // Define un caso de prueba individual para verificar la creación correcta de una
   // incidencia y la asignación de sus valores por defecto
   it("crea la incidencia con autor, estado y prioridad por defecto", async () => {
@@ -261,7 +261,7 @@ describe("POST /communities/:communityId/issues — alta", () => {
     // la comunidad, autenticándose con el token del vecino autor y enviando título
     // y descripción
     const res = await request(app)
-      .post(`${BASE}/communities/${communityId}/issues`)
+      .post(`${BASE}/issues/communities/${communityId}`)
       .set(auth(authorToken))
       .send({ title: `Alta ${stamp}`, description: "Descripción de la alta." });
 
@@ -307,7 +307,7 @@ describe("POST /communities/:communityId/issues — alta", () => {
     // Envía una petición HTTP POST simulada al endpoint de alta de incidencias
     // autenticado como vecino autor, pero con un cuerpo JSON vacío ({})
     const res = await request(app)
-      .post(`${BASE}/communities/${communityId}/issues`)
+      .post(`${BASE}/issues/communities/${communityId}`)
       .set(auth(authorToken))
       .send({});
 

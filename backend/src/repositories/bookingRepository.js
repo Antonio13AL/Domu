@@ -463,7 +463,7 @@ export class BookingRepository {
    * alguna, hace `rollback` y devuelve los conflictos para que el
    * servicio responda 409.
    *
-   * Sin el candado de comunidad, dos **ediciones** simultáneas de
+   * Sin el candado de comunidad, dos ediciones simultáneas de
    * reservas distintas hacia la misma franja leerían ambas antes de
    * escribir, no se verían y las dos se aplicarían.
    * @param {object} input - Edición completa.

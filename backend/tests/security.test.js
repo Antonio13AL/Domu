@@ -7,13 +7,13 @@
 // servicios con comprobación de pertenencia y SQL parametrizado.
 //
 // Suite mínima (10 casos) con lo esencial de `B3.6e`:
-//   · **IDOR**: nadie lee recursos de otra comunidad ni de otro
+//   · IDOR: nadie lee recursos de otra comunidad ni de otro
 //     usuario; el 403 no revela el recurso.
-//   · **Pertenencia**: el presidente de OTRA comunidad no administra
+//   · Pertenencia: el presidente de OTRA comunidad no administra
 //     la nuestra (la barrera es la membresía, no el rol).
-//   · **Escalada de rol**: el vecino no alcanza rutas `PRESIDENT`;
+//   · Escalada de rol: el vecino no alcanza rutas `PRESIDENT`;
 //     el registro no admite autoasignarse `role`.
-//   · **SQLi**: inyectado en correo, ordenación y búsqueda; la BD
+//   · SQLi: inyectado en correo, ordenación y búsqueda; la BD
 //     queda intacta.
 //
 // La BD se reinicia una única vez en `tests/global-setup.js`; este
@@ -273,7 +273,7 @@ describe("Escalada de rol — el vecino no alcanza rutas de presidente", () => {
     ["post", "/communities", { name: "N", address: "C", city: "M", postal_code: "28001" }],
     ["patch", "/communities/1/status", { is_active: false }],
     ["post", "/communities/1/members", { id_user: 2 }],
-    ["post", "/communities/1/meetings", { date: "2027-01-10", start_time: "10:00:00", end_time: "11:00:00", title: "J" }],
+    ["post", "/meetings/communities/1", { date: "2027-01-10", start_time: "10:00:00", end_time: "11:00:00", title: "J" }],
     ["patch", "/meetings/1/status", { state: "CANCELLED" }],
     ["patch", "/votes/1/status", { status: "CLOSED" }],
     ["patch", "/issues/1/status", { status: "IN_PROGRESS" }],
@@ -329,11 +329,11 @@ describe("Inyección SQL (SQLi)", () => {
 
   it("rechaza SQL en los parámetros de ordenación (400, lista blanca)", async () => {
     const sort = await request(app)
-      .get(`${BASE}/communities/${communityId}/issues`)
+      .get(`${BASE}/issues/communities/${communityId}`)
       .query({ sort: "id_issue;DROP TABLE issues" })
       .set(auth(neighborToken));
     const order = await request(app)
-      .get(`${BASE}/communities/${communityId}/issues`)
+      .get(`${BASE}/issues/communities/${communityId}`)
       .query({ order: "asc;DELETE FROM issues" })
       .set(auth(neighborToken));
 
@@ -345,7 +345,7 @@ describe("Inyección SQL (SQLi)", () => {
 
   it("trata el SQL de la búsqueda como texto y la BD queda intacta", async () => {
     const res = await request(app)
-      .get(`${BASE}/communities/${communityId}/issues`)
+      .get(`${BASE}/issues/communities/${communityId}`)
       .query({ search: "'; DROP TABLE users; --" })
       .set(auth(neighborToken));
 

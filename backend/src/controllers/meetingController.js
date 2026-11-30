@@ -2,9 +2,6 @@
 // Controlador de reuniones y asistencia.
 // =============================================================
 //
-// Dominio propio: las rutas de reunión y su asistencia. Las rutas
-// de votación están en `voteController.js`.
-//
 // Extrae `req.params`, `req.query`, `req.body` y `req.user`, llama
 // al servicio y responde con:
 //
@@ -24,7 +21,7 @@ export class MeetingController {
   }
 
   /**
-   * GET /api/v1/communities/:communityId/meetings — 200 con listado y paginación.
+   * GET /api/v1/meetings/communities/:communityId — 200 con listado y paginación.
    */
   listMeetings = async (req, res, next) => {
     try {
@@ -44,7 +41,7 @@ export class MeetingController {
   };
 
   /**
-   * POST /api/v1/communities/:communityId/meetings — 201 con la reunión creada.
+   * POST /api/v1/meetings/communities/:communityId — 201 con la reunión creada.
    */
   createMeeting = async (req, res, next) => {
     try {

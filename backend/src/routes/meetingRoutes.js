@@ -5,13 +5,10 @@
 // Dominio propio: las rutas de reunión y su asistencia. Las de
 // votación están en `voteRoutes.js`.
 //
-// Este router declara rutas completas porque el contrato las reparte
-// entre dos prefijos:
-//
 // | Método | Ruta                                       | Rol             | Descripción               |
 // | ------ | ------------------------------------------ | --------------- | ------------------------- |
-// | GET    | /communities/:communityId/meetings         | Miembro/Admin   | Listado con filtros/pag.  |
-// | POST   | /communities/:communityId/meetings         | Admin           | Crear reunión             |
+// | GET    | /meetings/communities/:communityId         | Miembro/Admin   | Listado con filtros/pag.  |
+// | POST   | /meetings/communities/:communityId         | Admin           | Crear reunión             |
 // | GET    | /meetings/:meetingId                       | Miembro/Admin   | Detalle y acta            |
 // | PATCH  | /meetings/:meetingId                       | Admin           | Editar reunión            |
 // | PATCH  | /meetings/:meetingId/status                | Admin           | Cambiar estado            |
@@ -44,12 +41,12 @@ const neighborOnly = authorizeRoles(["NEIGHBOR"]);
 // Reuniones por comunidad
 // -------------------------------------------------------------
 router.get(
-  "/communities/:communityId/meetings",
+  "/communities/:communityId",
   authenticateToken,
   controller.listMeetings,
 );
 router.post(
-  "/communities/:communityId/meetings",
+  "/communities/:communityId",
   authenticateToken,
   presidentOnly,
   controller.createMeeting,
@@ -58,17 +55,17 @@ router.post(
 // -------------------------------------------------------------
 // Reunión
 // -------------------------------------------------------------
-router.get("/meetings/:meetingId", authenticateToken, controller.getMeeting);
+router.get("/:meetingId", authenticateToken, controller.getMeeting);
 
 // Se declara la ruta con sufijo antes que la genérica por claridad.
 router.patch(
-  "/meetings/:meetingId/status",
+  "/:meetingId/status",
   authenticateToken,
   presidentOnly,
   controller.changeMeetingStatus,
 );
 router.patch(
-  "/meetings/:meetingId",
+  "/:meetingId",
   authenticateToken,
   presidentOnly,
   controller.updateMeeting,
@@ -78,13 +75,13 @@ router.patch(
 // Asistencia
 // -------------------------------------------------------------
 router.get(
-  "/meetings/:meetingId/attendance",
+  "/:meetingId/attendance",
   authenticateToken,
   presidentOnly,
   controller.listAttendance,
 );
 router.put(
-  "/meetings/:meetingId/attendance",
+  "/:meetingId/attendance",
   authenticateToken,
   neighborOnly,
   controller.confirmAttendance,

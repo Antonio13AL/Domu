@@ -2,12 +2,16 @@
 // Router raíz de la API — prefijo `/api/v1`.
 // =============================================================
 //
-// Es el único punto de montaje de la API: cada dominio se añade
-// aquí como sub-router cuando se implemente. Los dominios cuyos
-// routers declaran rutas absolutas (panel, reservas, incidencias,
-// reuniones y votaciones) se montan en la raíz; los que declaran
-// rutas relativas (`/auth`, `/users` y `/communities`) consumen su
-// propio prefijo.
+// Es el único punto de montaje de la API y el único lugar donde
+// se declaran los prefijos de ruta: `/auth`, `/users`,
+// `/communities`, `/issues`, `/meetings`, `/votes` y `/bookings`.
+// Cada router de dominio declara solo rutas **relativas** a su
+// prefijo, de modo que la convención de rutas vive aquí y no en los
+// ficheros de dominio.
+//
+// Solo `dashboardRoutes` se monta en la raíz (`/`), porque el panel
+// es un único endpoint sin subrecurso que le preceda
+// (`/dashboard/summary`).
 //
 // Las rutas que no existen caen en el middleware `notFound` y
 // responden `404 NOT_FOUND` con el formato estándar.
@@ -26,12 +30,6 @@ import voteRoutes from "./voteRoutes.js";
 
 const router = Router();
 
-// ---------------------------------------------------------------
-// 1. Familias con prefijo fijo (`/auth`, `/users`, `/communities`):
-//    el prefijo se consume aquí y cada router resuelve sus rutas
-//    relativas (`/me`, `/:userId`, `/:communityId`, …).
-// ---------------------------------------------------------------
-
 // Autenticación: registro, login, perfil y contraseña.
 router.use("/auth", authRoutes);
 
@@ -41,23 +39,19 @@ router.use("/users", userRoutes);
 // Comunidades, miembros e invitaciones.
 router.use("/communities", communityRoutes);
 
-// Reservas: rutas absolutas (`/communities/:id/bookings`,
-// `/communities/:id/bookings/availability` y `/bookings/:id`), por lo
-// que se monta en la raíz, antes que el resto de familias absolutas
-// para que su orden de declaración sea el primero de la sección 2.
-router.use("/", bookingRoutes);
+// Incidencias
+router.use("/issues", issueRoutes);
 
-// Incidencias: rutas absolutas (`/communities/:id/issues` e
-// `/issues/:id`), montadas en la raíz del prefijo.
-router.use("/", issueRoutes);
+// Reuniones y asistencia
+router.use("/meetings", meetingRoutes);
 
-// Reuniones, asistencia y votaciones: también rutas absolutas
-// (`/communities/:id/meetings`, `/meetings/:id`, `/meetings/:id/votes`
-// y `/votes/:id`), por lo que se montan en la raíz.
-router.use("/", meetingRoutes);
-router.use("/", voteRoutes);
+// Votaciones
+router.use("/votes", voteRoutes);
 
-// Panel: rutas absolutas (`/communities/:id/dashboard/summary`).
+// Reservas
+router.use("/bookings", bookingRoutes);
+
+// Panel
 router.use("/", dashboardRoutes);
 
 export default router;
