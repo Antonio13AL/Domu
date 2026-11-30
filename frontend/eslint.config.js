@@ -20,4 +20,11 @@ export default defineConfig([
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
   },
+  {
+    // Ficheros de configuración y tests E2E se ejecutan en Node: `process`, `__dirname`, etc.
+    files: ['**/*.config.js', 'e2e/**'],
+    languageOptions: {
+      globals: { ...globals.browser, ...globals.node },
+    },
+  },
 ])
