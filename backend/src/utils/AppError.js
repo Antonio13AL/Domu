@@ -6,7 +6,8 @@
 // middleware `src/middlewares/errorHandler.js` traduce la instancia
 // a `{ status: "error", error: { code, message, details } }`.
 //
-// `AppError` conserva exactamente las tres propiedades: `statusCode`, `code` y `details`.
+// `AppError` conserva exactamente las tres propiedades: `statusCode`,
+// `code` y `details`.
 // =============================================================
 
 /**
@@ -25,6 +26,7 @@ export const ErrorCodes = Object.freeze({
   CONFLICT: "CONFLICT",
   RATE_LIMITED: "RATE_LIMITED",
   INTERNAL_ERROR: "INTERNAL_ERROR",
+  SERVICE_UNAVAILABLE: "SERVICE_UNAVAILABLE",
 });
 
 /**
@@ -104,5 +106,10 @@ export class AppError extends Error {
   /** 500 — fallo no controlado (el mensaje se muestra al cliente). */
   static internal(message = "Se ha producido un error interno. Inténtelo de nuevo más tarde.") {
     return new AppError(message, { statusCode: 500, code: ErrorCodes.INTERNAL_ERROR });
+  }
+
+  /** 503 — servicio no disponible. */
+  static serviceUnavailable(message = "El servicio no está preparado para recibir tráfico.") {
+    return new AppError(message, { statusCode: 503, code: ErrorCodes.SERVICE_UNAVAILABLE });
   }
 }

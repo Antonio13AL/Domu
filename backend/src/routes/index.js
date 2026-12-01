@@ -5,7 +5,7 @@
 // Es el único punto de montaje de la API y el único lugar donde
 // se declaran los prefijos de ruta: `/auth`, `/users`,
 // `/communities`, `/issues`, `/meetings`, `/votes` y `/bookings`.
-// Cada router de dominio declara solo rutas **relativas** a su
+// Cada router de dominio declara solo rutas relativas a su
 // prefijo, de modo que la convención de rutas vive aquí y no en los
 // ficheros de dominio.
 //
@@ -27,6 +27,7 @@ import bookingRoutes from "./bookingRoutes.js";
 import issueRoutes from "./issueRoutes.js";
 import meetingRoutes from "./meetingRoutes.js";
 import voteRoutes from "./voteRoutes.js";
+import healthRoutes from "./healthRoutes.js";
 
 const router = Router();
 
@@ -50,6 +51,9 @@ router.use("/votes", voteRoutes);
 
 // Reservas
 router.use("/bookings", bookingRoutes);
+
+// Salud: liveness y readiness (públicas).
+router.use("/health", healthRoutes);
 
 // Panel
 router.use("/", dashboardRoutes);
