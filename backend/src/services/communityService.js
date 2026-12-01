@@ -94,8 +94,7 @@ export class CommunityService {
    * Su propósito es autorizar el acceso a una comunidad: solo se
    * entra si se es miembro activo de ella. El rol no es un pase:
    * un `PRESIDENT` de otra comunidad recibe 403 igual que un
-   * vecino ajeno (regla «the president manages their community»
-   * de `backend-rules.md` y respuestas `403` del contrato).
+   * vecino ajeno.
    * @param {object} community - Fila de la comunidad.
    * @param {object} requester - `{ id, role }` del token.
    * @returns {Promise<void>}

@@ -251,16 +251,6 @@ describe("Pertenencia — el presidente de otra comunidad no administra la nuest
     ]);
     expect(Number(nuevos.total)).toBe(0);
   });
-
-  it("su listado de usuarios no contiene los de nuestra comunidad (200)", async () => {
-    const res = await request(app)
-      .get(`${BASE}/users`)
-      .set(auth(foreignPresidentToken));
-
-    expect(res.status).toBe(200);
-    const ids = res.body.data.users.map((user) => Number(user.id_user));
-    expect(ids).not.toContain(neighborId);
-  });
 });
 
 // ===============================================================

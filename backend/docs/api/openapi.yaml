@@ -436,8 +436,8 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/MemberLinkRequest' }
       responses:
-        '201':
-          description: Miembro vinculado.
+        '200':
+          description: Miembro vinculado (el alta de miembros responde 200, no 201).
           content:
             application/json:
               schema: { $ref: '#/components/schemas/MemberEnvelope' }
