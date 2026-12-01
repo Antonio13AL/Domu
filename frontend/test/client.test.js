@@ -97,6 +97,30 @@ describe('request', () => {
     expect(error).toMatchObject({ code: 'TIMEOUT', status: null });
     expect(error.message).toContain('tiempo límite');
   });
+
+  it('normaliza un fallo de red con el código NETWORK_ERROR', async () => {
+    server.use(http.get('*/api/v1/issues', () => HttpResponse.error()));
+
+    const error = await get('/issues').catch((err) => err);
+
+    expect(error).toMatchObject({ code: 'NETWORK_ERROR', status: null });
+    expect(error.message).toContain('conectar');
+  });
+
+  it('distingue la cancelación externa con el código ABORTED', async () => {
+    server.use(
+      http.get('*/api/v1/issues', () =>
+        HttpResponse.json({ status: 'success', data: { issues: [] } })
+      )
+    );
+    const controller = new AbortController();
+    controller.abort();
+
+    const error = await get('/issues', { signal: controller.signal }).catch((err) => err);
+
+    expect(error).toMatchObject({ code: 'ABORTED', status: null });
+    expect(error.message).toContain('cancelada');
+  });
 });
 
 describe('normalización de errores', () => {
