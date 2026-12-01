@@ -59,6 +59,8 @@ tags:
     description: Reservas de espacios comunes.
   - name: dashboard
     description: Resumen de KPIs por rol.
+  - name: health
+    description: Sondas públicas de liveness y readiness.
 
 # ---------------------------------------------------------------
 # Operaciones
@@ -1165,6 +1167,50 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
+  /health:
+    get:
+      tags: [health]
+      summary: Liveness del proceso
+      operationId: getHealthLiveness
+      description: |
+        Sonda de *liveness*: responde `200` mientras el proceso esté
+        vivo. **No consulta la base de datos**, de modo que una caída
+        de MySQL no provoca reinicios en cadena del backend.
+      security: []
+      responses:
+        '200':
+          description: Proceso vivo.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HealthEnvelope' }
+              example:
+                status: success
+                data: { status: ok, uptime_seconds: 42, timestamp: "2026-12-01T10:09:56.924Z" }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /health/ready:
+    get:
+      tags: [health]
+      summary: Readiness del proceso y de MySQL
+      operationId: getHealthReadiness
+      description: |
+        Sonda de *readiness*: `200` solo si el proceso **y** MySQL
+        responden. Si la base de datos no responde devuelve `503`
+        para que el balanceador no le envíe tráfico. La versión del
+        motor no se expone (evita *fingerprinting*).
+      security: []
+      responses:
+        '200':
+          description: Servicio preparado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HealthEnvelope' }
+              example:
+                status: success
+                data: { status: ready, database: ok }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
 # ---------------------------------------------------------------
 # Componentes
 # ---------------------------------------------------------------
@@ -1301,6 +1347,17 @@ components:
           example:
             status: error
             error: { code: RATE_LIMITED, message: "Demasiadas peticiones. Inténtelo de nuevo más tarde." }
+    ServiceUnavailable:
+      description: |
+        Servicio no preparado (503): el *readiness* ha detectado que
+        la base de datos no responde, así que no debe recibir
+        tráfico.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+          example:
+            status: error
+            error: { code: SERVICE_UNAVAILABLE, message: "El servicio no está preparado para recibir tráfico: la base de datos no responde." }
     UserList:
       description: Página de usuarios.
       content:
@@ -1351,7 +1408,7 @@ components:
           properties:
             code:
               type: string
-              enum: [VALIDATION_ERROR, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, CONFLICT, RATE_LIMITED, INTERNAL_ERROR]
+              enum: [VALIDATION_ERROR, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, CONFLICT, RATE_LIMITED, INTERNAL_ERROR, SERVICE_UNAVAILABLE]
             message: { type: string }
             details:
               description: Solo se emite en `VALIDATION_ERROR`.
@@ -1364,6 +1421,34 @@ components:
       properties:
         status: { type: string, enum: [success] }
         data: { type: object }
+
+    HealthEnvelope:
+      type: object
+      required: [status, data]
+      properties:
+        status: { type: string, enum: [success] }
+        data:
+          type: object
+          required: [status]
+          properties:
+            status:
+              type: string
+              enum: [ok, ready]
+              description: |
+                `ok` en `/health` (proceso vivo); `ready` en
+                `/health/ready` cuando MySQL también responde.
+            uptime_seconds:
+              type: integer
+              minimum: 0
+              description: 'Solo en `/health`: segundos de vida del proceso.'
+            timestamp:
+              type: string
+              format: date-time
+              description: 'Solo en `/health`: ISO 8601 UTC, fijado por el servidor.'
+            database:
+              type: string
+              enum: [ok]
+              description: Solo en `/health/ready`.
 
     PaginationFields:
       type: object
