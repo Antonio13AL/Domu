@@ -21,6 +21,22 @@ export default defineConfig([
     },
   },
   {
+    // El `fetch` directo solo está permitido en el cliente
+    // centralizado; vistas, componentes, stores y hooks pasan por `src/api/`.
+    files: ['src/**/*.{js,jsx}'],
+    ignores: ['src/api/client.js'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        {
+          name: 'fetch',
+          message:
+            'Fetch directo prohibido: usa src/api/client.js o un módulo src/api/*Api.js.',
+        },
+      ],
+    },
+  },
+  {
     // Ficheros de configuración y tests E2E se ejecutan en Node: `process`, `__dirname`, etc.
     files: ['**/*.config.js', 'e2e/**'],
     languageOptions: {
