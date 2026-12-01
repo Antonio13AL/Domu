@@ -17,6 +17,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 import { getMe, login as apiLogin } from '../api/authApi.js';
+import { useCommunityStore } from './communityStore.js';
 
 /**
  * Store de sesión de Domu.
@@ -58,6 +59,12 @@ export const useAuthStore = create(
         try {
           const session = await apiLogin(credentials);
           set({ ...session, status: 'authenticated', error: null });
+          // Contexto de membresía/rol de la nueva sesión.
+          useCommunityStore.getState().setMembership({
+            id_community: session.user?.id_community ?? null,
+            housing: session.user?.housing ?? null,
+            role: session.user?.role ?? null,
+          });
           return session;
         } catch (error) {
           set({ status: 'error', error: error?.message || 'No se pudo iniciar sesión.' });
@@ -86,8 +93,15 @@ export const useAuthStore = create(
 
         set({ isHydrating: true, error: null });
         try {
-          const { user } = await getMe();
+          const { user, communities = [] } = await getMe();
           set({ user, status: 'authenticated', isHydrating: false, error: null });
+          // Contexto de membresía/rol a partir de `/auth/me`.
+          const [active] = communities;
+          useCommunityStore.getState().setMembership(
+            active
+              ? { ...active, role: user.role }
+              : { id_community: user.id_community, housing: user.housing, role: user.role },
+          );
           return user;
         } catch (error) {
           const invalidSession = error?.status === 401 || error?.code === 'UNAUTHORIZED';
@@ -100,6 +114,8 @@ export const useAuthStore = create(
               error: null,
               isHydrating: false,
             });
+            // Sesión inválida: la comunidad activa también se descarta.
+            useCommunityStore.getState().reset();
             return null;
           }
 
@@ -136,6 +152,8 @@ export const useAuthStore = create(
       /** Cierra la sesión: limpia token, usuario, error e hidratación. */
       logout() {
         set({ user: null, token: null, status: 'idle', error: null, isHydrating: false });
+        // La comunidad activa no sobrevive a la sesión.
+        useCommunityStore.getState().reset();
       },
     }),
     {
