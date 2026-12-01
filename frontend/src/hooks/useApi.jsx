@@ -19,7 +19,7 @@
  *   { immediate: true },
  * );
  *
- * Los errores se guardan en `error` y **no se relanzan**: las vistas deciden
+ * Los errores se guardan en `error` y no se relanzan: las vistas deciden
  * cómo mostrarlos (`ErrorState`, `ApiError.code`, etc.).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
