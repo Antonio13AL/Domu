@@ -2,7 +2,7 @@
 # Especificación OpenAPI de la API de Domu
 # =============================================================
 #
-# Fuente: las 47 operaciones realmente montadas en
+# Fuente: las 49 operaciones realmente montadas en
 # `src/routes/*.js` (los ficheros `*Routes.js` y `src/routes/index.js`).
 # Los errores siguen el formato:
 #   { "status": "error", "error": { "code", "message", "details?" } }
@@ -32,6 +32,11 @@ info:
     - **Autorización:** los identificadores y el estado son de
       servidor; los cuerpos solo admiten los campos documentados
       (anti mass-assignment).
+    - **Rate limit:** una ventana global limita las peticiones de
+      cada cliente y, al agotarse, se responde `429 RATE_LIMITED`.
+      Por eso **todas** las operaciones documentan ese código; el
+      endpoint de registro y el de login aplican además un límite
+      propio más estricto.
   license:
     name: Privado (proyecto académico Domu)
 
@@ -98,6 +103,11 @@ paths:
       tags: [auth]
       summary: Acceso con correo y contraseña
       operationId: login
+      description: |
+        Intercambia correo y contraseña por un JWT de 8 horas.
+        Responde `401` con el mismo mensaje genérico tanto si el
+        correo no existe como si la contraseña no coincide, para no
+        revelar cuentas.
       security: []
       requestBody:
         required: true
@@ -119,6 +129,10 @@ paths:
       tags: [auth]
       summary: Perfil del usuario autenticado
       operationId: getProfile
+      description: |
+        Devuelve el perfil del usuario del token y las comunidades
+        a las que pertenece, cada una con su vivienda. Requiere
+        token válido; no depende de parámetros de ruta.
       responses:
         '200':
           description: Usuario y comunidades a las que pertenece.
@@ -126,12 +140,17 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ProfileEnvelope' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /auth/me/password:
     patch:
       tags: [auth]
       summary: Cambio de contraseña
       operationId: changePassword
+      description: |
+        Cambia la contraseña del usuario autenticado. Exige la
+        contraseña actual (401 si no coincide) y una nueva distinta,
+        de mínimo 8 caracteres con al menos una letra y un número.
       requestBody:
         required: true
         content:
@@ -145,6 +164,7 @@ paths:
               schema: { $ref: '#/components/schemas/MessageEnvelope' }
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   # =========================== USERS ============================
   /users:
@@ -176,6 +196,7 @@ paths:
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
     post:
       tags: [users]
       summary: Alta de usuario
@@ -196,6 +217,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /users/{userId}:
     parameters:
@@ -214,6 +236,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
     patch:
       tags: [users]
       summary: Edición de usuario
@@ -235,6 +258,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /users/{userId}/status:
     parameters:
@@ -264,6 +288,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   # ======================== COMMUNITIES =========================
   /communities:
@@ -291,6 +316,7 @@ paths:
         '200': { $ref: '#/components/responses/CommunityList' }
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
     post:
       tags: [communities]
       summary: Alta de comunidad
@@ -311,6 +337,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /communities/{communityId}:
     parameters:
@@ -329,6 +356,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
     patch:
       tags: [communities]
       summary: Edición de comunidad
@@ -352,6 +380,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /communities/{communityId}/status:
     parameters:
@@ -381,6 +410,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /communities/{communityId}/invite-code:
     parameters:
@@ -402,6 +432,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /communities/{communityId}/members:
     parameters:
@@ -425,6 +456,8 @@ paths:
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
     post:
       tags: [communities]
       summary: Vincular un usuario a la comunidad
@@ -448,6 +481,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /communities/{communityId}/members/{userId}:
     parameters:
@@ -473,6 +507,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
     delete:
       tags: [communities]
       summary: Desvincular un miembro de la comunidad
@@ -489,6 +524,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   # ========================== ISSUES ============================
   /issues/communities/{communityId}:
@@ -522,6 +558,8 @@ paths:
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
     post:
       tags: [issues]
       summary: Alta de incidencia
@@ -544,6 +582,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /issues/{issueId}:
     parameters:
@@ -552,6 +591,10 @@ paths:
       tags: [issues]
       summary: Detalle de incidencia
       operationId: getIssue
+      description: |
+        Detalle de una incidencia. Exige pertenencia activa a la
+        comunidad de la incidencia: vecino de otra comunidad → 403,
+        incidencia inexistente → 404.
       responses:
         '200':
           description: Incidencia.
@@ -561,6 +604,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
     patch:
       tags: [issues]
       summary: Edición de incidencia
@@ -583,6 +627,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
     delete:
       tags: [issues]
       summary: Borrado de incidencia
@@ -597,6 +642,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /issues/{issueId}/status:
     parameters:
@@ -626,6 +672,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   # ========================== MEETINGS ==========================
   /meetings/communities/{communityId}:
@@ -635,6 +682,11 @@ paths:
       tags: [meetings]
       summary: Listado de reuniones de la comunidad
       operationId: listMeetings
+      description: |
+        Listado paginado de reuniones de la comunidad, con filtros
+        de `state` y búsqueda. Exige pertenencia activa: una
+        comunidad inexistente responde 403 genérico, sin revelar si
+        existe.
       parameters:
         - { $ref: '#/components/parameters/page' }
         - { $ref: '#/components/parameters/limit' }
@@ -652,6 +704,7 @@ paths:
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
     post:
       tags: [meetings]
       summary: Alta de reunión
@@ -672,6 +725,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /meetings/{meetingId}:
     parameters:
@@ -680,6 +734,10 @@ paths:
       tags: [meetings]
       summary: Detalle de reunión
       operationId: getMeeting
+      description: |
+        Detalle de una reunión con su acta (`minutes`). Exige
+        pertenencia activa a la comunidad de la reunión: 404 si no
+        existe, 403 si es de otra comunidad.
       responses:
         '200':
           description: Reunión.
@@ -689,6 +747,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
     patch:
       tags: [meetings]
       summary: Edición de reunión
@@ -712,6 +771,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /meetings/{meetingId}/status:
     parameters:
@@ -741,6 +801,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /meetings/{meetingId}/attendance:
     parameters:
@@ -761,6 +822,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
     put:
       tags: [meetings]
       summary: Confirmación de asistencia del propio vecino
@@ -784,6 +846,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   # =========================== VOTES ============================
   /votes/meetings/{meetingId}:
@@ -793,6 +856,11 @@ paths:
       tags: [votes]
       summary: Votaciones de una reunión
       operationId: listVotes
+      description: |
+        Listado paginado de las votaciones de una reunión, con
+        filtro de `status`. Exige pertenencia activa a la comunidad
+        de la reunión: 404 si la reunión no existe, 403 si es de
+        otra comunidad.
       parameters:
         - { $ref: '#/components/parameters/page' }
         - { $ref: '#/components/parameters/limit' }
@@ -811,6 +879,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
     post:
       tags: [votes]
       summary: Alta de votación
@@ -834,6 +903,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /votes/{voteId}:
     parameters:
@@ -842,6 +912,11 @@ paths:
       tags: [votes]
       summary: Detalle de votación
       operationId: getVote
+      description: |
+        Detalle de una votación (sin el recuento: ese está en
+        `GET /votes/{voteId}/results`). Exige pertenencia activa a
+        la comunidad de su reunión: 404 si no existe, 403 si es de
+        otra comunidad.
       responses:
         '200':
           description: Votación.
@@ -851,6 +926,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
     patch:
       tags: [votes]
       summary: Edición de votación
@@ -872,6 +948,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /votes/{voteId}/status:
     parameters:
@@ -899,6 +976,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /votes/{voteId}/results:
     parameters:
@@ -919,6 +997,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /votes/{voteId}/responses:
     parameters:
@@ -946,6 +1025,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   # ========================== BOOKINGS ==========================
   /bookings/communities/{communityId}:
@@ -989,6 +1069,7 @@ paths:
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
     post:
       tags: [bookings]
       summary: Alta de reserva
@@ -1015,6 +1096,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /bookings/availability/communities/{communityId}:
     parameters:
@@ -1049,6 +1131,7 @@ paths:
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /bookings/{bookingId}:
     parameters:
@@ -1067,6 +1150,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
     patch:
       tags: [bookings]
       summary: Edición de reserva
@@ -1093,6 +1177,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
     delete:
       tags: [bookings]
       summary: Cancelación de reserva
@@ -1112,6 +1197,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /bookings/{bookingId}/status:
     parameters:
@@ -1141,6 +1227,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   # ========================= DASHBOARD ==========================
   /dashboard/summary:
@@ -1166,6 +1253,7 @@ paths:
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /health:
     get:
@@ -1313,8 +1401,12 @@ components:
     Forbidden:
       description: |
         Sin permisos (403): rol no autorizado o ausencia de pertenencia
-        activa a la comunidad. Se responde también cuando la comunidad
-        no existe, para no revelar su existencia.
+        activa a la comunidad.
+
+        En los listados de **reuniones** y **reservas** la comunidad
+        inexistente también responde 403, para no revelar si existe.
+        En cambio **miembros** e **incidencias** sí distinguen:
+        comunidad inexistente → 404, comunidad ajena → 403.
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorEnvelope' }
