@@ -16,11 +16,17 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+// Carga del entorno del proceso padre: globalSetup corre antes de que
+// exista cualquier setupFiles, así que nadie más ha leído el .env.
 import "../src/config/env.js";
 
 export default function globalSetup() {
+  // Mismo default que `tests/setup-env.js`: si el .env no define
+  // DB_TEST_NAME, padre e hijos coinciden en `domu_test`.
   const testDatabase = process.env.DB_TEST_NAME || "domu_test";
 
+  // Paso 1 de 2 (orden obligatorio): DROP + CREATE + migraciones. Debe ir
+  // antes del seed porque recrea las tablas desde cero.
   // `reset-test.js` apunta él mismo el pool a `DB_TEST_NAME` y
   // comprueba que no coincide con `DB_NAME` (protección frente a un
   // reset accidental de la base de desarrollo): hay que dejarle leer
@@ -33,11 +39,16 @@ export default function globalSetup() {
   runDatabaseScript("seed.js", testDatabase);
 }
 
+// Raíz del proyecto: los scripts se lanzan con cwd en backend/ para que
+// encuentren database/ y el .env con rutas relativas.
 const projectRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "..",
 );
 
+// Se usa spawnSync en lugar de importar los scripts: cada uno es un
+// binario independiente que carga su propio entorno, y así un fallo
+// solo tumba esta ejecución con su salida capturada.
 /**
  * -----------------------------------------------------------------
  * Función: runDatabaseScript
@@ -58,6 +69,8 @@ function runDatabaseScript(script, dbName) {
     encoding: "utf8",
   });
 
+  // Si el hijo falla (MySQL caído, credenciales mal…), se aborta la suite
+  // entera aquí: sin esto, cada test fallaría después con errores confusos.
   if (result.status !== 0) {
     throw new Error(
       `No se pudo preparar la base de datos de pruebas (database/${script}).\n` +
@@ -66,5 +79,7 @@ function runDatabaseScript(script, dbName) {
     );
   }
 
+  // Se reenvía la salida del hijo a la consola de Vitest: es lo único que
+  // muestra qué falló dentro de reset-test.js o seed.js.
   process.stdout.write(result.stdout ?? "");
 }

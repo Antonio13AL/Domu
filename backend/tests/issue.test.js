@@ -44,6 +44,8 @@ const { loginRateLimit } = await import("../src/middlewares/rateLimit.js");
 // ---------------------------------------------------------------
 const BASE = "/api/v1";
 const PASSWORD = "Vecino1234!";
+// Sello único de la ejecución: hace que títulos, `invite_code` y datos
+// sembrados no colisionen con lo que haya dejado una corrida anterior.
 const stamp = Date.now();
 
 const presidentEmail = `domu_presidente@domu.es`;
@@ -52,6 +54,9 @@ const neighborEmail = `domu_vecino@domu.es`;
 const foreignPresidentEmail = `domu_ajena_presidente@domu.es`;
 const foreignNeighborEmail = `domu_ajena_vecino@domu.es`;
 
+// Claves del rate limit de login que hay que reiniciar: el limitador
+// usa IP+correo, así que se recorren las tres formas de 127.0.0.1 que
+// Node puede reportar (IPv4, IPv4-mapeada y IPv6) por cada correo.
 const LOCAL_IPS = ["127.0.0.1", "::ffff:127.0.0.1", "::1"];
 const LOGIN_EMAILS = [
   presidentEmail,
@@ -76,6 +81,7 @@ let pendingIssue;
 let progressIssue;
 let resolvedIssue;
 
+// Cabecera estándar de autenticación para las peticiones con JWT.
 const auth = (token) => ({ Authorization: `Bearer ${token}` });
 
 /** Login directo para obtener el JWT de un usuario de prueba. */
@@ -125,6 +131,11 @@ async function transitionTo(issueId, status) {
 // ---------------------------------------------------------------
 // Preparación: 2 comunidades + 5 usuarios + 3 incidencias
 // ---------------------------------------------------------------
+// Se siembra directamente con SQL (no vía API) para no depender del
+// endpoint de incidencias al montar el escenario, y porque hace falta
+// una segunda comunidad "ajena" para ejercitar el 403 de pertenencia.
+// Los tres estados de partida (PENDING/IN_PROGRESS/RESOLVED) evitan
+// que cada test tenga que repetir sus propias transiciones previas.
 beforeAll(async () => {
   const [community] = await pool.query(
     `INSERT INTO communities (name, address, city, postal_code, invite_code, is_active)
@@ -152,6 +163,8 @@ beforeAll(async () => {
   );
   foreignCommunityId = foreign.insertId;
 
+  // Un mismo hash para los 5 usuarios: el objetivo aquí es el control
+  // de acceso, no la fortaleza de cada contraseña.
   const hash = await hashPassword(PASSWORD);
 
   const insertUser = async (name, surname, email, role, community) => {
@@ -218,11 +231,15 @@ beforeEach(() => {
   }
 });
 
+// Cierra el pool para que el worker de Vitest termine sin conexiones
+// abiertas hacia `domu_test`.
 afterAll(async () => {
   await closePool();
 });
 
 // ===============================================================
+// Quién puede leer la lista de incidencias de su comunidad: el RBAC
+// del listado es el mismo que usan después el detalle y la edición.
 describe("Matriz de autorización de las incidencias", () => {
   // Define un caso de prueba individual para verificar el control de acceso (RBAC)
   // en la consulta de incidencias
@@ -253,6 +270,10 @@ describe("Matriz de autorización de las incidencias", () => {
 });
 
 // ===============================================================
+// Alta de incidencias: valores por defecto que asigna el servidor
+// (autor, PENDING, MEDIUM, resolved_at nulo) y validación de los
+// campos obligatorios con el formato estándar de errores (400 +
+// `errors` en `details`).
 describe("POST /issues/communities/:communityId — alta", () => {
   // Define un caso de prueba individual para verificar la creación correcta de una
   // incidencia y la asignación de sus valores por defecto
@@ -334,6 +355,8 @@ describe("POST /issues/communities/:communityId — alta", () => {
 });
 
 // ===============================================================
+// Detalle: contrato exacto de la respuesta (lista cerrada de campos)
+// para que una columna nueva no se filtre por accidente a los vecinos.
 describe("GET /issues/:issueId — detalle", () => {
   // Define un caso de prueba individual para verificar la recuperación
   // correcta del detalle completo de una incidencia
@@ -391,6 +414,9 @@ describe("GET /issues/:issueId — detalle", () => {
 });
 
 // ===============================================================
+// Máquina de estados de la incidencia: solo el presidente transiciona,
+// solo por los caminos permitidos (PENDING → IN_PROGRESS → RESOLVED)
+// y resolver sella `resolved_at`.
 describe("PATCH /issues/:issueId/status — transiciones", () => {
   // Define un caso de prueba individual para verificar la transición
   // de estado de una incidencia desde PENDING hasta IN_PROGRESS por

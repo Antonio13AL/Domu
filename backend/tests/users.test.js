@@ -52,6 +52,8 @@ const stamp = Date.now();
 const presidentEmail = "admin@domu.es";
 const neighborEmail = "vecino1@domu.es";
 
+// Correos autogenerados con `stamp` para no colisionar entre
+// ejecuciones de la suite.
 const targetEmail = `domu_user_${stamp}@domu.es`;
 const altaEmail = `domu_alta_${stamp}@domu.es`;
 const duplicateEmail = `domu_dup_${stamp}@domu.es`;
@@ -61,6 +63,8 @@ const duplicateEmail = `domu_dup_${stamp}@domu.es`;
 // de miembros de la comunidad 1.
 const CREATED_EMAILS = [targetEmail, altaEmail, duplicateEmail];
 
+// IPs locales en las tres formas en que puede llegar la petición
+// al rate limit; sus claves se limpian en cada test (beforeEach).
 const LOCAL_IPS = ["127.0.0.1", "::ffff:127.0.0.1", "::1"];
 const LOGIN_EMAILS = [presidentEmail, neighborEmail];
 
@@ -70,6 +74,7 @@ let foreignUserId;
 let presidentToken;
 let neighborToken;
 
+// Cabecera Authorization estándar de las peticiones autenticadas.
 const auth = (token) => ({ Authorization: `Bearer ${token}` });
 
 /** Login directo para obtener el JWT de un usuario. */
@@ -89,6 +94,9 @@ async function login(email, password = PASSWORD) {
 // ---------------------------------------------------------------
 // Preparación: comunidades/usuarios de la semilla + diana propia
 // ---------------------------------------------------------------
+// Resuelve la comunidad del presidente, elige un usuario de otra
+// comunidad (para ejercitar el 403) y crea la diana que editan
+// y reactivan los tests de este fichero.
 beforeAll(async () => {
   const [[president]] = await pool.query(
     "SELECT id_user, id_community FROM users WHERE email = ?",
@@ -148,7 +156,10 @@ afterAll(async () => {
 });
 
 // ===============================================================
+// Las cinco rutas de /users son de PRESIDENT: 401 sin token y
+// 403 para cualquier vecino autenticado.
 describe("Matriz de autorización de /users", () => {
+  // Sin credenciales → 401 UNAUTHORIZED antes de tocar la base de datos.
   it("rechaza sin token (401)", async () => {
     const res = await request(app).get(`${BASE}/users`);
     expect(res.status).toBe(401);
@@ -156,6 +167,7 @@ describe("Matriz de autorización de /users", () => {
     expect(res.body.error.code).toBe("UNAUTHORIZED");
   });
 
+  // Vecino autenticado sin rol de administración → 403 FORBIDDEN.
   it("rechaza al vecino en el listado (403)", async () => {
     const res = await request(app).get(`${BASE}/users`).set(auth(neighborToken));
     expect(res.status).toBe(403);
@@ -164,7 +176,11 @@ describe("Matriz de autorización de /users", () => {
 });
 
 // ===============================================================
+// Listado solo para presidente: formato paginado, sin secretos y
+// `sort` limitado a una lista blanca.
 describe("GET /users — listado", () => {
+  // El bloque paginado es el contrato que consume el front; el bucle
+  // garantiza que ni la contraseña ni su hash se filtran nunca.
   it("pagina con el bloque estándar y no devuelve contraseñas", async () => {
     const res = await request(app)
       .get(`${BASE}/users?page=1&limit=5`)
@@ -184,6 +200,8 @@ describe("GET /users — listado", () => {
     }
   });
 
+  // `sort=password` intentaría ordenar por un campo sensible → 400
+  // (solo se admite la lista blanca de columnas).
   it("rechaza un `sort` fuera de la lista blanca (400)", async () => {
     const res = await request(app)
       .get(`${BASE}/users?sort=password`)
@@ -193,7 +211,10 @@ describe("GET /users — listado", () => {
 });
 
 // ===============================================================
+// Alta con validación de campos y control de duplicados.
 describe("POST /users — alta", () => {
+  // 201 sin huella de contraseña en la respuesta y con `is_active`
+  // a true por defecto.
   it("crea el usuario sin exponer la contraseña", async () => {
     const email = altaEmail;
     const res = await request(app)
@@ -215,6 +236,8 @@ describe("POST /users — alta", () => {
     expect(res.body.data.user.is_active).toBe(true);
   });
 
+  // El 409 exige antes un alta válida (línea de apoyo): así el
+  // conflicto se atribuye al correo duplicado y no a otro dato malo.
   it("devuelve 409 con el correo ya registrado", async () => {
     const first = await request(app)
       .post(`${BASE}/users`)
@@ -243,6 +266,8 @@ describe("POST /users — alta", () => {
     expect(again.body.error.code).toBe("CONFLICT");
   });
 
+  // `is_active` en el alta es mass-assignment: el estado solo se
+  // toca desde su endpoint de status → 400 VALIDATION_ERROR.
   it("rechaza campos fuera de la lista blanca (400)", async () => {
     const res = await request(app)
       .post(`${BASE}/users`)
@@ -261,8 +286,11 @@ describe("POST /users — alta", () => {
 });
 
 // ===============================================================
+// Detalle y edición con controles de existencia y de pertenencia
+// a la comunidad.
 describe("GET/PATCH /users/:userId — detalle y edición", () => {
 
+  // Id inexistente → 404 con el código normalizado NOT_FOUND.
   it("devuelve 404 con un identificador inexistente", async () => {
     const res = await request(app)
       .get(`${BASE}/users/999999`)
@@ -271,6 +299,8 @@ describe("GET/PATCH /users/:userId — detalle y edición", () => {
     expect(res.body.error.code).toBe("NOT_FOUND");
   });
 
+  // El rol de presidente no salta la frontera de comunidad: sobre un
+  // usuario ajeno → 403 aunque el token sea válido.
   it("rechaza editar un usuario de otra comunidad (403)", async () => {
     const res = await request(app)
       .patch(`${BASE}/users/${foreignUserId}`)
@@ -282,8 +312,11 @@ describe("GET/PATCH /users/:userId — detalle y edición", () => {
 });
 
 // ===============================================================
+// Cambio de estado con la regla de autodesactivación del presidente.
 describe("PATCH /users/:userId/status — activación", () => {
 
+  // Desactivarse a sí mismo dejaría la comunidad sin administrador
+  // → 409 CONFLICT (el id se consulta en la BD, no se hardcodea).
   it("impide la autodesactivación del presidente (409)", async () => {
     const [[president]] = await pool.query(
       "SELECT id_user FROM users WHERE email = ?",

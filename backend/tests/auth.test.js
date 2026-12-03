@@ -55,10 +55,18 @@ apiRouter.get(
 // ---------------------------------------------------------------
 // Datos de prueba
 // ---------------------------------------------------------------
+// Cumple la política (8+ con letra y número) y la usan todos
+// los correos de prueba.
 const PASSWORD = "Vecino1234!";
+// Mensaje EXACTO que debe devolver el login fallido: genérico
+// para no revelar si el correo existe.
 const INVALID_CREDENTIALS = "Las credenciales no son válidas.";
+// Sello para que el código de invitación de esta ejecución no
+// repita uno ya existente en `domu_test`.
 const stamp = Date.now();
 
+// Correos fijos compartidos entre tests: el de registro se
+// reutiliza después en login y en el caso de duplicado.
 const emailA = `domu_test_vecino@domu.es`;
 const emailB = `domu_test_presidente@domu.es`;
 const emailUnknown = `domu_test_nocuenta@domu.es`;
@@ -76,9 +84,14 @@ const LOGIN_EMAILS = [
   "no-es-un-correo",
 ];
 
+// Se rellenan en `beforeAll`/el primer test: `userA` lo crea el
+// caso de registro y lo reutiliza el de login para comparar ids
+// (dependencia intencional del orden de los tests).
 let inviteCode;
 let userA;
 
+// Prepara la comunidad con la que se registrará el vecino: sin
+// ella el registro con `invite_code` respondería 400.
 beforeAll(async () => {
   inviteCode = `DOMU${String(stamp).slice(-8)}`; // 12 alfanuméricos
 
@@ -99,6 +112,9 @@ beforeAll(async () => {
   );
 });
 
+// Limpia las claves del rate limit antes de cada caso: sin
+// esto, el 429 de un test agotaría el presupuesto compartido
+// y haría fallar a los siguientes.
 beforeEach(() => {
   for (const ip of LOCAL_IPS) {
     registerRateLimit.resetKey(ipKeyGenerator(ip));
@@ -108,12 +124,18 @@ beforeEach(() => {
   }
 });
 
+// Cierra el pool para que Vitest pueda terminar el proceso.
 afterAll(async () => {
   await closePool();
 });
 
 // ===============================================================
+// Área: registro público — alta completa, JWT de bienvenida y
+// proyección sin contraseña; después, duplicado sin fuga de
+// información.
 describe("POST /api/v1/auth/register", () => {
+  // Registro con `invite_code` válido: exige 201, token y
+  // usuario sin rastro de la contraseña.
   // Define un caso de prueba individual para el endpoint de registro de vecinos
   it("crea el vecino, devuelve JWT y no expone la contraseña", async () => {
     // Simula una petición HTTP POST con Supertest enviando los datos de registro
@@ -147,11 +169,15 @@ describe("POST /api/v1/auth/register", () => {
     // plano y verifica que la palabra "password" no aparezca en ningún sitio
     expect(JSON.stringify(res.body)).not.toMatch(/"password"/);
 
+    // `userA` alimenta el test de login: si se reordenan los
+    // tests, ese caso dejaría de tener con qué comparar.
     // Guarda el usuario creado en una variable externa para reutilizarlo en
     // tests posteriores
     userA = res.body.data.user;
   });
 
+  // Reutiliza `emailA` creada en el test anterior: el 409
+  // depende del orden de los casos dentro del describe.
   // Define un caso de prueba individual para verificar el comportamiento ante
   // un intento de registro con un correo duplicado
   it("responde 409 genérico si el correo ya está registrado", async () => {
@@ -182,7 +208,11 @@ describe("POST /api/v1/auth/register", () => {
 });
 
 // ===============================================================
+// Área: login — credenciales válidas, JWT coherente con la
+// cuenta creada y rechazo genérico de las incorrectas.
 describe("POST /api/v1/auth/login", () => {
+  // Encadena con el registro anterior: comprueba que el JWT
+  // corresponde al usuario recién creado.
   // Define un caso de prueba individual para verificar el inicio de sesión exitoso
   // con credenciales correctas
   it("acepta credenciales válidas y devuelve JWT + usuario", async () => {
@@ -205,6 +235,8 @@ describe("POST /api/v1/auth/login", () => {
     expect(res.body.data.user).not.toHaveProperty("password");
   });
 
+  // Contraseña mala con correo válido: se responde con el mensaje
+  // genérico, sin revelar si la cuenta existe.
   // Define un caso de prueba individual para verificar el rechazo de inicio de sesión
   // cuando la contraseña no es válida
   it("devuelve 401 con contraseña incorrecta", async () => {
@@ -222,6 +254,8 @@ describe("POST /api/v1/auth/login", () => {
     // Asegura que el mensaje de error coincida con la constante genérica INVALID_CREDENTIALS
     // ("Las credenciales no son válidas."), evitando revelar si falló el usuario
     // o la contraseña
+    // Contra la enumeración de usuarios: no se distingue «no
+    // existe» de «contraseña mala».
     expect(res.body.error.message).toBe(INVALID_CREDENTIALS);
   });
 });

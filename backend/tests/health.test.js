@@ -49,7 +49,11 @@ afterAll(async () => {
 });
 
 // ===============================================================
+// Liveness: solo comprueba que el proceso responde; nunca toca MySQL
+// (si lo hiciera, una caída de BD dispararía reinicios en cadena).
 describe("GET /health — liveness", () => {
+  // Sin token a propósito: los sondeos de liveness llegan sin
+  // credenciales, así que el endpoint debe ser público.
   it("responde 200 sin token: es un endpoint público", async () => {
     const response = await request(app).get(`${BASE}/health`);
 
@@ -57,6 +61,8 @@ describe("GET /health — liveness", () => {
     expect(response.body.status).toBe("success");
   });
 
+  // Contrato del payload: si cambian los nombres o tipos de `status`,
+  // `uptime` o `timestamp`, se rompen los paneles de monitorización.
   it("devuelve status ok, uptime y timestamp ISO 8601 UTC", async () => {
     const response = await request(app).get(`${BASE}/health`);
     const { status, uptime_seconds: uptime, timestamp } = response.body.data;
@@ -68,6 +74,8 @@ describe("GET /health — liveness", () => {
     expect(timestamp).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
   });
 
+  // Riesgo que cubre: un endpoint abierto no debe convertirse en una
+  // ventana de fuga de credenciales ni de topología de la BD.
   it("no expone datos internos ni de la base de datos", async () => {
     const response = await request(app).get(`${BASE}/health`);
     const raw = JSON.stringify(response.body);
@@ -78,7 +86,11 @@ describe("GET /health — liveness", () => {
 });
 
 // ===============================================================
+// Readiness: además del proceso, exige que MySQL responda, para que
+// el balanceador saque el nodo del servicio mientras la BD no conteste.
 describe("GET /health/ready — readiness", () => {
+  // Mismo contrato público que /health: el sondeo de disponibilidad
+  // también viaja sin credenciales.
   it("responde 200 sin token: es un endpoint público", async () => {
     const response = await request(app).get(`${BASE}/health/ready`);
 
@@ -86,6 +98,8 @@ describe("GET /health/ready — readiness", () => {
     expect(response.body.status).toBe("success");
   });
 
+  // `toEqual` es estricto: si el endpoint colara campos extra
+  // (versiones, tiempos internos…), el contrato roto saltaría aquí.
   it("declara ready y database ok cuando MySQL responde", async () => {
     const response = await request(app).get(`${BASE}/health/ready`);
 
@@ -93,6 +107,8 @@ describe("GET /health/ready — readiness", () => {
     expect(response.body.data).toEqual({ status: "ready", database: "ok" });
   });
 
+  // Un patrón `x.y.z` en la respuesta delataría la versión exacta de
+  // MySQL instalada (huella útil para un atacante).
   it("no expone la versión de MySQL (evita fingerprinting)", async () => {
     const response = await request(app).get(`${BASE}/health/ready`);
 
@@ -104,6 +120,8 @@ describe("GET /health/ready — readiness", () => {
 // Bloque final: obliga a la BD caída para ejercitar el 503.
 // ===============================================================
 describe("GET /health y /health/ready con la base de datos caída", () => {
+  // Con el pool cerrado el liveness sigue vivo: evita bucles de
+  // reinicio cuando solo se cae MySQL y no la aplicación.
   it("el liveness sigue respondiendo 200: no depende de MySQL", async () => {
     await closePool();
 
@@ -113,6 +131,8 @@ describe("GET /health y /health/ready con la base de datos caída", () => {
     expect(response.body.data.status).toBe("ok");
   });
 
+  // 503 con código estándar: el balanceador retira el nodo en cuanto
+  // el readiness deja de responder 200.
   it("el readiness responde 503 SERVICE_UNAVAILABLE", async () => {
     const response = await request(app).get(`${BASE}/health/ready`);
 
@@ -123,6 +143,8 @@ describe("GET /health y /health/ready con la base de datos caída", () => {
     expect(response.body.error.details).toBeNull();
   });
 
+  // Mensaje comprensible para el operador, pero sin causas técnicas
+  // internas ni trazas que un atacante pudiera aprovechar.
   it("el 503 no filtra el motivo técnico ni el stack trace", async () => {
     const response = await request(app).get(`${BASE}/health/ready`);
     const raw = JSON.stringify(response.body);

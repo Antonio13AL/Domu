@@ -95,6 +95,9 @@ async function createMeeting(title) {
   return response.body.data.meeting.id_meeting;
 }
 
+// Abre las tres sesiones (presidente, vecino y ajeno) y crea las
+// tres reuniones de la suite; la «cancelada» se cancela ya aquí
+// para tenerla lista para sus tests.
 beforeAll(async () => {
   presidentToken = await login("admin@domu.es", "Admin1234!");
   neighborToken = await login("vecino1@domu.es", "Vecino1234!");
@@ -111,11 +114,15 @@ beforeAll(async () => {
   expect(cancel.status).toBe(200);
 });
 
+// Cierra el pool; sin esto Vitest esperaría conexiones abiertas.
 afterAll(async () => {
   await closePool();
 });
 
+// Listado de reuniones: autenticación, pertenencia a la
+// comunidad y formato paginado.
 describe("GET /meetings/communities/:communityId", () => {
+  // Sin credenciales → 401 con el código UNAUTHORIZED.
   it("devuelve 401 sin token", async () => {
     const response = await request(app).get(`${API}/meetings/communities/1`);
 
@@ -124,6 +131,7 @@ describe("GET /meetings/communities/:communityId", () => {
     expect(response.body.error.code).toBe("UNAUTHORIZED");
   });
 
+  // Basta ser miembro: el listado no exige rol de presidente.
   it("lista las reuniones de la comunidad para cualquier miembro", async () => {
     const response = await request(app)
       .get(`${API}/meetings/communities/1`)
@@ -154,6 +162,8 @@ describe("GET /meetings/communities/:communityId", () => {
     expect(seed.start_time).toMatch(/^\d{2}:\d{2}:\d{2}$/);
   });
 
+  // Vecino de otra comunidad → 403 sin llegar a los datos (evita
+  // descubrir qué juntas existen).
   it("devuelve 403 a un miembro de otra comunidad", async () => {
     const response = await request(app)
       .get(`${API}/meetings/communities/1`)
@@ -164,8 +174,12 @@ describe("GET /meetings/communities/:communityId", () => {
   });
 });
 
+// Alta con validación estricta del cuerpo antes de tocar la BD.
 describe("POST /meetings/communities/:communityId", () => {
 
+  // Cuatro defectos a la vez (fecha imposible, hora invertida,
+  // título vacío y `state` en el cuerpo): todos deben listarse en
+  // `details.errors` para que el front pueda marcar cada campo.
   it("valida los datos de la reunión", async () => {
     const response = await request(app)
       .post(`${API}/meetings/communities/1`)
@@ -185,6 +199,8 @@ describe("POST /meetings/communities/:communityId", () => {
     expect(response.body.error.details.errors.some((text) => text.includes("state"))).toBe(true);
   });
 
+  // Con datos válidos nace en SCHEDULED, con las horas
+  // normalizadas a `HH:MM:SS` y sin acta todavía.
   it("crea la reunión en estado SCHEDULED", async () => {
     const response = await request(app)
       .post(`${API}/meetings/communities/1`)
@@ -209,8 +225,11 @@ describe("POST /meetings/communities/:communityId", () => {
   });
 });
 
+// Máquina de estados sobre `lifecycleMeetingId`: los tres tests
+// dependen del orden (cada uno parte del estado del anterior).
 describe("PATCH /meetings/:meetingId/status", () => {
 
+  // Transición válida desde programada.
   it("permite SCHEDULED → IN_PROGRESS", async () => {
     const response = await request(app)
       .patch(`${API}/meetings/${lifecycleMeetingId}/status`)
@@ -221,6 +240,7 @@ describe("PATCH /meetings/:meetingId/status", () => {
     expect(response.body.data.meeting.state).toBe("IN_PROGRESS");
   });
 
+  // Transición válida desde en curso.
   it("permite IN_PROGRESS → CLOSED", async () => {
     const response = await request(app)
       .patch(`${API}/meetings/${lifecycleMeetingId}/status`)
@@ -231,6 +251,8 @@ describe("PATCH /meetings/:meetingId/status", () => {
     expect(response.body.data.meeting.state).toBe("CLOSED");
   });
 
+  // Repetir el estado actual es conflicto (409), no un 200
+  // silencioso que disimule un fallo del cliente.
   it("devuelve 409 si la reunión ya está en ese estado", async () => {
     const response = await request(app)
       .patch(`${API}/meetings/${lifecycleMeetingId}/status`)
@@ -242,7 +264,10 @@ describe("PATCH /meetings/:meetingId/status", () => {
   });
 });
 
+// El acta solo se guarda con la reunión cerrada.
 describe("Acta de la reunión (minutes)", () => {
+  // Funciona porque el bloque anterior cerró `lifecycleMeetingId`;
+  // el texto debe devolverse tal cual se envió.
   it("guarda el acta cuando la reunión está cerrada", async () => {
     const response = await request(app)
       .patch(`${API}/meetings/${lifecycleMeetingId}`)
@@ -254,8 +279,11 @@ describe("Acta de la reunión (minutes)", () => {
   });
 });
 
+// Asistencia del propio vecino sobre una reunión no cancelada.
 describe("Asistencia", () => {
 
+  // El vecino confirma su presencia y la respuesta trae su fila
+  // con nombre y apellidos (JOIN con users).
   it("confirma la asistencia del propio vecino", async () => {
     const response = await request(app)
       .put(`${API}/meetings/${operationalMeetingId}/attendance`)
@@ -266,6 +294,8 @@ describe("Asistencia", () => {
 
     const attendance = response.body.data.attendance;
     expect(attendance.id_meeting).toBe(operationalMeetingId);
+    // `vecino1@domu.es` es el usuario 2 de la semilla: el endpoint
+    // debe registrar SIEMPRE al propio autor, no a un id libre.
     expect(attendance.id_user).toBe(2);
     expect(attendance.attendance_status).toBe("ATTENDED");
     expect(attendance.confirmed_at).toBeTruthy();

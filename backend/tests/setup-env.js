@@ -18,11 +18,17 @@
 
 import dotenv from "dotenv";
 
+// El .env se carga aquí —y no dentro del test— para que la comparación
+// de nombres de más abajo lea el entorno real ya montado.
 // Mismas variables que `src/config/env.js`; no pisa las ya definidas.
 dotenv.config({ quiet: true });
 
+// Único nombre de la BD de pruebas para todo el proceso: si el .env no
+// define DB_TEST_NAME, se usa el mismo default que global-setup.js.
 const testDatabase = process.env.DB_TEST_NAME ?? "domu_test";
 
+// Trampa de entorno: si ambos nombres coinciden, la suite borraría la
+// base de desarrollo. Se aborta aquí, antes de que exista un solo test.
 if (testDatabase === process.env.DB_NAME) {
   throw new Error(
     `DB_TEST_NAME no puede coincidir con DB_NAME ("${testDatabase}"): los tests ` +
@@ -30,9 +36,13 @@ if (testDatabase === process.env.DB_NAME) {
   );
 }
 
+// Orden crítico: esto va ANTES de que cualquier import de `src/app.js`
+// construya el pool de conexiones (los imports se hoistean, ver cabecera).
 process.env.NODE_ENV = "test";
 process.env.DB_NAME = testDatabase;
 
+// Como setupFiles corre antes de cada fichero de test, un caso que baje
+// su propio límite (para probar el 429) no arrastra al siguiente.
 // Límite global de peticiones: la suite dispara decenas de
 // peticiones desde la misma IP (127.0.0.1) y con el
 // `RATE_LIMIT_MAX` de `.env` (100) se agotaría el presupuesto,

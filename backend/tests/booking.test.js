@@ -54,6 +54,8 @@ const PASSWORD = "Vecino1234!";
 const stamp = Date.now();
 
 const neighborEmail = `domu_reservas_vecino_${stamp}@domu.es`;
+// Correo e IPs locales cuyas claves de rate limit se limpian en
+// cada test (ver beforeEach).
 const LOGIN_EMAILS = [neighborEmail];
 const LOCAL_IPS = ["127.0.0.1", "::ffff:127.0.0.1", "::1"];
 
@@ -67,6 +69,7 @@ const bookingDate = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000)
 let communityId;
 let neighborToken;
 
+// Cabecera Authorization estándar de las peticiones autenticadas.
 const auth = (token) => ({ Authorization: `Bearer ${token}` });
 
 /** Login directo para obtener el JWT del vecino de prueba. */
@@ -110,6 +113,8 @@ async function countSlot(start_time, end_time) {
 // Preparación: comunidad + vecino + token
 // ---------------------------------------------------------------
 beforeAll(async () => {
+  // Altas directas en SQL: este fichero no depende de los endpoints
+  // de creación de comunidad ni de usuario.
   const [community] = await pool.query(
     `INSERT INTO communities (name, address, city, postal_code, invite_code, is_active)
      VALUES (?, ?, ?, ?, ?, 1)`,
@@ -123,6 +128,8 @@ beforeAll(async () => {
   );
   communityId = community.insertId;
 
+  // Hash con la función real para que el login de abajo funcione
+  // igual que en producción.
   const hash = await hashPassword(PASSWORD);
   await pool.query(
     `INSERT INTO users (name, surname, email, password, role, id_community, is_active)
@@ -148,7 +155,12 @@ afterAll(async () => {
 });
 
 // ===============================================================
+// Pruebas de carrera contra el candado de la comunidad
+// (`SELECT ... FOR UPDATE` del repositorio).
 describe("POST /bookings/communities/:communityId — concurrencia", () => {
+  // Dos peticiones en paralelo sobre la misma franja: una gana
+  // (201), otra choca (409) y nunca debe responder 500 por
+  // interbloqueo.
   it("dos altas simultáneas de la misma franja: solo una es efectiva", async () => {
     const url = `${BASE}/bookings/communities/${communityId}`;
 
@@ -176,6 +188,8 @@ describe("POST /bookings/communities/:communityId — concurrencia", () => {
     expect(await countSlot("16:00:00", "18:00:00")).toBe(1);
   });
 
+  // Control: franjas distintas no interfieren; el candado no
+  // serializa de más las altas legítimas.
   it("dos altas simultáneas en franjas distintas: ambas se crean", async () => {
     const url = `${BASE}/bookings/communities/${communityId}`;
 
@@ -190,6 +204,8 @@ describe("POST /bookings/communities/:communityId — concurrencia", () => {
     expect(await countSlot("19:00:00", "21:00:00")).toBe(1);
   });
 
+  // Edición cruzada: el chequeo y el UPDATE corren en la misma
+  // transacción bajo el candado, así que solo una se aplica.
   it("dos ediciones simultáneas hacia la misma franja: solo una se aplica", async () => {
     const url = `${BASE}/bookings/communities/${communityId}`;
 

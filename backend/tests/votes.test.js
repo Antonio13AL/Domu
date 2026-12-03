@@ -57,6 +57,8 @@ const stamp = Date.now();
 const presidentEmail = "admin@domu.es";
 const neighborEmail = "vecino1@domu.es";
 
+// IPs locales en las tres formas en que puede llegar la petición
+// al rate limit; sus claves se limpian en cada test (beforeEach).
 const LOCAL_IPS = ["127.0.0.1", "::ffff:127.0.0.1", "::1"];
 const LOGIN_EMAILS = [presidentEmail, neighborEmail];
 
@@ -76,6 +78,7 @@ let lifecycleVoteId;
 let presidentToken;
 let neighborToken;
 
+// Cabecera Authorization estándar de las peticiones autenticadas.
 const auth = (token) => ({ Authorization: `Bearer ${token}` });
 
 /** Login directo para obtener el JWT de un usuario. */
@@ -138,6 +141,8 @@ async function createVote(meeting, { title, description = "Descripción de prueb
 // ---------------------------------------------------------------
 // Preparación
 // ---------------------------------------------------------------
+// Prepara el terreno común: comunidad del presidente de la semilla,
+// los dos JWT y la reunión + votación que comparten los bloques de abajo.
 beforeAll(async () => {
   const [[president]] = await pool.query(
     "SELECT id_user, id_community FROM users WHERE email = ?",
@@ -165,18 +170,23 @@ beforeEach(() => {
   }
 });
 
+// Cierra el pool; sin esto Vitest esperaría conexiones abiertas y no terminaría.
 afterAll(async () => {
   await closePool();
 });
 
 // ===============================================================
+// Primera barrera: sin token o sin rol de presidente no se llega
+// nunca a la lógica de negocio de las votaciones.
 describe("Matriz de autorización de /votes", () => {
+  // Listado sin credenciales → 401 con el código normalizado UNAUTHORIZED.
   it("rechaza sin token en el listado (401)", async () => {
     const res = await request(app).get(`${BASE}/votes/meetings/${meetingId}`);
     expect(res.status).toBe(401);
     expect(res.body.error.code).toBe("UNAUTHORIZED");
   });
 
+  // Vecino autenticado pero sin permiso de creación → 403 FORBIDDEN.
   it("impide al vecino crear votaciones (403)", async () => {
     const res = await request(app)
       .post(`${BASE}/votes/meetings/${meetingId}`)
@@ -191,7 +201,10 @@ describe("Matriz de autorización de /votes", () => {
 // ===============================================================
 
 // ===============================================================
+// Alta como presidente; el cuerpo debe traer la ventana completa.
 describe("POST /votes/meetings/:meetingId — alta", () => {
+  // Aunque lleguen las fechas, nace en DRAFT: abrir la votación es
+  // un paso aparte (bloque de transiciones de más abajo).
   it("crea la votación en DRAFT (201)", async () => {
     const res = await request(app)
       .post(`${BASE}/votes/meetings/${meetingId}`)
@@ -208,6 +221,7 @@ describe("POST /votes/meetings/:meetingId — alta", () => {
     expect(res.body.data.vote.title).toBe(`Alta ${stamp}`);
   });
 
+  // `opens_at` sin `closes_at` es una ventana a medias → 400 VALIDATION_ERROR.
   it("rechaza la ventana incompleta (400)", async () => {
     const res = await request(app)
       .post(`${BASE}/votes/meetings/${meetingId}`)
@@ -221,7 +235,11 @@ describe("POST /votes/meetings/:meetingId — alta", () => {
 // ===============================================================
 
 // ===============================================================
+// Transiciones sobre `lifecycleVoteId`: este bloque y los dos
+// siguientes dependen del orden de ejecución (OPEN antes de votar,
+// CLOSED antes de leer resultados).
 describe("PATCH /votes/:voteId/status — ciclo DRAFT → OPEN → CLOSED", () => {
+  // DRAFT → OPEN habilita la emisión de votos del bloque siguiente.
   it("abre la votación (DRAFT → OPEN, 200)", async () => {
     const res = await request(app)
       .patch(`${BASE}/votes/${lifecycleVoteId}/status`)
@@ -234,8 +252,10 @@ describe("PATCH /votes/:voteId/status — ciclo DRAFT → OPEN → CLOSED", () =
 });
 
 // ===============================================================
+// Solo el vecino vota, y sobre la votación ya abierta arriba.
 describe("POST /votes/:voteId/responses — emisión del voto", () => {
 
+  // Primer voto → 201: se guarda la opción elegida y el id del autor.
   it("registra el voto del vecino (201)", async () => {
     const res = await request(app)
       .post(`${BASE}/votes/${lifecycleVoteId}/responses`)
@@ -247,6 +267,8 @@ describe("POST /votes/:voteId/responses — emisión del voto", () => {
     expect(res.body.data.response.id_user).toBeGreaterThan(0);
   });
 
+  // Voto único: el segundo intento choca con el primero (409) en
+  // lugar de sobrescribir su opción.
   it("devuelve 409 si el vecino ya había votado", async () => {
     const res = await request(app)
       .post(`${BASE}/votes/${lifecycleVoteId}/responses`)
@@ -259,7 +281,11 @@ describe("POST /votes/:voteId/responses — emisión del voto", () => {
 });
 
 // ===============================================================
+// Recuento: el presidente siempre; el vecino solo cuando la
+// votación está cerrada.
 describe("GET /votes/:voteId/results — visibilidad por rol", () => {
+  // Mientras OPEN el vecino no ve el recuento (podría influir en
+  // los votos que faltan) → 403 FORBIDDEN.
   it("el vecino NO ve los resultados mientras está OPEN (403)", async () => {
     const res = await request(app)
       .get(`${BASE}/votes/${lifecycleVoteId}/results`)
@@ -268,6 +294,8 @@ describe("GET /votes/:voteId/results — visibilidad por rol", () => {
     expect(res.body.error.code).toBe("FORBIDDEN");
   });
 
+  // Cierre manual que deja la votación en el estado que necesita
+  // el test de resultados siguiente (por eso vive en este bloque).
   it("cierra la votación (OPEN → CLOSED, 200)", async () => {
     const res = await request(app)
       .patch(`${BASE}/votes/${lifecycleVoteId}/status`)
@@ -278,6 +306,8 @@ describe("GET /votes/:voteId/results — visibilidad por rol", () => {
     expect(res.body.data.vote.status).toBe("CLOSED");
   });
 
+  // Con CLOSED sí lee; `>= 1` comprueba que su voto AGREE emitido
+  // más arriba aparece en el recuento.
   it("el vecino ve los resultados cuando está CLOSED (200)", async () => {
     const res = await request(app)
       .get(`${BASE}/votes/${lifecycleVoteId}/results`)
