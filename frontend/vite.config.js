@@ -27,7 +27,8 @@ export default defineConfig({
     fsModuleCachePath: join(tmpdir(), 'domu-vite-cache', 'vitest'),
     setupFiles: ['./test/setup.js'],
     include: ['src/**/*.{test,spec}.{js,jsx}', 'test/**/*.{test,spec}.{js,jsx}'],
-    exclude: ['node_modules/**', 'e2e/**', 'test-results/**'],
+    // `**/._*` descarta los ficheros AppleDouble que macOS crea sobre la carpeta compartida.
+    exclude: ['node_modules/**', 'e2e/**', 'test-results/**', '**/._*'],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{js,jsx}'],

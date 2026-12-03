@@ -324,22 +324,3 @@ pre {
   white-space: nowrap;
   border: 0;
 }
-
-/* Enlace "saltar al contenido": visible solo con foco de teclado */
-.skip-link {
-  position: absolute;
-  top: -100%;
-  left: var(--space-md);
-  z-index: 100;
-  padding: var(--space-sm) var(--space-md);
-  background-color: var(--color-primary);
-  color: #ffffff;
-  font-size: var(--font-size-body-sm);
-  font-weight: var(--font-weight-semibold);
-  border-radius: 0 0 var(--radius-md) var(--radius-md);
-  transition: top var(--transition-fast);
-}
-
-.skip-link:focus {
-  top: 0;
-}

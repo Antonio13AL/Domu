@@ -1,0 +1,294 @@
+/* ============================================================
+   AuthLayout — armazón de las pantallas de acceso
+   ------------------------------------------------------------
+   Cabecera con marca y estado, tarjeta de dos columnas
+   (formulario + panel de confianza) y footer.
+   ============================================================ */
+
+.auth-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background-color: var(--color-background);
+}
+
+/* ------------------------------------------------------------
+   Cabecera: marca a la izquierda, indicador de estado a la derecha
+   ------------------------------------------------------------ */
+.auth-header {
+  background-color: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.auth-header__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  width: 100%;
+  max-width: 64rem;
+  margin-inline: auto;
+  padding: var(--space-lg) var(--gutter);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+.brand__mark {
+  flex: none;
+  display: block;
+}
+
+.brand__divider {
+  flex: none;
+  width: 1px;
+  height: 1rem;
+  background-color: var(--color-border-strong);
+}
+
+.brand__tag {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text-slate);
+  white-space: nowrap;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex: none;
+  margin: 0;
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--color-success-border);
+  border-radius: var(--radius-full);
+  background-color: var(--color-success-bg);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-success-text);
+  white-space: nowrap;
+}
+
+.status-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  background-color: var(--color-tertiary);
+  animation: auth-status-pulse 2.4s ease-in-out infinite;
+}
+
+/* El pulso se desactiva con la regla global de prefers-reduced-motion */
+@keyframes auth-status-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.5;
+    transform: scale(0.8);
+  }
+}
+
+/* ------------------------------------------------------------
+   Zona central: tarjeta de dos columnas
+   ------------------------------------------------------------ */
+.auth-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: var(--space-xl) var(--gutter);
+}
+
+.auth-main:focus-visible {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: -2px;
+}
+
+.auth-card {
+  display: grid;
+  grid-template-columns: 1fr;
+  width: 100%;
+  max-width: 64rem;
+  overflow: hidden;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-level-1);
+}
+
+.auth-card__form {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: var(--space-xl) var(--space-lg);
+}
+
+/* ------------------------------------------------------------
+   Columna derecha: panel de confianza
+   ------------------------------------------------------------ */
+.auth-aside {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  padding: var(--space-lg);
+  background-color: var(--color-surface-dim);
+  border-top: 1px solid var(--color-border);
+}
+
+.auth-aside__title {
+  margin: 0 0 var(--space-lg);
+  font-size: var(--font-size-h3);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-text-main);
+}
+
+.trust-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trust-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.trust-item__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-md);
+  background-color: var(--color-info-bg);
+  color: var(--color-primary);
+}
+
+.trust-item__title {
+  margin: 0;
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  color: var(--color-text-main);
+}
+
+.trust-item__text {
+  margin: var(--space-xs) 0 0;
+  font-size: var(--font-size-body-sm);
+  line-height: var(--line-height-body);
+  color: var(--color-text-slate);
+}
+
+.seal {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0;
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-border);
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  color: var(--color-text-slate);
+}
+
+.seal__icon {
+  flex: none;
+}
+
+/* ------------------------------------------------------------
+   Footer
+   ------------------------------------------------------------ */
+.auth-footer {
+  background-color: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+}
+
+.auth-footer__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  width: 100%;
+  max-width: 64rem;
+  margin-inline: auto;
+  padding: var(--space-lg) var(--gutter);
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-slate);
+}
+
+.auth-footer__text {
+  margin: 0;
+}
+
+.auth-footer__link {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-secondary);
+}
+
+.auth-footer__link:hover {
+  color: var(--color-secondary-hover);
+}
+
+/* ------------------------------------------------------------
+   Tablet (≥ 768 px): más aire en los laterales
+   ------------------------------------------------------------ */
+@media (min-width: 768px) {
+  .auth-card__form {
+    padding: var(--space-xl);
+  }
+
+  .auth-aside {
+    padding: var(--space-xl);
+  }
+}
+
+/* ------------------------------------------------------------
+   Desktop (≥ 1024 px): rejilla de 7 + 5 columnas
+   ------------------------------------------------------------ */
+@media (min-width: 1024px) {
+  .auth-card {
+    grid-template-columns: 7fr 5fr;
+  }
+
+  .auth-aside {
+    border-top: 0;
+    border-left: 1px solid var(--color-border);
+  }
+}
+
+/* ------------------------------------------------------------
+   Móvil (< 640 px): se oculta el descriptor de marca para que
+   la cabecera no desborde
+   ------------------------------------------------------------ */
+@media (max-width: 639px) {
+  .auth-header__inner {
+    padding-block: var(--space-md);
+  }
+
+  .brand__divider,
+  .brand__tag {
+    display: none;
+  }
+}

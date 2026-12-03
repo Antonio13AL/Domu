@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import AppLayout from "./components/layout/AppLayout.jsx";
+import AuthLayout from "./components/layout/AuthLayout.jsx";
 import AllowedRoles from "./components/guards/AllowedRoles.jsx";
 import GuestRoute from "./components/guards/GuestRoute.jsx";
 import ProtectedRoute from "./components/guards/ProtectedRoute.jsx";
@@ -56,7 +57,9 @@ export default function App() {
           {/* Rutas públicas de acceso: sin sesión. `/register` se añadirá
               cuando exista su vista. */}
           <Route element={<GuestRoute />}>
-            <Route path="/login" element={<LoginView />} />
+            <Route element={<AuthLayout />}>
+              <Route path="/login" element={<LoginView />} />
+            </Route>
           </Route>
 
           {/* Rutas protegidas: requieren sesión y rol admitido. */}

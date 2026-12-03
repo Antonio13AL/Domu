@@ -1,0 +1,23 @@
+/* ============================================================
+   SkipLink — enlace "saltar al contenido"
+   Visible solo con foco de teclado; primer elemento enfocable
+   del layout (WCAG 2.2 AA).
+   ============================================================ */
+
+.skip-link {
+  position: absolute;
+  top: -100%;
+  left: var(--space-md);
+  z-index: 100;
+  padding: var(--space-sm) var(--space-md);
+  background-color: var(--color-primary);
+  color: #ffffff;
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-semibold);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  transition: top var(--transition-fast);
+}
+
+.skip-link:focus {
+  top: 0;
+}
