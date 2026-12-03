@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth.jsx';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.jsx';
+import { resolveHomePath } from '../../utils/permissions.js';
 import { sanitizeInternalPath } from '../../utils/validators.js';
 import styles from './LoginView.module.css';
 
@@ -22,7 +23,7 @@ import styles from './LoginView.module.css';
 export default function LoginView() {
   useDocumentTitle('Iniciar sesión');
 
-  const { login, status, error } = useAuth();
+  const { login, status, error, role } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -39,7 +40,10 @@ export default function LoginView() {
 
     try {
       await login({ email: email.trim(), password });
-      navigate(sanitizeInternalPath(location.state?.from), { replace: true });
+      // Vuelve al origen si lo había; si no, entra por el destino del rol.
+      const requested = location.state?.from;
+      const target = requested ? sanitizeInternalPath(requested) : resolveHomePath(role);
+      navigate(target, { replace: true });
     } catch {
       // El store ya publica el mensaje en error y lo pinta el bloque role="alert".
     }
