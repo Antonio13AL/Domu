@@ -50,3 +50,23 @@
     padding: var(--space-md) var(--gutter) var(--space-lg);
   }
 }
+
+/* ------------------------------------------------------------
+   Fallback de `Suspense` mientras carga la vista de la ruta
+   (App.jsx).
+   ------------------------------------------------------------ */
+.route-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40vh;
+  padding: var(--space-xl) var(--gutter);
+}
+
+.route-fallback__text {
+  margin: 0;
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-slate);
+}
+

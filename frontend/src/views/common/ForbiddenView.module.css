@@ -1,0 +1,67 @@
+/* ============================================================
+   Vista 403 — Acceso denegado
+   Bloque centrado con el código del error, título, descripción
+   y enlace de vuelta al inicio. Usa los tokens de DESIGN.md.
+   ============================================================ */
+
+.error-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-md);
+  min-height: 60vh;
+  padding: var(--space-xl) var(--space-lg);
+  text-align: center;
+}
+
+.code {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  color: var(--color-danger);
+  letter-spacing: 0.06em;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-main);
+}
+
+.description {
+  max-width: 44ch;
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: 1.6;
+  color: var(--color-text-slate);
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: var(--space-sm) var(--space-lg);
+  border-radius: var(--radius-md);
+  background-color: var(--color-primary);
+  color: var(--color-surface);
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+
+.action:hover {
+  background-color: var(--color-primary-hover);
+}
+
+/* Pantallas estrechas: el bloque ocupa todo el ancho disponible */
+@media (max-width: 479px) {
+  .error-view {
+    min-height: 50vh;
+    padding-inline: var(--gutter);
+  }
+}
