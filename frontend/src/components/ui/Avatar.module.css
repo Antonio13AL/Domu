@@ -1,0 +1,37 @@
+/* ============================================================
+   Avatar — iniciales del kit UI
+   ------------------------------------------------------------
+   Círculo (`rounded-full`) con el color de marca;
+   tamaños 32 / 40 / 56 px. Decorativo: el nombre va en texto.
+   ============================================================ */
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border-radius: var(--radius-full);
+  background-color: var(--color-primary);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.02em;
+  color: var(--color-surface);
+  user-select: none;
+}
+
+.size-sm {
+  width: 32px;
+  height: 32px;
+  font-size: var(--font-size-label);
+}
+
+.size-md {
+  width: 40px;
+  height: 40px;
+  font-size: var(--font-size-title);
+}
+
+.size-lg {
+  width: 56px;
+  height: 56px;
+  font-size: var(--font-size-h3);
+}

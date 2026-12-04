@@ -1,0 +1,76 @@
+/* ============================================================
+   StatCard — tarjeta de KPI del kit UI
+   ------------------------------------------------------------
+   Mismo molde que Card (borde 1 px, radio 16 px, sombra de
+   nivel 1, padding 24 px) con valor grande en cifras tabulares.
+   ============================================================ */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-lg);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-level-1);
+}
+
+.label {
+  margin: 0;
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-slate);
+}
+
+.value {
+  margin: 0;
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+.unit {
+  margin-left: var(--space-xs);
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-slate);
+}
+
+/* ------------------------------------------------------------
+   Tendencia: color + icono + texto (nunca solo color)
+   ------------------------------------------------------------ */
+.trend {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin: 0;
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+}
+
+.trend__icon {
+  display: inline-flex;
+}
+
+.trend-up {
+  color: var(--color-success-text);
+}
+
+.trend-down {
+  color: var(--color-danger-text);
+}
+
+.trend-flat {
+  color: var(--color-text-slate);
+}
+
+.context {
+  margin: 0;
+  font-size: var(--font-size-body-sm);
+  line-height: var(--line-height-body);
+  color: var(--color-text-slate);
+}

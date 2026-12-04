@@ -1,0 +1,69 @@
+/* ============================================================
+   Badge — insignia semántica del kit UI
+   ------------------------------------------------------------
+   Pills de radio completo con los pares de color de (fondo/borde
+   /texto). La variante `neutral` es el identificador
+   de unidad: `label-sm` en mayúsculas.
+   ============================================================ */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 0.125rem 0.625rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-tight);
+  white-space: nowrap;
+}
+
+.dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background-color: currentColor;
+}
+
+/* ------------------------------------------------------------
+   Variantes semánticas
+   ------------------------------------------------------------ */
+.variant-success {
+  background-color: var(--color-success-bg);
+  border-color: var(--color-success-border);
+  color: var(--color-success-text);
+}
+
+/* El punto esmeralda solo para el estado aprobado. */
+.variant-success .dot {
+  background-color: var(--color-success);
+}
+
+.variant-warning {
+  background-color: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
+  color: var(--color-warning-text);
+}
+
+.variant-danger {
+  background-color: var(--color-danger-bg);
+  border-color: var(--color-danger-border);
+  color: var(--color-danger-text);
+}
+
+.variant-info {
+  background-color: var(--color-info-bg);
+  border-color: var(--color-info-border);
+  color: var(--color-info-text);
+}
+
+.variant-neutral {
+  background-color: var(--color-surface-dim);
+  border-color: var(--color-border);
+  color: var(--color-text-slate);
+  font-size: var(--font-size-label-sm);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}

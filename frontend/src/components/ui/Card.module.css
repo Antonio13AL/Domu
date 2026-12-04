@@ -1,0 +1,41 @@
+/* ============================================================
+   Card — superficie del kit UI
+   ------------------------------------------------------------
+   Spec de frontend-rules.md: blanco, borde 1 px, radio 16 px
+   (`--radius-xl`), sombra de nivel 1 y padding 24 px
+   (`--space-lg`).
+   ============================================================ */
+
+.card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-level-1);
+  padding: var(--space-lg);
+}
+
+.header {
+  margin-bottom: var(--space-md);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-h3);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-text-main);
+}
+
+.body {
+  color: var(--color-text-dark-slate);
+}
+
+/* Pie separado por una línea de 1 px (divisor `--color-surface-dim`). */
+.footer {
+  margin-top: var(--space-md);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-surface-dim);
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-slate);
+}

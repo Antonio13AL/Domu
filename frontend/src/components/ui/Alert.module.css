@@ -1,0 +1,65 @@
+/* ============================================================
+   Alert — aviso en línea del kit UI
+   ------------------------------------------------------------
+   Fondos/bordes/textos de los pares semánticos de index.css.
+   Icono + texto: el estado no depende del color (WCAG 1.4.1).
+   ============================================================ */
+
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-body-sm);
+  line-height: var(--line-height-body);
+}
+
+.icon {
+  flex: none;
+  display: inline-flex;
+  margin-top: 1px;
+}
+
+.content {
+  min-width: 0;
+}
+
+.title {
+  margin: 0 0 var(--space-xs);
+  font-weight: var(--font-weight-semibold);
+  color: inherit;
+}
+
+.message {
+  margin: 0;
+  color: inherit;
+}
+
+/* ------------------------------------------------------------
+   Variantes semánticas
+   ------------------------------------------------------------ */
+.variant-success {
+  background-color: var(--color-success-bg);
+  border-color: var(--color-success-border);
+  color: var(--color-success-text);
+}
+
+.variant-danger {
+  background-color: var(--color-danger-bg);
+  border-color: var(--color-danger-border);
+  color: var(--color-danger-text);
+}
+
+.variant-warning {
+  background-color: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
+  color: var(--color-warning-text);
+}
+
+.variant-info {
+  background-color: var(--color-info-bg);
+  border-color: var(--color-info-border);
+  color: var(--color-info-text);
+}
