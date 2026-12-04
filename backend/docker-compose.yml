@@ -1,0 +1,83 @@
+# =============================================================
+# Domu — orquestación del backend y MySQL (Docker Compose)
+# =============================================================
+#
+# Uso:
+#   cd backend && docker compose up -d            # lee backend/.env
+#   docker compose -f backend/docker-compose.yml up -d   # desde la raíz
+#
+# En ambos casos el directorio del proyecto es `backend/`, así que
+# Compose carga `backend/.env` automáticamente para interpolar las
+# variables `${...}` de este fichero (ese `.env` está en
+# `.gitignore` y nunca se versiona).
+#
+#
+# Seguridad: ningún valor sensible va escrito en este fichero. Las
+# cuatro credenciales de arranque se interpolan desde `backend/.env`
+# con guarda `:?`, de modo que Compose falla con un mensaje claro si
+# falta alguna en lugar de arrancar con valores por defecto.
+# =============================================================
+
+services:
+
+  # -------------------------------------------------------------
+  # MySQL 8.4 — base de datos del backend.
+  #
+  #   · Imagen oficial `mysql:8.4` (rama LTS 8.4, la misma que
+  #     exige `backend-rules.md` y el esquema `utf8mb4_0900_ai_ci`).
+  #   · Volumen con nombre `db-data` montado en `/var/lib/mysql`:
+  #     los datos sobreviven a `docker compose down` (y a `up`
+  #     posterior), y solo se eliminan con `down -v`.
+  #   · `healthcheck` con `mysqladmin ping`: es el que hará que
+  #     `depends_on: condition: service_healthy` del servicio
+  #     `backend` espere a que InnoDB esté aceptando
+  #     conexiones antes de ejecutar las migraciones.
+  #   · `start_period` amplio porque el primer arranque con el
+  #     volumen vacío inicializa InnoDB y crea las bases de datos.
+  #
+  # -------------------------------------------------------------
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+
+    # El entrypoint oficial de la imagen exige exactamente estos
+    # nombres de variable; aquí se rellenan con las del proyecto.
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:?Falta DB_NAME en backend/.env}
+      MYSQL_USER: ${DB_USER:?Falta DB_USER en backend/.env}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en backend/.env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Falta DB_ROOT_PASSWORD en backend/.env}
+      TZ: UTC
+
+    # Ajustes de arranque alineados con el esquema del proyecto:
+    # mismos charset/collation que `database/migrations` y huso UTC
+    # para que `DATE`/`DATETIME` coincidan con lo que escribe la API.
+    # El primer argumento empieza por `-`, así que el entrypoint de
+    # la imagen lo antepone a `mysqld`.
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+      - --mysqlx=OFF
+
+    volumes:
+      - db-data:/var/lib/mysql
+
+    healthcheck:
+      # `$$` lo escapa Compose para que el `$` llegue al shell del
+      # contenedor; dentro, la contraseña es la de root de arriba.
+      test:
+        - CMD-SHELL
+        - mysqladmin ping -h127.0.0.1 -uroot -p"$$MYSQL_ROOT_PASSWORD" --silent
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+# -------------------------------------------------------------
+# Volumen con nombre: Compose le antepondrá el nombre del proyecto
+# (por defecto, `backend`). Los datos sobreviven a `down`; para
+# empezar de cero hay que usar `docker compose down -v`.
+# -------------------------------------------------------------
+volumes:
+  db-data:
