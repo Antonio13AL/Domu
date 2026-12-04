@@ -15,9 +15,11 @@ beforeEach(() => {
 });
 
 describe('dashboardApi', () => {
+  // Los KPIs se resuelven en backend según el rol: la petición no lleva parámetros.
   it('getSummary llama a GET /dashboard/summary sin query params', async () => {
     server.use(
       http.get('*/api/v1/dashboard/summary', ({ request: req }) => {
+        // Garantía negativa: que no se cuele ningún query param en la llamada.
         expect(new URL(req.url).search).toBe('');
         return envelope({
           summary: {
@@ -33,12 +35,15 @@ describe('dashboardApi', () => {
         });
       }),
     );
+    // Se invoca sin argumentos: el rol lo resuelve el backend a partir del token.
     const data = await getSummary();
     expect(data.summary.role).toBe('NEIGHBOR');
+    // Los KPIs son el contrato mínimo que consumirá el panel (FE-07).
     expect(data.summary.kpis.open_issues).toBe(3);
   });
 
-  it('devuelve el bloque de KPIs del presidente con sus métricas', async () => {
+  // Forma del bloque de datos que consumirá el panel.
+  it('Devuelve el bloque de KPIs del presidente con sus métricas', async () => {
     server.use(
       http.get('*/api/v1/dashboard/summary', () =>
         envelope({
@@ -58,8 +63,10 @@ describe('dashboardApi', () => {
         }),
       ),
     );
+    // Se destructura de una vez para leer el bloque anidado del presidente.
     const { summary } = await getSummary();
     expect(summary.role).toBe('PRESIDENT');
+    // toEqual compara en profundidad toda la estructura, no solo la presencia de la clave.
     expect(summary.kpis.active_members).toEqual({
       total: 30,
       by_role: { NEIGHBOR: 28, PRESIDENT: 2 },
@@ -67,11 +74,13 @@ describe('dashboardApi', () => {
     expect(summary.kpis.issues_by_status.PENDING).toBe(2);
   });
 
-  it('propaga ApiError 403 cuando no hay comunidad activa', async () => {
+  // Sin comunidad activa el backend responde 403; la vista deberá mostrar el aviso.
+  it('Propaga ApiError 403 cuando no hay comunidad activa', async () => {
     server.use(
       http.get(
         '*/api/v1/dashboard/summary',
         () =>
+          // Responde con el contrato de error del backend y el status 403 real.
           HttpResponse.json(
             {
               status: 'error',
@@ -81,6 +90,7 @@ describe('dashboardApi', () => {
           ),
       ),
     );
+    // toSatisfy condensa las tres comprobaciones: es ApiError, status 403 y code FORBIDDEN.
     await expect(getSummary()).rejects.toSatisfy(
       (error) => isApiError(error) && error.status === 403 && error.code === 'FORBIDDEN',
     );

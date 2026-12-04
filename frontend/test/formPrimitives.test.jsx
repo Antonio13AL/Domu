@@ -16,7 +16,8 @@ import Textarea from '../src/components/ui/Textarea.jsx';
  */
 
 describe('Button', () => {
-  it('renderiza su contenido con type="button" por defecto y respeta type y disabled', () => {
+  // type="button" evita envíos accidentales del formulario en el que se inserte.
+  it('Renderiza su contenido con type="button" por defecto y respeta type y disabled', () => {
     render(
       <>
         <Button>Guardar</Button>
@@ -35,7 +36,8 @@ describe('Button', () => {
     expect(enviar).toBeDisabled();
   });
 
-  it('aplica la variante y el ancho completo desde las clases del módulo', () => {
+  // Las variantes se comunican por clases del módulo, nunca con estilos en línea.
+  it('Aplica la variante y el ancho completo desde las clases del módulo', () => {
     render(
       <>
         <Button variant="secondary">Secundario</Button>
@@ -51,7 +53,8 @@ describe('Button', () => {
     expect(ancho.className).not.toMatch(/variant-secondary/);
   });
 
-  it('el botón por defecto no envía el formulario y type="submit" sí', async () => {
+  // Diferencia explícita entre botón de acción (button) y de envío (submit).
+  it('El botón por defecto no envía el formulario y type="submit" sí', async () => {
     const onSubmit = vi.fn((event) => event.preventDefault());
     render(
       <form onSubmit={onSubmit}>
@@ -69,7 +72,8 @@ describe('Button', () => {
 });
 
 describe('IconButton', () => {
-  it('toma el nombre accesible de label y oculta el icono a lectores de pantalla', () => {
+  // El icono es decorativo: el nombre accesible lo aporta la etiqueta asociada.
+  it('Toma el nombre accesible de label y oculta el icono a lectores de pantalla', () => {
     render(
       <IconButton label="Cerrar panel">
         <svg width="16" height="16" viewBox="0 0 24 24">
@@ -85,7 +89,8 @@ describe('IconButton', () => {
 });
 
 describe('FormField', () => {
-  it('asocia la etiqueta y cablea aria-describedby con la ayuda y el error', () => {
+  // aria-describedby debe apuntar a la ayuda Y al error cuando ambos existen.
+  it('Asocia la etiqueta y cablea aria-describedby con la ayuda y el error', () => {
     render(
       <FormField
         label="Correo electrónico"
@@ -107,7 +112,8 @@ describe('FormField', () => {
     );
   });
 
-  it('omite aria-describedby y aria-invalid cuando no hay ayuda ni error', () => {
+  // Sin mensajes no debe quedar aria-describedby vacío (ruido en lectores de pantalla).
+  it('Omite aria-describedby y aria-invalid cuando no hay ayuda ni error', () => {
     render(
       <FormField label="Nombre">
         {(field) => <Input {...field} name="name" />}
@@ -119,7 +125,8 @@ describe('FormField', () => {
     expect(input).not.toHaveAttribute('aria-invalid');
   });
 
-  it('marca required en el control y en la etiqueta cuando se declara', () => {
+  // required se marca en el control y el asterisco visual queda oculto para lectores.
+  it('Marca required en el control y en la etiqueta cuando se declara', () => {
     render(
       <FormField label="Contraseña" required>
         {(field) => <Input {...field} type="password" />}
@@ -133,6 +140,7 @@ describe('FormField', () => {
 });
 
 describe('Input y Textarea', () => {
+  // Input no inventa atributos: propaga exactamente los que recibe del consumidor.
   it('Input refleja los atributos ARIA que recibe', () => {
     render(
       <Input
@@ -149,6 +157,7 @@ describe('Input y Textarea', () => {
     expect(input).toHaveAttribute('aria-describedby', 'pista');
   });
 
+  // Textarea conserva el elemento nativo y con él el teclado móvil.
   it('Textarea es un textarea nativo y conserva los atributos ARIA', () => {
     render(
       <Textarea
@@ -164,7 +173,8 @@ describe('Input y Textarea', () => {
     expect(textarea).toHaveAttribute('aria-describedby', 'nota');
   });
 
-  it('escribe en el campo cableado a FormField y el valor fluye', async () => {
+  // Valor controlado: lo que escribe el usuario vuelve al estado del FormField.
+  it('Escribe en el campo cableado a FormField y el valor fluye', async () => {
     function EmailField() {
       const [value, setValue] = useState('');
       return (
@@ -189,7 +199,8 @@ describe('Input y Textarea', () => {
 });
 
 describe('Select', () => {
-  it('renderiza las opciones y mantiene el cableado del FormField', () => {
+  // Select renderiza sus opciones y sigue respondiendo al estado externo.
+  it('Renderiza las opciones y mantiene el cableado del FormField', () => {
     const options = [
       { value: 'PENDING', label: 'Pendiente' },
       { value: 'RESOLVED', label: 'Resuelta', disabled: true },
@@ -212,7 +223,8 @@ describe('Select', () => {
 });
 
 describe('Checkbox', () => {
-  it('asocia su propia etiqueta y alterna el estado', async () => {
+  // Checkbox gestiona su propia etiqueta cuando no va dentro de FormField.
+  it('Asocia su propia etiqueta y alterna el estado', async () => {
     render(<Checkbox label="Acepto las normas" name="terms" />);
 
     const checkbox = screen.getByLabelText('Acepto las normas');
@@ -223,7 +235,8 @@ describe('Checkbox', () => {
     expect(checkbox).toBeChecked();
   });
 
-  it('funciona dentro de FormField con etiqueta, error y aria-invalid', () => {
+  // Integración real: etiqueta, error y aria-invalid cableados por FormField.
+  it('Funciona dentro de FormField con etiqueta, error y aria-invalid', () => {
     render(
       <FormField label="Acepto las normas" error="Debes aceptar las normas">
         {(field) => <Checkbox {...field} name="terms" />}

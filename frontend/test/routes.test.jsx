@@ -45,15 +45,19 @@ afterEach(() => {
 });
 
 describe('árbol de rutas', () => {
+  // La raíz resuelve al panel dentro del armazón autenticado.
   it('la ruta raíz renderiza el Dashboard dentro de AppLayout', async () => {
     authenticate();
     renderAt('/');
 
+    // findBy* espera a que Suspense resuelva el chunk lazy de la vista.
     const main = await screen.findByRole('main');
     expect(main).toHaveAttribute('id', 'main-content');
+    // El panel aporta su h1 dentro del armazón autenticado.
     expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument();
   });
 
+  // /403 tiene vista propia dentro del área protegida.
   it('/403 renderiza la vista de acceso denegado', async () => {
     authenticate();
     renderAt('/403');
@@ -61,29 +65,35 @@ describe('árbol de rutas', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Acceso denegado' })
     ).toBeInTheDocument();
+    // El enlace de salida de la vista de error apunta siempre a la raíz.
     expect(await screen.findByRole('link', { name: 'Volver al inicio' })).toHaveAttribute(
       'href',
       '/'
     );
   });
 
+  // El comodín * absorbe cualquier dirección desconocida y muestra el 404.
   it('una dirección desconocida cae en el comodín * y muestra el 404', async () => {
+    // Dirección no registrada: la absorbe el comodín `*`.
     renderAt('/ruta-que-no-existe');
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Página no encontrada' })
     ).toBeInTheDocument();
+    // Incluso en un error 404 la única salida sigue siendo el inicio.
     expect(await screen.findByRole('link', { name: 'Volver al inicio' })).toHaveAttribute(
       'href',
       '/'
     );
   });
 
+  // Regla de jerarquía: un único h1 por vista renderizada.
   it('mantiene un único h1 por vista renderizada', async () => {
     authenticate();
     renderAt('/403');
 
     await screen.findByRole('heading', { level: 1, name: 'Acceso denegado' });
+    // getAllByRole devuelve todos: el recuento es la garantía real de jerarquía.
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 });

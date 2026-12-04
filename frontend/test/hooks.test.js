@@ -27,7 +27,8 @@ beforeEach(() => {
 });
 
 describe('useAuth', () => {
-  it('refleja la sesión y los helpers de rol del authStore', () => {
+  // useAuth es un adaptador del store: lo que expone debe coincidir con su estado.
+  it('Refleja la sesión y los helpers de rol del authStore', () => {
     resetAuthStore();
     const { result } = renderHook(() => useAuth());
 
@@ -50,13 +51,15 @@ describe('useAuth', () => {
 });
 
 describe('usePagination', () => {
-  it('arranca con los valores iniciales y calcula totalPages', () => {
+  // Sin total cargado totalPages no puede ser 0 (evita la división por cero).
+  it('Arranca con los valores iniciales y calcula totalPages', () => {
     const { result } = renderHook(() => usePagination(1, 10));
 
     expect(result.current).toMatchObject({ page: 1, limit: 10, total: 0, totalPages: 1 });
   });
 
-  it('change actualiza de forma parcial y reset vuelve al inicio', () => {
+  // change toca solo las claves indicadas y reset vuelve al estado inicial.
+  it('Change actualiza de forma parcial y reset vuelve al inicio', () => {
     const { result } = renderHook(() => usePagination(2, 20));
 
     act(() => {
@@ -81,7 +84,8 @@ describe('usePagination', () => {
     expect(result.current).toMatchObject({ page: 2, limit: 20, total: 0 });
   });
 
-  it('setLimit y setTotal sanean valores inválidos', () => {
+  // Entradas corruptas (0, texto) no deben romper la paginación.
+  it('SetLimit y setTotal sanean valores inválidos', () => {
     const { result } = renderHook(() => usePagination());
 
     act(() => {
@@ -101,7 +105,8 @@ describe('usePagination', () => {
 });
 
 describe('useDebounce', () => {
-  it('retarda la propagación del valor', async () => {
+  // El valor intermedio no debe alcanzar al valor debounced.
+  it('Retarda la propagación del valor', async () => {
     const { result, rerender } = renderHook(({ value }) => useDebounce(value, 30), {
       initialProps: { value: 'luz' },
     });
@@ -116,7 +121,8 @@ describe('useDebounce', () => {
 });
 
 describe('useDocumentTitle', () => {
-  it('escribe el título con el sitio y lo restaura al desmontar', () => {
+  // El título se restaura al desmontar para no dejar textos obsoletos en la pestaña.
+  it('Escribe el título con el sitio y lo restaura al desmontar', () => {
     document.title = 'Anterior';
     const { unmount } = renderHook(() => useDocumentTitle('Incidencias'));
 
@@ -126,7 +132,8 @@ describe('useDocumentTitle', () => {
     expect(document.title).toBe('Anterior');
   });
 
-  it('usa el título base del sitio cuando no hay título de vista', () => {
+  // Sin título la pestaña muestra el nombre del sitio, nunca una cadena vacía.
+  it('Usa el título base del sitio cuando no hay título de vista', () => {
     document.title = 'Anterior';
     const { unmount } = renderHook(() => useDocumentTitle(''));
 
@@ -144,7 +151,8 @@ describe('useMediaQuery', () => {
     window.matchMedia = originalMatchMedia;
   });
 
-  it('refleja la consulta y reacciona a sus cambios', () => {
+  // El listener propaga el nuevo estado de la consulta al componente.
+  it('Refleja la consulta y reacciona a sus cambios', () => {
     const listeners = [];
     // Stub fiel al navegador: `matches` es un getter que refleja el estado
     // real de la consulta, igual que MediaQueryList.
@@ -176,7 +184,8 @@ describe('useMediaQuery', () => {
     expect(listeners).toHaveLength(0);
   });
 
-  it('devuelve false cuando el entorno no soporta matchMedia', () => {
+  // Un entorno sin matchMedia no debe reventar el render.
+  it('Devuelve false cuando el entorno no soporta matchMedia', () => {
     delete window.matchMedia;
 
     const { result } = renderHook(() => useMediaQuery('(min-width: 768px)'));
@@ -186,7 +195,8 @@ describe('useMediaQuery', () => {
 });
 
 describe('useConfirm', () => {
-  it('resuelve true al aceptar y false al descartar', async () => {
+  // El diálogo resuelve una promesa booleana y se cierra al responder.
+  it('Resuelve true al aceptar y false al descartar', async () => {
     const { result } = renderHook(() => useConfirm());
     expect(result.current.isOpen).toBe(false);
 
@@ -219,7 +229,8 @@ describe('useConfirm', () => {
     expect(result.current.isOpen).toBe(false);
   });
 
-  it('una nueva petición cancela la anterior con false', async () => {
+  // Solo puede haber una confirmación pendiente: la anterior cierra en false.
+  it('Una nueva petición cancela la anterior con false', async () => {
     const { result } = renderHook(() => useConfirm());
 
     let first = null;

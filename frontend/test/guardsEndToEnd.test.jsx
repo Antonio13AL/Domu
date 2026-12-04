@@ -51,7 +51,8 @@ afterEach(() => {
 });
 
 describe('Token ausente', () => {
-  it('la raíz redirige a /login y guarda el destino interno en `from`', async () => {
+  // Escenario 1 sin token, y el destino queda registrado para volver después.
+  it('La raíz redirige a /login y guarda el destino interno en `from`', async () => {
     renderAt('/');
 
     expect(
@@ -63,7 +64,8 @@ describe('Token ausente', () => {
 });
 
 describe('Token válido', () => {
-  it('la raíz pinta el panel dentro de AppLayout', async () => {
+  // Escenario 2: sesión válida pinta el panel dentro del armazón.
+  it('La raíz pinta el panel dentro de AppLayout', async () => {
     setSession(NEIGHBOR);
     renderAt('/');
 
@@ -75,7 +77,8 @@ describe('Token válido', () => {
 });
 
 describe('Rol incorrecto', () => {
-  it('con un rol fuera de la lista blanca cae en /403 conservando el origen', async () => {
+  // Escenario 3: rol fuera de la lista blanca -> 403 con el origen conservado.
+  it('Con un rol fuera de la lista blanca cae en /403 conservando el origen', async () => {
     setSession({
       ...NEIGHBOR,
       user: { ...NEIGHBOR.user, role: 'MANAGER' },
@@ -90,7 +93,8 @@ describe('Rol incorrecto', () => {
 });
 
 describe('`from` externo', () => {
-  it('tras el login la navegación se queda dentro de la aplicación', async () => {
+  // Escenario 4: un `from` manipulado no saca de la aplicación tras el login.
+  it('Tras el login la navegación se queda dentro de la aplicación', async () => {
     server.use(
       http.post('*/api/v1/auth/login', () =>
         HttpResponse.json(
@@ -115,6 +119,7 @@ describe('`from` externo', () => {
 });
 
 describe('Smoke de vistas de error', () => {
+  // Smoke: cada vista de error mantiene un único h1 (jerarquía correcta).
   it('/403 y el comodín resuelven con un único h1 cada una', async () => {
     setSession(NEIGHBOR);
 

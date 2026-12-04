@@ -36,7 +36,8 @@ afterEach(() => {
 });
 
 describe('ProtectedRoute', () => {
-  it('sin sesión, la ruta raíz redirige a /login', async () => {
+  // Caso "token ausente": la raíz es privada y debe caer en /login.
+  it('Sin sesión, la ruta raíz redirige a /login', async () => {
     renderAt('/');
 
     expect(
@@ -45,7 +46,8 @@ describe('ProtectedRoute', () => {
     expect(window.location.pathname).toBe('/login');
   });
 
-  it('sin sesión, /403 redirige a /login conservando el destino original en `from`', async () => {
+  // from conserva también la ruta de error visitada, no solo la raíz.
+  it('Sin sesión, /403 redirige a /login conservando el destino original en `from`', async () => {
     renderAt('/403');
 
     await screen.findByRole('heading', { level: 1, name: 'Bienvenido de nuevo' });
@@ -53,7 +55,8 @@ describe('ProtectedRoute', () => {
     expect(window.history.state?.usr?.from).toBe('/403');
   });
 
-  it('con sesión, la ruta raíz renderiza el Dashboard', async () => {
+  // Caso "token válido": se entra en el armazón autenticado con su main.
+  it('Con sesión, la ruta raíz renderiza el Dashboard', async () => {
     setSession(AUTHENTICATED);
     renderAt('/');
 
@@ -63,7 +66,8 @@ describe('ProtectedRoute', () => {
 });
 
 describe('GuestRoute', () => {
-  it('sin sesión permite ver /login', async () => {
+  // /login es pública: tener sesión no debe impedir verla.
+  it('Sin sesión permite ver /login', async () => {
     renderAt('/login');
 
     expect(
@@ -72,7 +76,8 @@ describe('GuestRoute', () => {
     expect(window.location.pathname).toBe('/login');
   });
 
-  it('con sesión redirige /login a /', async () => {
+  // Con sesión, /login no tiene sentido y devuelve al destino del rol.
+  it('Con sesión redirige /login a /', async () => {
     setSession(AUTHENTICATED);
     renderAt('/login');
 
@@ -83,12 +88,14 @@ describe('GuestRoute', () => {
 });
 
 describe('sanitizeInternalPath', () => {
-  it('conserva rutas internas con query', () => {
+  // La query string viaja dentro de `from` para no perder los filtros aplicados.
+  it('Conserva rutas internas con query', () => {
     expect(sanitizeInternalPath('/issues?estado=PENDING')).toBe('/issues?estado=PENDING');
     expect(sanitizeInternalPath('/meetings/12/votes/3')).toBe('/meetings/12/votes/3');
   });
 
-  it('descarta destinos externos o malformados', () => {
+  // Seguridad: nunca se navega fuera del origen (//host, /\host, segmentos ..).
+  it('Descarta destinos externos o malformados', () => {
     expect(sanitizeInternalPath('https://evil.example')).toBe('/');
     expect(sanitizeInternalPath('//evil.example')).toBe('/');
     expect(sanitizeInternalPath('/\\evil.example')).toBe('/');

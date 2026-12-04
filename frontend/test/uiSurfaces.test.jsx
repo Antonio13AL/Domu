@@ -15,6 +15,7 @@ import Tooltip from '../src/components/ui/Tooltip.jsx';
  */
 
 describe('Card', () => {
+  // Card es contenedor y no landmark: evita banner/contentinfo duplicados.
   it('renderiza título, contenido y pie sin duplicar landmarks de página', () => {
     render(
       <>
@@ -27,9 +28,11 @@ describe('Card', () => {
       </>
     );
 
+    // El título por defecto es h3; con titleAs se encaja en otra jerarquía.
     expect(screen.getByRole('heading', { level: 3, name: 'Resumen' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'KPIs' })).toBeInTheDocument();
     expect(screen.getByText('Contenido de la tarjeta')).toBeInTheDocument();
+    // El pie también se pinta dentro de la superficie de la tarjeta.
     expect(screen.getByText('Actualizado hoy')).toBeInTheDocument();
 
     // Los `<div>` interiores no deben convertirse en banner/contentinfo.
@@ -39,6 +42,7 @@ describe('Card', () => {
 });
 
 describe('Badge', () => {
+  // La variante se comunica con texto e icono, nunca solo con color.
   it('aplica la variante semántica y mantiene el texto visible', () => {
     render(
       <>
@@ -52,17 +56,20 @@ describe('Badge', () => {
 
     const success = screen.getByText('Resuelta');
     const danger = screen.getByText('Rechazada');
+    // La variante se aplica como clase del módulo CSS, no con estilos en línea.
     expect(success.className).toMatch(/variant-success/);
     expect(danger.className).toMatch(/variant-danger/);
     expect(success.className).not.toEqual(danger.className);
 
     const neutral = screen.getByText('Portal 3');
     expect(neutral.className).toMatch(/variant-neutral/);
+    // El punto decorativo se oculta a los lectores de pantalla.
     expect(neutral.firstElementChild).toHaveAttribute('aria-hidden', 'true');
   });
 });
 
 describe('Alert', () => {
+  // danger anuncia de inmediato (role=alert); el resto es polite (role=status).
   it('usa role="alert" para danger y role="status" para el resto', () => {
     render(
       <>
@@ -73,9 +80,11 @@ describe('Alert', () => {
       </>
     );
 
+    // getByRole('alert') solo encontra la variante danger; la otra es role=status.
     const error = screen.getByRole('alert');
     expect(error).toHaveTextContent('No se pudo guardar');
     expect(error).toHaveTextContent('Inténtalo de nuevo en unos minutos.');
+    // El icono es decorativo: el texto ya describe el estado.
     expect(error.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
 
     expect(screen.getByRole('status')).toHaveTextContent('Solo información.');
@@ -83,6 +92,7 @@ describe('Alert', () => {
 });
 
 describe('Avatar', () => {
+  // Las iniciales son decorativas: el nombre accesible lo aporta el alt.
   it('saca iniciales, es decorativo y respeta el tamaño', () => {
     render(
       <>
@@ -92,17 +102,20 @@ describe('Avatar', () => {
       </>
     );
 
+    // Iniciales extraídas del nombre completo "Ana Prueba".
     const iniciales = screen.getByText('AP');
     expect(iniciales).toHaveAttribute('aria-hidden', 'true');
 
     const grande = screen.getByText('CR');
     expect(grande.className).toMatch(/size-lg/);
 
+    // Sin nombre utilizable se muestra un marcador de reserva.
     expect(screen.getByText('?')).toBeInTheDocument();
   });
 });
 
 describe('StatCard', () => {
+  // Unidad y tendencia quedan en texto, no solo en la barra de color.
   it('muestra etiqueta, valor con unidad, tendencia con texto y contexto', () => {
     const { rerender } = render(
       <StatCard
@@ -116,7 +129,9 @@ describe('StatCard', () => {
     );
 
     expect(screen.getByText('Incidencias abiertas')).toBeInTheDocument();
+    // El valor va en texto plano para que pueda leerse y copiarse.
     expect(screen.getByText('7')).toBeInTheDocument();
+    // La unidad acompaña al valor, no se codifica solo en el estilo.
     expect(screen.getByText('unidades')).toBeInTheDocument();
     const tendencia = screen.getByText('+2 desde ayer');
     expect(tendencia).toBeInTheDocument();
@@ -134,6 +149,7 @@ describe('StatCard', () => {
 });
 
 describe('Tooltip', () => {
+  // Teclado: el foco abre, aria-describedby la asocia y Escape la cierra.
   it('aparece al enfocar, se asocia con aria-describedby y Escape lo cierra', async () => {
     render(
       <Tooltip content="Ayuda del campo">
@@ -142,11 +158,14 @@ describe('Tooltip', () => {
     );
 
     const trigger = screen.getByRole('button', { name: '¿Qué es esto?' });
+    // Antes de interactuar no hay tooltip en el DOM.
     expect(screen.queryByRole('tooltip')).toBeNull();
 
+    // Navegación por teclado: con Tab el foco llega al disparador.
     await userEvent.tab();
     const tooltip = screen.getByRole('tooltip');
     expect(tooltip).toHaveTextContent('Ayuda del campo');
+    // La descripción queda asociada al disparador para lectores de pantalla.
     expect(trigger).toHaveAttribute('aria-describedby', tooltip.id);
 
     await userEvent.keyboard('{Escape}');
@@ -154,6 +173,7 @@ describe('Tooltip', () => {
     expect(trigger).toHaveFocus();
   });
 
+  // Ratón: aparece al entrar y desaparece al salir del disparador.
   it('aparece con el ratón y desaparece al salir el puntero', async () => {
     render(
       <Tooltip content="Detalle" placement="bottom">
@@ -162,13 +182,16 @@ describe('Tooltip', () => {
     );
 
     const trigger = screen.getByRole('button', { name: 'Ver' });
+    // Entrada del puntero sobre el disparador.
     await userEvent.hover(trigger);
     expect(screen.getByRole('tooltip')).toHaveTextContent('Detalle');
 
+    // Al salir se retira, sin dejar el tooltip huérfano en el DOM.
     await userEvent.unhover(trigger);
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
+  // Tooltip reutilizable sobre cualquier elemento del kit (aquí, Button).
   it('funciona sobre un Button del kit sin romper su contrato', async () => {
     render(
       <Tooltip content="Guarda los cambios">
@@ -176,6 +199,7 @@ describe('Tooltip', () => {
       </Tooltip>
     );
 
+    // Se usa el Button real del kit, no un botón improvisado.
     const button = screen.getByRole('button', { name: 'Guardar' });
     expect(button).toHaveAttribute('type', 'button');
 

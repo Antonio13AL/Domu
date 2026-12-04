@@ -43,15 +43,18 @@ beforeEach(() => {
 });
 
 describe('persistencia selectiva', () => {
+  // Regla de partialize: solo token y user; status, error e isHydrating son transitorios.
   it('escribe solo token y user, nunca los campos transitorios', () => {
     useAuthStore.setState({
       token: 'token-123',
       user: USER,
+      // Se fija a propósito un estado transitorio para comprobar que NO se persiste.
       status: 'error',
       error: 'No se pudo iniciar sesión.',
       isHydrating: true,
     });
 
+    // readPersisted() deserializa lo que el middleware persist dejó en localStorage.
     const persisted = readPersisted();
 
     expect(persisted.state).toEqual({ token: 'token-123', user: USER });
@@ -60,6 +63,7 @@ describe('persistencia selectiva', () => {
     expect(persisted.state).not.toHaveProperty('isHydrating');
   });
 
+  // Simula la recarga del navegador: persist.rehydrate() relee localStorage por su cuenta.
   it('rehidrata token y user desde localStorage sin traer estados transitorios', async () => {
     // Orden importante: primero el estado (el `persist` escribe) y después la
     // semilla, para que el guardado no pise lo que vamos a rehidratar.
@@ -75,8 +79,10 @@ describe('persistencia selectiva', () => {
       JSON.stringify({ state: { token: 'persistido', user: USER }, version: 0 }),
     );
 
+    // rehydrate() ejecuta el mismo ciclo de carga que al abrir la pestaña.
     await useAuthStore.persist.rehydrate();
 
+    // Solo se recuperan token y user; el resto de campos arranca limpio.
     expect(useAuthStore.getState()).toMatchObject({
       token: 'persistido',
       user: USER,
@@ -86,18 +92,23 @@ describe('persistencia selectiva', () => {
     });
   });
 
+  // El logout debe vaciar también el almacén para no dejar restos de la sesión anterior.
   it('logout limpia el store y refleja la sesión vacía en localStorage', () => {
     useAuthStore.setState({ token: 't', user: USER, status: 'authenticated' });
 
+    // Una sola acción: cambia la memoria y, gracias al persist, también el disco.
     useAuthStore.getState().logout();
 
     expect(useAuthStore.getState()).toMatchObject({ token: null, user: null, status: 'idle' });
+    // El almacén no debe conservar restos de la sesión recién cerrada.
     expect(readPersisted().state).toEqual({ token: null, user: null });
   });
 });
 
 describe('ciclo de sesión', () => {
+  // setSession es la vía corta que usa el flujo de invitación, sin llamar a la API.
   it('setSession fija la sesión sin llamar a la API', () => {
+    // Sin llamada a la API: escribe directamente el par token/usuario.
     useAuthStore.getState().setSession({ token: 'directo', user: USER });
 
     expect(useAuthStore.getState()).toMatchObject({
@@ -108,6 +119,7 @@ describe('ciclo de sesión', () => {
     });
   });
 
+  // El login fija además el contexto de membresía que consume communityStore.
   it('login exitoso guarda la sesión y fija la membresía de comunidad', async () => {
     server.use(
       http.post('*/api/v1/auth/login', () =>
@@ -115,6 +127,7 @@ describe('ciclo de sesión', () => {
       )
     );
 
+    // El login devuelve exactamente la misma sesión que guarda en el store.
     const session = await useAuthStore
       .getState()
       .login({ email: 'ana@example.com', password: 'secreta123' });
@@ -127,6 +140,7 @@ describe('ciclo de sesión', () => {
       error: null,
     });
     expect(readPersisted().state).toEqual({ token: 'nuevo', user: USER });
+    // Efecto colateral verificado: el communityStore recibe su contexto en el mismo paso.
     expect(useCommunityStore.getState().membership).toEqual({
       id_community: 3,
       housing: '4-B',
@@ -134,6 +148,7 @@ describe('ciclo de sesión', () => {
     });
   });
 
+  // 401: mensaje visible para el formulario y ningún token persistido en localStorage.
   it('login fallido deja status error, sin token y propaga el ApiError', async () => {
     server.use(
       http.post('*/api/v1/auth/login', () =>
@@ -147,6 +162,7 @@ describe('ciclo de sesión', () => {
       )
     );
 
+    // Se captura el ApiError para comprobar que el store lo vuelve a lanzar.
     const error = await useAuthStore
       .getState()
       .login({ email: 'ana@example.com', password: 'mala' })
