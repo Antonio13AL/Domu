@@ -13,6 +13,7 @@
     "db:seed": "node database/seed.js",
     "db:test:reset": "node database/reset-test.js",
     "contract:check": "node scripts/validateContract.js",
+    "secrets:check": "node scripts/verifyImageSecrets.js",
     "lint": "eslint ."
   },
   "keywords": [],
