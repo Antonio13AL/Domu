@@ -1,0 +1,89 @@
+/* ============================================================
+   Button — primitiva de formulario del kit UI
+   ------------------------------------------------------------
+   Altura 40 px (spec), radio `--radius-sm` (el token más
+   próximo al 0.25rem) y foco con anillo `--color-secondary`.
+   ============================================================ */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  min-height: 40px;
+  padding-inline: var(--space-md);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+/* ------------------------------------------------------------
+   Variantes
+   ------------------------------------------------------------ */
+.variant-primary {
+  background-color: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.variant-primary:hover:not(:disabled) {
+  background-color: var(--color-primary-hover);
+}
+
+.variant-secondary {
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-text-main);
+}
+
+.variant-secondary:hover:not(:disabled) {
+  background-color: var(--color-background);
+  border-color: var(--color-border-strong);
+}
+
+.variant-ghost {
+  background-color: transparent;
+  color: var(--color-text-main);
+}
+
+.variant-ghost:hover:not(:disabled) {
+  background-color: var(--color-surface-dim);
+}
+
+.variant-success {
+  background-color: var(--color-success);
+  color: var(--color-surface);
+}
+
+.variant-success:hover:not(:disabled) {
+  /* emerald-700: no hay token de hover para `--color-success`. */
+  background-color: #047857;
+}
+
+/* ------------------------------------------------------------
+   Ancho completo
+   ------------------------------------------------------------ */
+.full-width {
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
+}

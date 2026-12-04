@@ -1,0 +1,70 @@
+/* ============================================================
+   Checkbox — casilla de verificación del kit UI
+   ------------------------------------------------------------
+   `appearance: none` con marca blanca en SVG embebido (data
+   URI local, sin recursos externos): 18 px, borde 1.5 px
+   `#cbd5e1` y relleno `--color-primary` al marcar
+   ============================================================ */
+
+.wrapper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.checkbox {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  appearance: none;
+  background-color: var(--color-surface);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.checkbox:hover:not(:disabled) {
+  border-color: var(--color-text-muted);
+}
+
+.checkbox:focus-visible {
+  outline: none;
+  border-color: var(--color-secondary);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+/* Marca blanca (SVG inline) sobre fondo primario al marcar. */
+.checkbox:checked {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M3.5 8.5l3 3 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 12px 12px;
+}
+
+.checkbox:disabled {
+  cursor: not-allowed;
+  background-color: var(--color-surface-dim);
+  opacity: 0.7;
+}
+
+.label {
+  font-size: var(--font-size-body-sm);
+  line-height: var(--line-height-body);
+  color: var(--color-text-main);
+  cursor: pointer;
+}
+
+.wrapper:has(.checkbox:disabled) .label {
+  cursor: not-allowed;
+  color: var(--color-text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .checkbox {
+    transition: none;
+  }
+}
