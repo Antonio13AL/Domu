@@ -19,7 +19,7 @@ const VARIANT_ICONS = Object.freeze({
       <path d="M10.6,16.6l7.05-7.05l-1.4-1.4L10.6,13.8L7.75,10.95l-1.4,1.4L10.6,16.6ZM12,22q-2.07,0-3.9-0.79q-1.82-0.79-3.17-2.14Q3.58,17.73 2.79,15.9T2,12Q2,9.92 2.79,8.1Q3.58,6.27 4.93,4.93Q6.28,3.57 8.1,2.79Q9.93,2 12,2t3.9,0.79t3.17,2.14q1.35,1.35 2.14,3.17Q22,9.92 22,12t-0.79,3.9t-2.14,3.17q-1.35,1.35-3.17,2.14T12,22Zm0-2q3.35,0 5.68-2.32T20,12T17.68,6.32T12,4T6.33,6.32T4,12t2.33,5.68T12,20Zm0-8Z" />
     </svg>
   ),
-  error: (
+  danger: (
     <svg
       xmlns="http://www.w3.org/2000/svg"
       width="20"
@@ -60,15 +60,18 @@ const VARIANT_ICONS = Object.freeze({
   ),
 });
 
+/** Alias admitidos: `error` se resuelve como `danger` (misma semántica). */
+const VARIANT_ALIASES = Object.freeze({ error: "danger" });
+
 /**
  * Aviso en línea del kit de UI.
  *
- * Rol según variante: `error` -> `role="alert"` (anuncio inmediato) y el
+ * Rol según variante: `danger` -> `role="alert"` (anuncio inmediato) y el
  * resto -> `role="status"` (polito); se puede forzar con `role`. El estado
  * nunca se comunica solo por color: lleva icono SVG y texto.
  *
  * @param {Object} props
- * @param {'success'|'error'|'warning'|'info'} [props.variant='info'] - Variante semántica.
+ * @param {'success'|'danger'|'warning'|'info'} [props.variant='info'] - Variante semántica (`error` se acepta como alias de `danger`).
  * @param {import('react').ReactNode} [props.title] - Frase introductoria en negrita.
  * @param {'alert'|'status'|'none'} [props.role] - Fuerza el rol ARIA (por defecto, según la variante).
  * @param {string} [props.className] - Clase adicional para maquetación.
@@ -82,8 +85,9 @@ export default function Alert({
   className,
   children,
 }) {
-  const resolvedRole = role ?? (variant === "error" ? "alert" : "status");
-  const classes = [styles.alert, styles[`variant-${variant}`], className]
+  const resolvedVariant = VARIANT_ALIASES[variant] ?? variant;
+  const resolvedRole = role ?? (resolvedVariant === "danger" ? "alert" : "status");
+  const classes = [styles.alert, styles[`variant-${resolvedVariant}`], className]
     .filter(Boolean)
     .join(" ");
 
@@ -93,7 +97,7 @@ export default function Alert({
       role={resolvedRole === "none" ? undefined : resolvedRole}
     >
       <span className={styles.icon}>
-        {VARIANT_ICONS[variant] ?? VARIANT_ICONS.info}
+        {VARIANT_ICONS[resolvedVariant] ?? VARIANT_ICONS.info}
       </span>
       <div className={styles.content}>
         {title ? <p className={styles.title}>{title}</p> : null}
