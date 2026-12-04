@@ -3,7 +3,7 @@ import SkipLink from "./SkipLink.jsx";
 import styles from "./AuthLayout.module.css";
 
 /**
- * Armazón de las pantallas de acceso (`/login`, y en el futuro `/register`).
+ * Armazón de las pantallas de acceso.
  *
  * Estructura de landmarks: `SkipLink` (primer elemento enfocable),
  * `<header>` con la marca, `<main id="main-content">` con la tarjeta de dos
@@ -23,7 +23,7 @@ export default function AuthLayout({ children, backLink }) {
       <header className={styles["auth-header"]}>
         <div className={styles["auth-header__inner"]}>
           <div className={styles.brand}>
-            <img src="" alt="Logo de Domu" />
+            <img src="../../../public/domu-icon.png" alt="Logo de Domu" width="42px" />
             <span className={styles.brand__divider} aria-hidden="true" />
             <span className={styles.brand__tag}>Domu · Private Ops</span>
           </div>

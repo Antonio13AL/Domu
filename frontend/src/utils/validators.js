@@ -10,7 +10,7 @@
 const MAX_REDIRECT_LENGTH = 2048;
 
 /**
- * Devuelve una ruta **interna** segura o `/` si el valor no lo es.
+ * Devuelve una ruta interna segura o `/` si el valor no lo es.
  *
  * Una ruta es interna si empieza por `/` (no por `//` ni `/\`, que el
  * navegador resolvería como protocolo relativo), no contiene segmentos `..`
