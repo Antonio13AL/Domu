@@ -1,0 +1,77 @@
+/* ============================================================
+   Toast — aviso transitorio del kit UI
+   ------------------------------------------------------------
+   Superficie flotante con las variantes semánticas de index.css
+   (mismos pares que Alert: fondo + borde + texto, nunca solo
+   color). Sin posicionamiento: la pila fija la monta el host
+   global de F1.7b.
+   ============================================================ */
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  min-width: 18rem;
+  max-width: 24rem;
+  padding: var(--space-md);
+  background-color: var(--color-surface);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-level-2);
+  font-size: var(--font-size-body-sm);
+  line-height: var(--line-height-body);
+}
+
+.icon {
+  flex: none;
+  display: inline-flex;
+  margin-top: 1px;
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  margin: 0 0 var(--space-xs);
+  font-weight: var(--font-weight-semibold);
+  color: inherit;
+}
+
+.message {
+  margin: 0;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+.close {
+  flex: none;
+}
+
+/* ------------------------------------------------------------
+   Variantes semánticas (icono + texto heredan `color`)
+   ------------------------------------------------------------ */
+.type-success {
+  background-color: var(--color-success-bg);
+  border-color: var(--color-success-border);
+  color: var(--color-success-text);
+}
+
+.type-error {
+  background-color: var(--color-danger-bg);
+  border-color: var(--color-danger-border);
+  color: var(--color-danger-text);
+}
+
+.type-warning {
+  background-color: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
+  color: var(--color-warning-text);
+}
+
+.type-info {
+  background-color: var(--color-info-bg);
+  border-color: var(--color-info-border);
+  color: var(--color-info-text);
+}
