@@ -23,8 +23,8 @@ services:
   # -------------------------------------------------------------
   # MySQL 8.4 — base de datos del backend.
   #
-  #   · Imagen oficial `mysql:8.4` (rama LTS 8.4, la misma que
-  #     exige `backend-rules.md` y el esquema `utf8mb4_0900_ai_ci`).
+  #   · Imagen oficial `mysql:8.4` (rama LTS 8.4 y el esquema
+  #     `utf8mb4_0900_ai_ci`).
   #   · Volumen con nombre `db-data` montado en `/var/lib/mysql`:
   #     los datos sobreviven a `docker compose down` (y a `up`
   #     posterior), y solo se eliminan con `down -v`.
@@ -73,6 +73,80 @@ services:
       timeout: 5s
       retries: 10
       start_period: 40s
+
+    networks:
+      - domu
+
+    # `3306` NO se publica en el host: dentro de la red `domu` el
+    # backend lo alcanza con `db:3306` y desde el host se puede usar
+    # `docker compose exec db mysql …`. Publicarlo además podría
+    # chocar con un MySQL local en el mismo puerto. Si hiciera falta,
+    # se añade aquí `ports: ["127.0.0.1:${DB_PORT:-3306}:3306"]` en
+    # un entorno sin otro servidor en el 3306.
+
+  # -------------------------------------------------------------
+  # Backend — API Express construida con el `Dockerfile` de este
+  # directorio (multi-stage, usuario no root, migraciones en el
+  # arranque vía `docker-entrypoint.sh` y `HEALTHCHECK` propio
+  # contra `/api/v1/health`).
+  #
+  #   · `depends_on` con `condition: service_healthy`: el
+  #     contenedor NO se lanza hasta que el `healthcheck` del `db`
+  #     (`mysqladmin ping`) responde, de modo que el `ENTRYPOINT`
+  #     no ejecuta `database/migrate.js` contra un MySQL que
+  #     todavía inicializa InnoDB.
+  #   · `build.context: .` es el directorio de este fichero
+  #     (`backend/`), donde vive el `Dockerfile`; el nombre de la
+  #     imagen es el mismo que documenta ese fichero.
+  #   · Red `domu`: red privada del proyecto por la que el backend
+  #     alcanza a la base de datos con el nombre del servicio.
+  #   · Puertos publicados SOLO en `127.0.0.1` (desarrollo local).
+  #   · Variables de entorno desde `backend/.env` en tiempo de
+  #     ejecución: la imagen no lleva ningún `.env` (lo garantiza
+  #     `.dockerignore` con `**/.env`), así que los secretos no
+  #     entran ni en las capas ni en el manifiesto.
+  # -------------------------------------------------------------
+  backend:
+    image: domu-backend
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    networks:
+      - domu
+
+    # Puerto de la API dentro de la red (el `PORT` del `.env`) y
+    # publicación en el host, restringida a loopback: sin esto la
+    # API no sería alcanzable desde fuera de la máquina.
+    ports:
+      - "127.0.0.1:${PORT:-3000}:${PORT:-3000}"
+
+    # Todo el `.env` del proyecto se inyecta aquí, en ejecución.
+    env_file:
+      - .env
+
+    environment:
+      # `localhost` (el valor del `.env`) apuntaría al propio
+      # contenedor: dentro de la red el host es el servicio `db`.
+      DB_HOST: db
+      # Puerto de MySQL DENTRO de la red interna. No confundir con
+      # el mapeo `ports` del servicio `db`, que solo afecta al host.
+      DB_PORT: "3306"
+
+# -------------------------------------------------------------
+# Red privada del proyecto: ambos servicios se conectan a ella y
+# el backend descubre a la base de datos por nombre de servicio
+# (`db`), no por IP. El nombre real será `<proyecto>_domu`
+# (por defecto, `backend_domu`).
+# -------------------------------------------------------------
+networks:
+  domu:
+    driver: bridge
 
 # -------------------------------------------------------------
 # Volumen con nombre: Compose le antepondrá el nombre del proyecto
