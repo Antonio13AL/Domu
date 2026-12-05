@@ -1,0 +1,56 @@
+/* ============================================================
+   Pagination — paginación de listados (kit UI)
+   ------------------------------------------------------------
+   Resumen a la izquierda, números al centro y límite de página a
+   la derecha; se envuelve en pantallas estrechas.
+   ============================================================ */
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  color: var(--color-text-slate);
+  font-size: var(--font-size-body-sm);
+}
+
+.pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ellipsis {
+  padding: 0 var(--space-xs);
+  color: var(--color-text-muted);
+}
+
+.limits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.limits-label {
+  flex: none;
+  color: var(--color-text-slate);
+  font-size: var(--font-size-body-sm);
+  white-space: nowrap;
+}
+
+/* Ancho fijo para que el `Select` (wrapper al 100 %) no se estire. */
+.limits-control {
+  width: 6.5rem;
+}

@@ -1,0 +1,72 @@
+/* ============================================================
+   Drawer — panel lateral accesible (kit UI)
+   ------------------------------------------------------------
+   Mismo esqueleto que Modal pero anclado a un lateral, a sangre
+   completa en vertical. `F1.8a` lo reutilizará como navegación
+   móvil por debajo de 1024 px.
+   ============================================================ */
+
+.overlay {
+  position: fixed;
+  /* Sin token de z-index en ADR-002: valor alto y estable. */
+  z-index: 1000;
+  inset: 0;
+  background-color: var(--color-scrim);
+}
+
+.panel {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(24rem, 100%);
+  max-width: 100%;
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-level-3);
+}
+
+.side-right {
+  right: 0;
+  border-left: 1px solid var(--color-border);
+}
+
+.side-left {
+  left: 0;
+  border-right: 1px solid var(--color-border);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-text-main);
+  font-size: var(--font-size-h3);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+}
+
+.body {
+  flex: 1;
+  padding: var(--space-lg);
+  overflow-y: auto;
+  color: var(--color-text-dark-slate);
+  font-size: var(--font-size-body-sm);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+  padding: var(--space-lg);
+  border-top: 1px solid var(--color-border-subtle);
+}

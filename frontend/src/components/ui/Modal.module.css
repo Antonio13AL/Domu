@@ -1,0 +1,65 @@
+/* ============================================================
+   Modal — superposición accesible (kit UI)
+   ------------------------------------------------------------
+   Scrim fijo con el panel centrado. Mismo esqueleto que Drawer:
+   cabecera (título + cerrar), cuerpo con scroll y pie opcional.
+   ============================================================ */
+
+.overlay {
+  position: fixed;
+  /* Sin token de z-index en ADR-002: valor alto y estable. */
+  z-index: 1000;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-md);
+  background-color: var(--color-scrim);
+  overflow-y: auto;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 32rem;
+  max-height: calc(100vh - 2 * var(--space-md));
+  background-color: var(--color-surface);
+  /* DESIGN.md: los modales usan radio `rounded-lg` (0,5 rem). */
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-level-3);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-text-main);
+  font-size: var(--font-size-h3);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+}
+
+.body {
+  padding: var(--space-lg);
+  overflow-y: auto;
+  color: var(--color-text-dark-slate);
+  font-size: var(--font-size-body-sm);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+  padding: var(--space-lg);
+  border-top: 1px solid var(--color-border-subtle);
+}

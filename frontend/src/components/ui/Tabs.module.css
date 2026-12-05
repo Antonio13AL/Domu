@@ -1,0 +1,55 @@
+/* ============================================================
+   Tabs — pestañas con activación manual (kit UI)
+   ------------------------------------------------------------
+   Barra con divisor inferior; la pestaña activa se marca con
+   color de marca, peso semibold y subrayado de 2 px.
+   ============================================================ */
+
+.tablist {
+  display: flex;
+  gap: var(--space-xs);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.tab {
+  appearance: none;
+  flex: none;
+  min-height: 40px;
+  /* El `-1px` superpone el subrayado al divisor del tablist. */
+  margin-bottom: -1px;
+  padding: var(--space-sm) var(--space-md);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--color-text-slate);
+  font-family: inherit;
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--transition-fast);
+}
+
+.tab:hover {
+  color: var(--color-text-main);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: -2px;
+}
+
+.tab--selected {
+  border-bottom-color: var(--color-secondary);
+  color: var(--color-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.tab--selected:hover {
+  color: var(--color-primary);
+}
+
+.panel {
+  padding-top: var(--space-md);
+}
