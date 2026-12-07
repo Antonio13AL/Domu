@@ -37,8 +37,10 @@ export default defineConfig([
     },
   },
   {
-    // Ficheros de configuración y tests E2E se ejecutan en Node: `process`, `__dirname`, etc.
-    files: ['**/*.config.js', 'e2e/**'],
+    // Configuración, tests unitarios y E2E se ejecutan en Node:
+    // `process`, `__dirname`, etc. (además de los globals del navegador
+    // que jsdom inyecta en los tests).
+    files: ['**/*.config.js', 'e2e/**', 'test/**'],
     languageOptions: {
       globals: { ...globals.browser, ...globals.node },
     },

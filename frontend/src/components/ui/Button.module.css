@@ -71,8 +71,7 @@
 }
 
 .variant-success:hover:not(:disabled) {
-  /* emerald-700: no hay token de hover para `--color-success`. */
-  background-color: #047857;
+  background-color: var(--color-success-hover);
 }
 
 /* ------------------------------------------------------------

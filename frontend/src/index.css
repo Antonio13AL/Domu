@@ -43,6 +43,8 @@
 
   /* Estado: éxito / aprobado */
   --color-success: #059669;
+  --color-success-hover: #047857;
+  /* emerald-700, espejo de `--color-primary-hover` */
   --color-success-bg: #dcfce7;
   --color-success-border: #bbf7d0;
   --color-success-text: #166534;
