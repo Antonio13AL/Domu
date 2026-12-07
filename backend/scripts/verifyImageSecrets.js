@@ -72,13 +72,17 @@ if (!fs.existsSync(dockerfilePath)) {
 const dockerfile = fs.readFileSync(dockerfilePath, "utf8");
 const runtime = dockerfile.slice(dockerfile.lastIndexOf("\nFROM ") + 1);
 
-/** Orígenes que la imagen publicada puede recibir de cada etapa. */
+/** Orígenes que la imagen publicada puede recibir de cada etapa.
+ *
+ * Es una **lista blanca cerrada**: si se añadiera un `COPY` de
+ * `database/` (migraciones y seed) o del entrypoint, la comprobación
+ * fallaría. La imagen publicada lleva únicamente la aplicación. */
 const ALLOWED_FROM = {
-  builder: new Set(["server.js", "src", "database"]),
+  builder: new Set(["server.js", "src"]),
   "prod-deps": new Set(["node_modules"]),
 };
 /** Orígenes que se copian directamente del contexto. */
-const ALLOWED_LOCAL = new Set(["package.json", "package-lock.json", "docker-entrypoint.sh"]);
+const ALLOWED_LOCAL = new Set(["package.json", "package-lock.json"]);
 
 for (const match of runtime.matchAll(/^COPY((?:\s+--[^\s]+)*)\s+(.+)$/gm)) {
   const args = match[1];
@@ -139,7 +143,10 @@ function isIgnored(relativePath) {
 
 /** Lista de ficheros que llegarían a la imagen (los `COPY` del runtime). */
 function listRuntimeFiles() {
-  const roots = ["server.js", "docker-entrypoint.sh", "package.json", "package-lock.json", "src", "database"];
+  // Ficheros que forman parte de la imagen publicada (mismos que los
+  // `COPY` de la etapa `runtime`): sin `database/` ni
+  // `docker-entrypoint.sh`, que ya no se copian.
+  const roots = ["server.js", "package.json", "package-lock.json", "src"];
   const files = [];
 
   const walk = (relative) => {

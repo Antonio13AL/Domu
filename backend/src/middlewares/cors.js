@@ -4,11 +4,18 @@
 //
 // Solo se aceptan los orígenes declarados en `CORS_ORIGIN` (ya
 // validados y normalizados por `env.js`: lista separada por comas,
-// sin barra final y con protocolo http/https — el comodín `*` no
-// puede llegar aquí). Cualquier otro origen se rechaza devolviendo
-// `false`, lo que omite `Access-Control-Allow-Origin`: el navegador
-// bloquea la lectura de la respuesta y no hay cabeceras reflejadas
-// que un atacante pueda explotar.
+// sin barra final y con protocolo http/https). Cualquier otro origen
+// se rechaza devolviendo `false`, lo que omite
+// `Access-Control-Allow-Origin`: el navegador bloquea la lectura de
+// la respuesta y no hay cabeceras reflejadas que un atacante pueda
+// explotar.
+//
+// **Excepción: el comodín `*`.** Si `CORS_ORIGIN` es `*` —opción
+// explícita para desarrollo y pruebas multi-dispositivo, con el
+// frontend desplegado en varios equipos a la vez— se admite
+// cualquier origen. Una lista de orígenes reales se compara de
+// forma exacta **igual que siempre**, de modo que el
+// comportamiento en producción no cambia.
 //
 // Ajustes de esta política:
 //   · Comparación exacta tras pasar a minúsculas: el esquema y el
@@ -47,11 +54,14 @@ import { loadEnv } from "../config/env.js";
  * Función: createCorsPolicy
  * Propósito: construir el middleware CORS con la allowlist cargada
  * desde las variables de entorno.
+ * @param {object} [config] - Configuración opcional (para tests):
+ *   por defecto se usa `loadEnv()`, así que en la aplicación el
+ *   comportamiento es exactamente el de siempre.
  * @returns {Function} Middleware de CORS de Express.
  * -----------------------------------------------------------------
  */
-export function createCorsPolicy() {
-  const { corsOrigins } = loadEnv();
+export function createCorsPolicy(config = loadEnv()) {
+  const { corsOrigins } = config;
 
   // Conjunto de referencia en minúsculas (ver cabecera).
   const allowedOrigins = new Set(
@@ -60,6 +70,15 @@ export function createCorsPolicy() {
 
   return cors({
     origin(origin, callback) {
+      // Comodín `*` configurado: se admite cualquier origen.
+      // BORRAR EN PRODUCCIÓN
+      if (allowedOrigins.has("*")) {
+        callback(null, true);
+        return;
+      }
+
+      // -----------------------------
+
       // Sin `Origin`: no es una petición de navegador.
       if (!origin) {
         callback(null, true);

@@ -2,20 +2,26 @@
 # Domu — orquestación del backend y MySQL (Docker Compose)
 # =============================================================
 #
-# Uso:
-#   cd backend && docker compose up -d            # lee backend/.env
-#   docker compose -f backend/docker-compose.yml up -d   # desde la raíz
+#     Este es el fichero de DESARROLLO LOCAL: construye la
+#     imagen con `build:` a partir del `Dockerfile` de este
+#     directorio. En el servidor no se usa este fichero: ahí el
+#     compose descarga la imagen de Docker Hub y no necesita el
+#     `Dockerfile` (ver `docker-compose.server.example.yaml`).
 #
-# En ambos casos el directorio del proyecto es `backend/`, así que
+# Uso — el esquema lo aplica el equipo **desde el host**: la imagen
+# ya no lleva `database/` ni ejecuta migraciones al arranque.
+#
+#   cd backend
+#   docker compose up -d db                   # solo MySQL (publica 3306 en loopback)
+#   npm run db:migrate && npm run db:seed     # esquema y datos contra 127.0.0.1:3306
+#   docker compose up -d                      # arranca también el backend
+#
+# (Desde la raíz: `docker compose -f backend/docker-compose.yml …`.)
+#
+# En todos los casos el directorio del proyecto es `backend/`, así que
 # Compose carga `backend/.env` automáticamente para interpolar las
 # variables `${...}` de este fichero (ese `.env` está en
 # `.gitignore` y nunca se versiona).
-#
-#
-# Seguridad: ningún valor sensible va escrito en este fichero. Las
-# cuatro credenciales de arranque se interpolan desde `backend/.env`
-# con guarda `:?`, de modo que Compose falla con un mensaje claro si
-# falta alguna en lugar de arrancar con valores por defecto.
 # =============================================================
 
 services:
@@ -30,23 +36,24 @@ services:
   #     posterior), y solo se eliminan con `down -v`.
   #   · `healthcheck` con `mysqladmin ping`: es el que hará que
   #     `depends_on: condition: service_healthy` del servicio
-  #     `backend` espere a que InnoDB esté aceptando
-  #     conexiones antes de ejecutar las migraciones.
+  #     `backend` espere a que InnoDB esté aceptando conexiones
+  #     antes de que la API arranque.
   #   · `start_period` amplio porque el primer arranque con el
   #     volumen vacío inicializa InnoDB y crea las bases de datos.
   #
   # -------------------------------------------------------------
   db:
     image: mysql:8.4
+    container_name: domu-db
     restart: unless-stopped
 
     # El entrypoint oficial de la imagen exige exactamente estos
     # nombres de variable; aquí se rellenan con las del proyecto.
     environment:
-      MYSQL_DATABASE: ${DB_NAME:?Falta DB_NAME en backend/.env}
-      MYSQL_USER: ${DB_USER:?Falta DB_USER en backend/.env}
-      MYSQL_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en backend/.env}
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Falta DB_ROOT_PASSWORD en backend/.env}
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
       TZ: UTC
 
     # Ajustes de arranque alineados con el esquema del proyecto:
@@ -77,30 +84,34 @@ services:
     networks:
       - domu
 
-    # `3306` NO se publica en el host: dentro de la red `domu` el
-    # backend lo alcanza con `db:3306` y desde el host se puede usar
-    # `docker compose exec db mysql …`. Publicarlo además podría
-    # chocar con un MySQL local en el mismo puerto. Si hiciera falta,
-    # se añade aquí `ports: ["127.0.0.1:${DB_PORT:-3306}:3306"]` en
-    # un entorno sin otro servidor en el 3306.
+    # `3306` publicado SOLO en loopback. Hace falta porque la imagen
+    # ya no lleva `database/` ni ejecuta migraciones al arranque: el
+    # esquema se aplica desde el host con `npm run db:migrate` y
+    # `npm run db:seed` contra `${DB_PORT:-3306}` (ver la
+    # cabecera de este fichero).
+    #
+    # Dentro de la red `domu` el backend sigue alcanzando a MySQL con
+    # `db:3306` (por nombre de servicio, no por IP). Si el host ya
+    # tuviera otro MySQL en el 3306, cambia `DB_PORT` en `backend/.env`.
+    ports:
+      - "${DB_PORT:-3306}:3306"
 
   # -------------------------------------------------------------
   # Backend — API Express construida con el `Dockerfile` de este
-  # directorio (multi-stage, usuario no root, migraciones en el
-  # arranque vía `docker-entrypoint.sh` y `HEALTHCHECK` propio
-  # contra `/api/v1/health`).
+  # directorio (multi-stage, usuario no root, sin `ENTRYPOINT` y
+  # con `HEALTHCHECK` propio contra `/api/v1/health`).
   #
   #   · `depends_on` con `condition: service_healthy`: el
   #     contenedor NO se lanza hasta que el `healthcheck` del `db`
-  #     (`mysqladmin ping`) responde, de modo que el `ENTRYPOINT`
-  #     no ejecuta `database/migrate.js` contra un MySQL que
-  #     todavía inicializa InnoDB.
+  #     (`mysqladmin ping`) responde, así que la API no arranca
+  #     contra un MySQL que todavía inicializa InnoDB.
+  #   · Sin migraciones automáticas: la imagen no lleva `database/`
+  #     y el esquema se aplica desde el host (ver la cabecera).
   #   · `build.context: .` es el directorio de este fichero
   #     (`backend/`), donde vive el `Dockerfile`; el nombre de la
   #     imagen es el mismo que documenta ese fichero.
   #   · Red `domu`: red privada del proyecto por la que el backend
   #     alcanza a la base de datos con el nombre del servicio.
-  #   · Puertos publicados SOLO en `127.0.0.1` (desarrollo local).
   #   · Variables de entorno desde `backend/.env` en tiempo de
   #     ejecución: la imagen no lleva ningún `.env` (lo garantiza
   #     `.dockerignore` con `**/.env`), así que los secretos no
@@ -108,6 +119,7 @@ services:
   # -------------------------------------------------------------
   backend:
     image: domu-backend
+    container_name: domu-backend
     build:
       context: .
       dockerfile: Dockerfile
@@ -124,7 +136,7 @@ services:
     # publicación en el host, restringida a loopback: sin esto la
     # API no sería alcanzable desde fuera de la máquina.
     ports:
-      - "127.0.0.1:${PORT:-3000}:${PORT:-3000}"
+      - "${PORT:-3000}:${PORT:-3000}"
 
     # Todo el `.env` del proyecto se inyecta aquí, en ejecución.
     env_file:

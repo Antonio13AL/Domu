@@ -1,5 +1,25 @@
 #!/bin/sh
 # =============================================================
+# ⚠️ NO USADO POR LA IMAGEN PUBLICADA (2026-12-07)
+# =============================================================
+#
+# Este script era el `ENTRYPOINT` de la imagen backend y ejecutaba
+# las migraciones en cada arranque. Se dejó de usar porque la imagen
+# publicada contiene **únicamente la aplicación**: sin `database/`
+# (migraciones ni seed) y sin `docker-entrypoint.sh`, de acuerdo con
+# el flujo de despliegue (Actions → Docker Hub → watchtower) en el
+# que el esquema lo aplica el equipo **fuera** del workflow.
+#
+# El Dockerfile usa ahora `CMD ["node", "server.js"]` sin
+# `ENTRYPOINT`, así que el proceso es PID 1 directamente.
+#
+# Se conserva el fichero por reversibilidad: si se quisiera volver a
+# migrar en el arranque, habría que volver a copiarlo en la etapa
+# `runtime`, restaurar su `ENTRYPOINT` y ampliar la lista blanca de
+# `scripts/verifyImageSecrets.js`.
+# =============================================================
+
+# =============================================================
 # Punto de entrada de la imagen backend de Domu.
 # =============================================================
 #

@@ -17,9 +17,10 @@
 #      `mysqladmin ping`, el `backend` por el `HEALTHCHECK` de la
 #      imagen contra `/api/v1/health`). `--wait` falla si algún
 #      contenedor no llega a estar sano.
-#   4. Comprobaciones de comportamiento:
+#   4. Esquema y comprobaciones de comportamiento:
+#        · migraciones y seed aplicados **desde el host** (la imagen
+#          no lleva `database/` ni ejecuta migraciones al arranque),
 #        · estado de los contenedores (`docker compose ps`),
-#        · migraciones ejecutadas por el `ENTRYPOINT`,
 #        · `GET /api/v1/health` (liveness) → 200,
 #        · `GET /api/v1/health/ready` (readiness con ping a MySQL)
 #          → 200,
@@ -56,9 +57,16 @@ $COMPOSE up -d --wait
 echo "✔ todos los servicios healthy"
 $COMPOSE ps
 
-step "4/5 comprobaciones"
-echo "--- migraciones ejecutadas por el ENTRYPOINT ---"
-$COMPOSE logs backend | grep -iE "migraci|Migraciones|aplicada" | tail -5 || fail "no se ve la salida de las migraciones"
+step "4/5 esquema desde el host y comprobaciones"
+# La imagen NO lleva `database/` ni ejecuta migraciones al arranque,
+# así que el esquema lo aplica este script — igual que lo haría el
+# equipo en su máquina. Requiere que el servicio `db` haya publicado
+# el 3306 en loopback (ver `docker-compose.yml`).
+[ -d node_modules ] || fail "falta backend/node_modules: ejecuta 'npm ci' en backend/"
+echo "--- migraciones y seed desde el host ---"
+npm run db:migrate
+npm run db:seed
+echo "✔ esquema y datos aplicados"
 
 echo "--- liveness: /api/v1/health ---"
 $COMPOSE exec -T backend node -e \

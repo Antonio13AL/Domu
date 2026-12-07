@@ -56,28 +56,23 @@ WORKDIR /app
 # `.env.example`) y el logger pasa a `combined`.
 ENV NODE_ENV=production
 
-# Manifesto (necesario para los scripts de base de datos) y árbol
-# de dependencias de producción instalado en `prod-deps`.
+# Manifesto del paquete y árbol de dependencias de producción
+# instalado en `prod-deps`.
 COPY --chown=node:node package.json package-lock.json ./
 COPY --chown=node:node --from=prod-deps /app/node_modules ./node_modules
 
-# Código ejecutado en producción. Copia explícita: ni `tests/`, ni
-# `docs/`, ni `coverage/`, ni ningún `.env` entran en la imagen.
+# Código ejecutado en producción. Copia explícita y mínima: solo la
+# aplicación. Ni `tests/`, ni `docs/`, ni `coverage/`, ni ningún
+# `.env`, ni `database/` (migraciones y seed) entran en la imagen:
+# el esquema lo aplica el equipo fuera del workflow, no el contenedor.
 COPY --chown=node:node --from=builder /app/server.js ./server.js
 COPY --chown=node:node --from=builder /app/src ./src
-COPY --chown=node:node --from=builder /app/database ./database
 
 # Código y dependencias en solo lectura: el contexto llega con los
 # permisos del repositorio (en este montaje, laxos), así que se
 # retira todo bit de escritura antes de bajar de privilegios. Los
-# enlaces de `node_modules/.bin` conservan su bit de ejecución, que
-# necesitan los scripts de base de datos.
-#
-# El punto de entrada se marca ejecutable ANTES de ese `chmod`
-# general (que retira escritura, no ejecución), para que el
-# `ENTRYPOINT` funcione aunque el fichero llegue con permisos 644.
-COPY --chown=node:node docker-entrypoint.sh ./docker-entrypoint.sh
-RUN chmod +x docker-entrypoint.sh && chmod -R a-w /app
+# enlaces de `node_modules/.bin` conservan su bit de ejecución.
+RUN chmod -R a-w /app
 
 EXPOSE 3000
 
@@ -86,9 +81,13 @@ EXPOSE 3000
 # a stdout), así que solo necesita lectura.
 USER node
 
-# Las migraciones se ejecutan en cada arranque y, si todo va bien,
-# se sustituye el shell por el proceso del `CMD` (PID 1).
-ENTRYPOINT ["./docker-entrypoint.sh"]
+# Sin `ENTRYPOINT`: el `CMD` en forma JSON se ejecuta directamente
+# como PID 1, de modo que `node server.js` recibe SIGTERM/SIGINT del
+# orquestador sin un shell intermedio que las engulla.
+#
+# Tampoco se ejecutan migraciones al arrancar: `database/` ya no está
+# en la imagen y el esquema lo aplica el equipo fuera del workflow
+# (flujo de despliegue: Actions → Docker Hub → watchtower).
 CMD ["node", "server.js"]
 
 # ---------------------------------------------------------------
@@ -99,9 +98,9 @@ CMD ["node", "server.js"]
 #     añadidos y con `fetch` global desde Node 18.
 #   · El puerto sale de `PORT` (3000 por defecto), así que el
 #     healthcheck sigue funcionando si se cambia en Compose.
-#   · `--start-period` deja margen a las migraciones del
-#     `ENTRYPOINT` antes de empezar a contar fallos; tres intentos
-#     fallidos marcan el contenedor como `unhealthy`.
+#   · `--start-period` deja margen a la puesta en marcha (carga de
+#     módulos y primer `fetch`) antes de empezar a contar fallos;
+#     tres intentos fallidos marcan el contenedor como `unhealthy`.
 #   · El readiness con ping a MySQL (`/api/v1/health/ready`) no es
 #     este: lo usará Compose para `condition: service_healthy`.
 # ---------------------------------------------------------------

@@ -167,6 +167,20 @@ function parseOrigins(raw, problems) {
     return null;
   }
 
+  // ---------------------------------------------------------------
+  // Comodín `*`: cualquier origen.
+  //
+  // Es una opción de configuración explícita pensada para
+  // desarrollo y pruebas multi-dispositivo
+  //
+  // BORRAR EN PRODUCCIÓN
+  // ---------------------------------------------------------------
+  if (origins.includes("*")) {
+    return ["*"];
+  }
+
+  // ------------------------------
+
   for (const origin of origins) {
     let parsed;
     try {
@@ -324,6 +338,21 @@ export function validateEnv(source = process.env) {
   }
 
   const corsOrigins = parseOrigins(String(source.CORS_ORIGIN), problems);
+
+  // El comodín `*` es válido
+  // BORRAR EN PRODUCCIÓN
+  if (
+    corsOrigins !== null &&
+    corsOrigins.includes("*") &&
+    String(source.NODE_ENV ?? "").trim() === "production"
+  ) {
+    console.warn(
+      '[aviso] CORS_ORIGIN="*": cualquier origen podrá llamar a la API desde un navegador. ' +
+        "Úsalo solo en desarrollo; en producción lista los orígenes reales.",
+    );
+  }
+
+  // -------------------------------
 
   const bcryptRounds = parseInteger(
     source,

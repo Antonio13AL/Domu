@@ -1,0 +1,129 @@
+# =============================================================
+# Domu — orquestación en el SERVIDOR
+# =============================================================
+# Flujo de despliegue
+# ---------------------------------------------------------------
+#   1. GitHub Actions construye la imagen con `backend/Dockerfile`
+#      y la sube a Docker Hub
+#      (`.github/workflows/backend-ci.yml`, job `build`).
+#   2. Este compose descarga la imagen de Docker Hub (`image:`);
+#      no la construye, por eso aquí no hay `build:` ni
+#      `dockerfile:`.
+#   3. watchtower detecta que cambió la etiqueta `latest` y recrea
+#      el contenedor `backend` con la imagen nueva.
+#
+# La actualización de la imagen la hace GitHub Actions; el
+# servidor solo la descarga.
+#
+# ---------------------------------------------------------------
+# Requisitos en `.env`
+# ---------------------------------------------------------------
+#   DOCKERHUB_USERNAME  tu usuario de Docker Hub. Es el MISMO valor
+#                       que el secreto `DOCKERHUB_USERNAME` de
+#                       GitHub Actions; sin él, Compose falla con un
+#                       mensaje claro antes de intentar la descarga.
+#   DB_*  y  JWT_*      ver `backend/.env.example` del repositorio.
+#
+# ---------------------------------------------------------------
+# Arranque
+# ---------------------------------------------------------------
+#   docker compose up -d db                       # solo MySQL
+#   npm run db:migrate && npm run db:seed         # esquema y datos
+#                                                 # desde tu equipo,
+#                                                 # contra el 3306
+#                                                 # publicado en loopback
+#   docker compose up -d                          # arranca el backend
+#
+# (La imagen del backend NO lleva `database/` ni ejecuta migraciones
+#  al arranque: por eso el esquema se aplica desde fuera.)
+# =============================================================
+
+services:
+
+  # -------------------------------------------------------------
+  # MySQL 8.4 — mismos ajustes que el compose del repositorio.
+  # -------------------------------------------------------------
+  db:
+    image: mysql:8.4
+    container_name: domu-db
+    restart: unless-stopped
+
+    environment:
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      TZ: UTC
+
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+      - --mysqlx=OFF
+
+    ports:
+      - "${DB_PORT:-3306}:3306"
+
+    volumes:
+      - db-data:/var/lib/mysql
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - mysqladmin ping -h127.0.0.1 -uroot -p"$$MYSQL_ROOT_PASSWORD" --silent
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+    networks:
+      - domu
+
+  # -------------------------------------------------------------
+  # Backend — IMAGEN DESCARGADA DE DOCKER HUB.
+  #
+  # La etiqueta es la misma que publica GitHub Actions
+  # (`<usuario>/domu-backend:latest`), que es la que watchtower
+  # vigila.
+  # -------------------------------------------------------------
+  backend:
+    image: ${DOCKERHUB_USERNAME}/domu-backend:latest
+    container_name: domu-backend
+    restart: unless-stopped
+
+    # Espera a que MySQL esté `healthy` antes de arrancar: la API no
+    # debe arrancar contra un servidor que todavía inicializa InnoDB.
+    depends_on:
+      db:
+        condition: service_healthy
+    
+    env_file:
+      - .env
+
+    # Puerto de la API en loopback; el `PORT` sale del `.env`.
+    ports:
+      - "${PORT:-3000}:${PORT:-3000}"
+
+    environment:
+      # `localhost` (valor del `.env`) apuntaría al propio
+      # contenedor: dentro de la red el host es el servicio `db`.
+      DB_HOST: db
+      DB_PORT: "3306"
+
+    networks:
+      - domu
+
+# -------------------------------------------------------------
+# Red privada: el backend alcanza a MySQL por nombre de servicio
+# (`db`), no por IP.
+# -------------------------------------------------------------
+networks:
+  domu:
+    driver: bridge
+
+# -------------------------------------------------------------
+# Volumen con nombre: los datos sobreviven a `docker compose down`;
+# para empezar de cero hay que usar `docker compose down -v`.
+# -------------------------------------------------------------
+volumes:
+  db-data:
