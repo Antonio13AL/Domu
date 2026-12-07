@@ -1,0 +1,13 @@
+/* ============================================================
+   AsyncState — patrón único de estados asíncronos
+   ------------------------------------------------------------
+   Solo la región de carga necesita caja propia (rol `status` +
+   texto `sr-only`); error, vacío y contenido devuelven sus
+   propios nodos para no interferir con el layout del consumidor.
+   ============================================================ */
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
