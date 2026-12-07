@@ -1,0 +1,39 @@
+# =============================================================
+# Contexto de build de la imagen backend.
+# =============================================================
+#
+# Lo que NO debe entrar en el contexto (y por tanto ni en las capas
+# de la imagen):
+#
+#   · `node_modules` del host: instalado para otra arquitectura y
+#     otra versión de Node; el árbol correcto lo genera `npm ci`
+#     dentro de las etapas de build.
+#   · Secretos: `.env` y variantes. La configuración llega por
+#     variables de entorno en tiempo de ejecución (`--env-file` o
+#     Compose), nunca dentro de la imagen.
+#   · Artefactos: cobertura, logs, VCS y los directorios de
+#     documentación/agentes del repositorio.
+# =============================================================
+
+# Dependencias del host (reinstaladas dentro de la imagen).
+node_modules
+coverage
+
+# Secretos: jamás en el contexto de build. Los patrones con `**`
+# son necesarios: sin ellos solo se excluye `.env` de la raíz y un
+# `.env` anidado (p. ej. `src/.env`) entraría en las capas.
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Artefactos y metadatos.
+*.log
+logs
+.git
+.gitignore
+.opencode
+
+# El propio build context no necesita estos ficheros.
+Dockerfile
+.dockerignore

@@ -3,6 +3,8 @@
 .env
 .env.*
 !.env.example
+!.github
+!.dockerignore
 
 # Dependencias
 node_modules/
