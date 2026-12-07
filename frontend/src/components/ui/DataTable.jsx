@@ -5,14 +5,12 @@ import styles from './DataTable.module.css';
  *
  * Renderiza dos variantes en el mismo montaje y el CSS decide cuál
  * se ve: `<table>` (cabeceras con `scope="col"`, filas de 56 px y
- * cabecera pegajosa) por encima de 768 px, y una lista de tarjetas
- * (`<ul>` con `<dl>` etiqueta/valor) por debajo. Así cada modo conserva
- * su semántica nativa sin hacks de `display` sobre elementos de tabla
- * (que en algunos navegadores eliminan el rol implícito).
+ * cabecera pegajosa con `maxHeight`) por encima de 768 px, y una
+ * lista de tarjetas (`<ul>` con `<dl>` etiqueta/valor) por debajo.
+ * Así cada modo conserva su semántica nativa sin hacks de `display`
+ * sobre elementos de tabla (que en algunos navegadores eliminan el
+ * rol implícito).
  *
- * La columna de acciones (`actions: true`) se pinta como pie de la
- * tarjeta, alineada al final; la columna primaria (`primary`, por
- * defecto la primera) encabeza cada tarjeta.
  *
  * @param {Object} props
  * @param {{key: string, header: import('react').ReactNode, align?: 'start'|'center'|'end', width?: string, render?: (row: object, index: number) => import('react').ReactNode, mobileLabel?: string, actions?: boolean, primary?: boolean}[]} props.columns

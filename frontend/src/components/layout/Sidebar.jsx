@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { NavLink } from "react-router-dom";
+import { useFocusTrap } from "../../hooks/useFocusTrap.js";
 import { useUiStore } from "../../stores/uiStore.js";
 import styles from "./Sidebar.module.css";
 
@@ -8,8 +9,7 @@ import styles from "./Sidebar.module.css";
  *
  * Solo se listan rutas que existen hoy en el árbol de `App.jsx`: el mapa
  * de rutas se irá completando aquí a medida que cada vista se implemente, de
- * modo que ningún enlace lleve a una dirección sin vista (evita enlaces
- * muertos al comodín `*`).
+ * modo que ningún enlace lleve a una dirección sin vista.
  *
  * @type {readonly {to: string, label: string, icon: JSX.Element, end?: boolean}[]}
  */
@@ -38,11 +38,7 @@ const NAV_ITEMS = Object.freeze([
  * Panel lateral de navegación del área autenticada.
  *
  * En escritorio (≥ 1024 px) queda fijo a la izquierda con `--sidebar-width`;
- * por debajo se comporta como cajón deslizante controlado por
- * `uiStore.sidebarOpen` (propiedad `data-open`), con velo de cierre y foco
- * inicial en el primer enlace. El cierre puede hacerse con el velo, con la
- * tecla `Escape` (gestionado en `AppLayout`), con el botón del `Topbar` o
- * navegando desde un enlace.
+ * por debajo se comporta como cajón deslizante controlado por `open` y `closeSidebar()`.
  *
  * Los enlaces son `NavLink`: React Router marca `aria-current="page"` en el
  * destino activo y el CSS usa ese atributo para el resaltado (sin clases
@@ -54,13 +50,12 @@ const NAV_ITEMS = Object.freeze([
  */
 export default function Sidebar({ open = false }) {
   const closeSidebar = useUiStore((state) => state.closeSidebar);
-  const navRef = useRef(null);
+  const asideRef = useRef(null);
 
-  // Al abrir el cajón, el foco pasa al primer enlace de navegación.
-  useEffect(() => {
-    if (!open) return;
-    navRef.current?.querySelector("a")?.focus();
-  }, [open]);
+  useFocusTrap(open, {
+    containerRef: asideRef,
+    onDismiss: closeSidebar,
+  });
 
   return (
     <>
@@ -68,6 +63,7 @@ export default function Sidebar({ open = false }) {
         className={styles.sidebar}
         id="app-sidebar"
         aria-label="Panel lateral"
+        ref={asideRef}
         data-open={open ? "true" : "false"}
       >
         <div className={styles.brand}>
@@ -90,7 +86,6 @@ export default function Sidebar({ open = false }) {
         <nav
           className={styles.nav}
           aria-label="Navegación principal"
-          ref={navRef}
         >
           <ul className={styles["nav__list"]}>
             {NAV_ITEMS.map((item) => (

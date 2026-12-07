@@ -63,3 +63,10 @@
     transition: none;
   }
 }
+
+
+@media (max-width: 767px), (pointer: coarse) {
+  .select {
+    min-height: 44px;
+  }
+}

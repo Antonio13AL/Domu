@@ -48,7 +48,7 @@ function defaultIsEmpty(value) {
  *   onRetry={refetch}
  *   isEmpty={(rows) => rows.length === 0}
  *   skeleton={<Skeleton lines={6} />}
- *   empty={<EmptyState title="Sin incidencias" message="…" />}
+ *   empty={<EmptyState title="Sin incidencias">Sin incidencias abiertas.</EmptyState>}
  * >
  *   {(rows) => <IssueTable rows={rows} />}
  * </AsyncState>
@@ -113,10 +113,9 @@ export default function AsyncState({
   if (checkEmpty(data)) {
     return (
       empty ?? (
-        <EmptyState
-          title="Sin resultados"
-          message="Todavía no hay nada que mostrar."
-        />
+        <EmptyState title="Sin resultados">
+          Todavía no hay nada que mostrar.
+        </EmptyState>
       )
     );
   }

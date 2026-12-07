@@ -63,3 +63,20 @@
   padding: var(--space-lg);
   border-top: 1px solid var(--color-border-subtle);
 }
+
+/* ------------------------------------------------------------
+   Móvil estrecho (< 480 px): el modal ocupa toda la pantalla
+   ------------------------------------------------------------ */
+@media (max-width: 479px) {
+  .overlay {
+    padding: 0;
+    align-items: stretch;
+    justify-content: stretch;
+  }
+
+  .panel {
+    max-width: none;
+    max-height: none;
+    border-radius: 0;
+  }
+}

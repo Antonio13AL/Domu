@@ -50,8 +50,9 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  /* El cajón solo se monta por debajo de 1024 px: 44 px táctiles. */
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -227,5 +228,19 @@
   .menu-toggle,
   .logout {
     transition: none;
+  }
+}
+
+/* Objetivos táctiles ≥ 44 px en móvil o puntero grueso; en
+   escritorio con ratón se conserva la spec de 40 px. */
+@media (max-width: 767px), (pointer: coarse) {
+  .logout {
+    min-height: 44px;
+  }
+
+  .breadcrumb__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
 }

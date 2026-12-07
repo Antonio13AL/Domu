@@ -68,21 +68,6 @@ const VARIANT_ALIASES = Object.freeze({ danger: 'error' });
 /**
  * Aviso transitorio (toast) del kit de UI.
  *
- * Tarjeta flotante de un solo mensaje: el **posicionamiento de la pila**
- * (esquina fija, animación de entrada) lo decide el host global de
- * `F1.7b`, que también mantiene montada la región `aria-live` persistente;
- * este componente aporta su propio rol y `aria-live` para que el anuncio
- * funcione aunque se monte aislado.
- *
- * - **Anuncio:** `role="alert"` + `aria-live="assertive"` para `error`
- *   (y alias `danger`); `role="status"` + `aria-live="polite"` para el
- *   resto; sobrescribible con `role` (`'none'` elimina ambos).
- * - **Cierre automático:** 5 s por defecto (`duration`), pausado mientras
- *   el puntero está encima o el foco está dentro (WCAG 2.2.1) y con el
- *   tiempo restante conservado al reanudar. `duration={0}` lo desactiva.
- *   El temporizador solo corre si hay `onClose` (el store permanece puro:
- *   el cierre lo decide este componente con el `duration` del toast).
- * - **Cierre manual:** botón «Cerrar» mientras se provea `onClose`.
  *
  * @param {Object} props
  * @param {'success'|'error'|'warning'|'info'} [props.type='info'] - Tipo

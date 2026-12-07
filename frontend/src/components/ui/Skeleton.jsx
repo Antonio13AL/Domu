@@ -8,9 +8,6 @@ import styles from './Skeleton.module.css';
  * `prefers-reduced-motion` (regla global de `index.css` + media query
  * propia de este módulo).
  *
- * Decorativo por diseño: lleva `aria-hidden="true"` y **no** anuncia nada;
- * la vista que lo muestra debe envolver la región con `role="status"` y un
- * texto `sr-only` («Cargando…»), patrón que se unifica en `F1.7c`.
  *
  * @param {Object} [props]
  * @param {'text'|'circle'|'rect'} [props.variant='text'] - Forma del

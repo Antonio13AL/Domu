@@ -68,3 +68,11 @@
     transition: none;
   }
 }
+
+/* Fila casilla + etiqueta como objetivo táctil ≥ 44 px en móvil o
+   puntero grueso: la etiqueta es clicable y asocia la casilla. */
+@media (max-width: 767px), (pointer: coarse) {
+  .wrapper {
+    min-height: 44px;
+  }
+}

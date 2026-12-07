@@ -28,6 +28,14 @@
   outline-offset: 2px;
 }
 
+/* Objetivo táctil ≥ 44 px en móvil o puntero grueso; en
+   escritorio con ratón se conserva la spec de 40 px. */
+@media (max-width: 767px), (pointer: coarse) {
+  .button {
+    min-height: 44px;
+  }
+}
+
 .button:disabled {
   cursor: not-allowed;
   opacity: 0.7;

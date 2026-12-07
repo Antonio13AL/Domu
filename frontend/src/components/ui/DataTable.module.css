@@ -1,13 +1,17 @@
 /* ============================================================
    DataTable — tabla de datos con variante tarjetas (kit UI)
    ------------------------------------------------------------
-   ≥ 768 px: tabla con cabecera pegajosa y filas de 56 px.
+   ≥ 768 px: tabla con cabecera pegajosa y filas de 56 px; el
+   desplazamiento horizontal se containment dentro del wrapper para
+   que la página nunca ruede en horizontal.
    < 768 px: se oculta la tabla y se pinta la lista de tarjetas,
    de modo que cada modo conserva su semántica nativa.
    ============================================================ */
 
 .wrapper {
   width: 100%;
+  /* Ancho contenido: una tabla ancha desplaza aquí, no la página. */
+  overflow-x: auto;
 }
 
 /* Desplazamiento interno opcional: activa la cabecera fija. */
@@ -128,6 +132,8 @@
   font-size: var(--font-size-title);
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-tight);
+  /* Textos largos (URLs, referencias) sin desbordar la tarjeta. */
+  overflow-wrap: anywhere;
 }
 
 .card-fields {
@@ -154,6 +160,7 @@
   color: var(--color-text-main);
   font-size: var(--font-size-body-sm);
   text-align: right;
+  overflow-wrap: anywhere;
 }
 
 .card-actions {
@@ -162,6 +169,13 @@
   justify-content: flex-end;
   gap: var(--space-sm);
   margin-top: var(--space-sm);
+}
+
+/* Acción única: a ancho completo para que sea la prioridad visible y
+   fácil de pulsar en la tarjeta; con varias, tamaño natural alineadas
+   al final (los `IconButton` cuadrados no se estiran). */
+.card-actions > :only-child {
+  flex: 1 1 auto;
 }
 
 .cards .empty {

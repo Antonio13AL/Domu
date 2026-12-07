@@ -200,3 +200,11 @@
     font-size: var(--font-size-h2);
   }
 }
+
+/* Objetivo táctil ≥ 44 px en móvil o puntero grueso. */
+@media (max-width: 767px), (pointer: coarse) {
+  .submit,
+  .input {
+    min-height: 44px;
+  }
+}

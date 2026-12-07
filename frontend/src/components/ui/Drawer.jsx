@@ -12,8 +12,6 @@ import styles from './Drawer.module.css';
  * delegada en `useFocusTrap` (trampa de foco, `Escape`, clic en el
  * scrim, restauración del foco y bloqueo de scroll).
  *
- * `side` permite anclarlo a la derecha (por defecto) o a la izquierda;
- * será la base del `MobileNav` colapsable en `F1.8a`.
  *
  * @param {Object} props
  * @param {boolean} props.open - ¿Panel visible?

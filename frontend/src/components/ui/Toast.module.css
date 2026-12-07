@@ -3,8 +3,7 @@
    ------------------------------------------------------------
    Superficie flotante con las variantes semánticas de index.css
    (mismos pares que Alert: fondo + borde + texto, nunca solo
-   color). Sin posicionamiento: la pila fija la monta el host
-   global de F1.7b.
+   color).
    ============================================================ */
 
 .toast {

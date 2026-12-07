@@ -2,8 +2,7 @@
    Drawer — panel lateral accesible (kit UI)
    ------------------------------------------------------------
    Mismo esqueleto que Modal pero anclado a un lateral, a sangre
-   completa en vertical. `F1.8a` lo reutilizará como navegación
-   móvil por debajo de 1024 px.
+   completa en vertical.
    ============================================================ */
 
 .overlay {

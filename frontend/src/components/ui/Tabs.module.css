@@ -53,3 +53,10 @@
 .panel {
   padding-top: var(--space-md);
 }
+
+/* Objetivo táctil ≥ 44 px en móvil. */
+@media (max-width: 767px), (pointer: coarse) {
+  .tab {
+    min-height: 44px;
+  }
+}
