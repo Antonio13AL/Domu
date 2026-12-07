@@ -13,10 +13,12 @@
 #      de Compose y todas las variables de `.env` resuelven.
 #   2. `docker compose build` — la imagen multi-stage compila.
 #   3. `docker compose up -d --wait` — arranca `db` y `backend` y
-#      ESPERA a que los dos estén `healthy` (el `db` por su
-#      `mysqladmin ping`, el `backend` por el `HEALTHCHECK` de la
-#      imagen contra `/api/v1/health`). `--wait` falla si algún
-#      contenedor no llega a estar sano.
+#      ESPERA a que estén listos: el `db` a estar `healthy` (su
+#      `mysqladmin ping`) y el `backend` a estar `running` (la
+#      imagen ya no lleva `HEALTHCHECK`, así que no hay sondeo
+#      constante contra `/api/v1/health`; su salud se verifica
+#      explícitamente en el paso 4 con `GET /health` y
+#      `GET /health/ready`). `--wait` falla si algo no responde.
 #   4. Esquema y comprobaciones de comportamiento:
 #        · migraciones y seed aplicados **desde el host** (la imagen
 #          no lleva `database/` ni ejecuta migraciones al arranque),
@@ -54,7 +56,7 @@ echo "✔ imagen construida"
 
 step "3/5 arranque con espera de salud (db → backend)"
 $COMPOSE up -d --wait
-echo "✔ todos los servicios healthy"
+echo "✔ db healthy y backend en ejecución (sin healthcheck en la imagen)"
 $COMPOSE ps
 
 step "4/5 esquema desde el host y comprobaciones"

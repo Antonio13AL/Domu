@@ -98,8 +98,7 @@ services:
 
   # -------------------------------------------------------------
   # Backend — API Express construida con el `Dockerfile` de este
-  # directorio (multi-stage, usuario no root, sin `ENTRYPOINT` y
-  # con `HEALTHCHECK` propio contra `/api/v1/health`).
+  # directorio.
   #
   #   · `depends_on` con `condition: service_healthy`: el
   #     contenedor NO se lanza hasta que el `healthcheck` del `db`

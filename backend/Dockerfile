@@ -89,20 +89,3 @@ USER node
 # en la imagen y el esquema lo aplica el equipo fuera del workflow
 # (flujo de despliegue: Actions → Docker Hub → watchtower).
 CMD ["node", "server.js"]
-
-# ---------------------------------------------------------------
-# Salud del contenedor: liveness en `/api/v1/health` (el controlador
-# responde 200 sin tocar la base de datos).
-#
-#   · Se usa el `node` de la propia imagen: sin `curl` ni `wget`
-#     añadidos y con `fetch` global desde Node 18.
-#   · El puerto sale de `PORT` (3000 por defecto), así que el
-#     healthcheck sigue funcionando si se cambia en Compose.
-#   · `--start-period` deja margen a la puesta en marcha (carga de
-#     módulos y primer `fetch`) antes de empezar a contar fallos;
-#     tres intentos fallidos marcan el contenedor como `unhealthy`.
-#   · El readiness con ping a MySQL (`/api/v1/health/ready`) no es
-#     este: lo usará Compose para `condition: service_healthy`.
-# ---------------------------------------------------------------
-HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/v1/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
