@@ -1,0 +1,138 @@
+# =============================================================
+# Integración continua y despliegue — Domu Backend
+# =============================================================
+#
+# Flujo de despliegue:
+#
+#   1. Este workflow construye la imagen y la sube a Docker Hub.
+#   2. El servidor, con watchtower, detecta el cambio de la
+#      etiqueta `latest` y descarga la imagen nueva.
+#   3. El servidor tiene su propio `docker-compose.yml` junto a su
+#      `.env`; ahí se configura la base de datos.
+#
+# La base de datos no forma parte de este workflow: migraciones y
+# seed se aplican desde el equipo, fuera de CI. Por eso el job de
+# tests desaparece (necesitaba un MySQL de servicio) y la imagen
+# publicada lleva únicamente la aplicación — sin `tests/`,
+# `database/` (migraciones ni seed) ni `.env`.
+#
+# GitHub solo lee los workflows desde `.github/workflows/` en la
+# raíz del repositorio, de ahí que el fichero viva aquí y no en
+# `backend/`.
+#
+# Convención: los pasos `run:` se ejecutan en `backend/` mediante
+# `defaults.run.working-directory`. Los pasos `uses:` no heredan
+# ese default, por eso `setup-node` declara `cache-dependency-path`
+# con la ruta completa contada desde la raíz del repositorio.
+#
+# El contenedor de desarrollo no tiene Docker operativo (`unshare` y
+# `mount` denegados por seccomp), así que la validación aquí es
+# estática (esquema oficial de GitHub Actions + comprobaciones) más
+# la ejecución local de los comandos que declara.
+# =============================================================
+
+name: CI y despliegue
+
+# Solo se despliega cuando cambia algo del backend (o el propio
+# workflow); `workflow_dispatch` permite lanzarlo a mano.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-ci.yml"
+  workflow_dispatch:
+
+# Permisos mínimos: la CI solo necesita leer el repositorio. El acceso
+# a Docker Hub va por los secretos, no por el `GITHUB_TOKEN`.
+permissions:
+  contents: read
+
+# Un grupo por rama: si llega otro commit mientras esta ejecución
+# corre, se cancela la anterior para que lo que se publique sea
+# siempre el último commit, no uno anterior que termine después.
+concurrency:
+  group: ci-backend-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ---------------------------------------------------------------
+  # Puerta de calidad: sin base de datos, así que puede quedarse.
+  # `build` depende de ella (`needs`): si falla, no se sube la
+  # imagen y el servidor conserva la anterior.
+  # ---------------------------------------------------------------
+  lint:
+    name: Instalación, lint y secretos
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Node 24: la misma línea mayor que `node:24-alpine` del
+      # Dockerfile, para que CI e imagen coincidan. La caché de npm
+      # se apoya en el lockfile de backend (los pasos `uses:` no
+      # heredan el `working-directory`).
+      - name: Node.js 24 con caché de npm
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      # `npm ci` instala exactamente lo que fija `package-lock.json`
+      # y falla si `package.json` y el lock divergen; no se usa
+      # `npm install` porque no es reproducible.
+      # `devEngines.packageManager` exige npm `^11.1.1` con
+      # `onFail: download`: si el npm que trae Node no cumple, npm se
+      # auto-descarga la versión requerida antes de continuar.
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Lint (ESLint)
+        run: npm run lint
+
+      # Garantiza el requisito de "la imagen solo con la aplicación":
+      # valida la lista blanca de `COPY` del Dockerfile y que no haya
+      # ningún `.env` ni material secreto en los ficheros que la
+      # imagen publica. No toca la base de datos.
+      - name: Secretos y lista blanca de la imagen
+        run: npm run secrets:check
+
+  # ---------------------------------------------------------------
+  # Construcción y publicación de la imagen.
+  #
+  # `needs: lint` — no se publica nada si la puerta de calidad
+  # falla: el servidor se queda con la última imagen buena.
+  # ---------------------------------------------------------------
+  build:
+    name: Build y publicación de la imagen
+    needs: lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Iniciar sesión en Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # El contexto es `backend/` y el Dockerfile vive dentro, igual
+      # que `build.context: .` / `dockerfile: Dockerfile` del
+      # `docker-compose.yml`: CI y Compose construyen el mismo
+      # artefacto. La etiqueta es `<usuario>/domu-backend:latest`, que
+      # es la que watchtower descarga en el servidor.
+      - name: Construir y subir imagen Docker
+        uses: docker/build-push-action@v5
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          push: true
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/domu-backend:latest
