@@ -145,7 +145,7 @@ services:
     environment:
       # `localhost` (el valor del `.env`) apuntaría al propio
       # contenedor: dentro de la red el host es el servicio `db`.
-      DB_HOST: db
+      DB_HOST: ${DB_HOST}
       # Puerto de MySQL DENTRO de la red interna. No confundir con
       # el mapeo `ports` del servicio `db`, que solo afecta al host.
       DB_PORT: "3306"
