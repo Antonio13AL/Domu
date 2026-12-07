@@ -1,0 +1,19 @@
+/* ============================================================
+   ErrorBoundary — límite de errores de render
+   ------------------------------------------------------------
+   El fallback sustituye a toda la aplicación: contenedor a
+   pantalla completa que centra el `ErrorState`. Sin `outline`
+   propio porque no es interactivo (el foco no se mueve aquí:
+   el anuncio lo hace `role="alert"` del ErrorState).
+   ============================================================ */
+
+.boundary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  /* Altura dinámica en móviles (barra del navegador); el par
+     anterior queda como fallback para sin soporte de `dvh`. */
+  min-height: 100dvh;
+  padding: var(--space-lg);
+}
