@@ -1,0 +1,217 @@
+# =============================================================
+# Domu — orquestación en DESARROLLO LOCAL (imágenes propias)
+# =============================================================
+#
+# Servicios: MySQL (`db`), API Express (`backend`) y frontend
+# estático Nginx (`frontend`), construidos AQUÍ con `build:` a
+# partir de los `Dockerfile` de cada servicio.
+#
+# Su hermano de producción es `docker-compose.prod.yml` (mismas
+# variables, mismos servicios, mismos puertos): ese NO construye
+# y descarga las imágenes de Docker Hub. La única diferencia
+# entre los dos ficheros es `build:` vs `image:` de Hub.
+#
+# ---------------------------------------------------------------
+# Variables: UN SOLO fichero `.env` en la raíz
+# ---------------------------------------------------------------
+# Compose lee automáticamente el `.env` de esta carpeta: NO hacen
+# falta flags `--env-file`.
+#
+#   cp .env.example .env        # primera vez (plantilla)
+#   docker compose up -d db                    # solo MySQL (3306 en loopback)
+#   (cd backend && npm run db:migrate && npm run db:seed)  # esquema desde el host
+#   docker compose up -d --build               # todo el proyecto
+#   docker compose down                        # para (los datos persisten)
+#
+# Sin `.env`, el arranque falla con un mensaje claro por variable.
+#
+# `backend/.env` sigue existiendo SOLO para los scripts npm que
+# se ejecutan en el host desde `backend/` (db:migrate, seed, dev);
+# los contenedores NO lo leen (usan el `.env` de la raíz).
+#
+# ---------------------------------------------------------------
+# Notas
+# ---------------------------------------------------------------
+#   · El volumen de datos se llama `domu_db-data` (nombre de
+#     proyecto fijo con `name:`). Si vienes de un compose
+#     anterior con proyecto `backend`:
+#       docker volume rename backend_db-data domu_db-data
+#   · Contenedores con nombre fijo de versiones previas:
+#       docker rm -f domu-db domu-backend domu-frontend
+# =============================================================
+
+# Nombre de proyecto fijo: sin él, Compose usa el nombre de la
+# carpeta (variable según dónde se clone) y los volúmenes/redes
+# cambiarían de nombre en cada máquina.
+name: domu
+
+services:
+
+  # -------------------------------------------------------------
+  # MySQL 8.4 — base de datos del backend.
+  #
+  #   · Imagen oficial `mysql:8.4` (rama LTS 8.4 y el esquema
+  #     `utf8mb4_0900_ai_ci`).
+  #   · Volumen con nombre `db-data` montado en `/var/lib/mysql`:
+  #     los datos sobreviven a `docker compose down` (y a `up`
+  #     posterior), y solo se eliminan con `down -v`.
+  #   · `healthcheck` con `mysqladmin ping`: es el que hará que
+  #     `depends_on: condition: service_healthy` del servicio
+  #     `backend` espere a que InnoDB esté aceptando conexiones
+  #     antes de que la API arranque.
+  #   · `start_period` amplio porque el primer arranque con el
+  #     volumen vacío inicializa InnoDB y crea las bases de datos.
+  # -------------------------------------------------------------
+  db:
+    image: mysql:8.4
+    container_name: domu-db
+    restart: unless-stopped
+
+    # El entrypoint oficial de la imagen exige exactamente estos
+    # nombres de variable; aquí se rellenan con las del `.env` de
+    # la raíz. El `:?` corta el arranque con un mensaje claro si
+    # falta alguna (en vez del fallo críptico de MySQL con valor
+    # vacío).
+    environment:
+      MYSQL_DATABASE: '${DB_NAME}'
+      MYSQL_USER: '${DB_USER}'
+      MYSQL_PASSWORD: '${DB_PASSWORD}'
+      MYSQL_ROOT_PASSWORD: '${DB_ROOT_PASSWORD}'
+      TZ: UTC
+
+    # Ajustes de arranque alineados con el esquema del proyecto:
+    # mismos charset/collation que `database/migrations` y huso UTC
+    # para que `DATE`/`DATETIME` coincida con lo que escribe la API.
+    # El primer argumento empieza por `-`, así que el entrypoint de
+    # la imagen lo antepone a `mysqld`.
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+      - --mysqlx=OFF
+
+    volumes:
+      - db-data:/var/lib/mysql
+
+    healthcheck:
+      # `$$` lo escapa Compose para que el `$` llegue al shell del
+      # contenedor; dentro, la contraseña es la de root de arriba.
+      test:
+        - CMD-SHELL
+        - mysqladmin ping -h127.0.0.1 -uroot -p"$$MYSQL_ROOT_PASSWORD" --silent
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+    networks:
+      - domu
+
+    # Puerto de MySQL PUBLICADO en el host. Hace falta porque la
+    # imagen no lleva `database/` ni ejecuta migraciones al arranque:
+    # el esquema se aplica desde el host con `npm run db:migrate` y
+    # `npm run db:seed` contra `${DB_PORT}`. El lado del contenedor
+    # es SIEMPRE 3306 (así lo escucha MySQL dentro de la red).
+    # Si solo quieres accesible desde esta máquina, antepon
+    # `127.0.0.1:` a la línea de `ports`.
+    #
+    # Dentro de la red `domu` el backend alcanza a MySQL con
+    # `db:3306` (por nombre de servicio, no por IP). Si el host ya
+    # tuviera otro MySQL en el 3306, cambia `DB_PORT` en `.env`.
+    ports:
+      - "${DB_PORT}:3306"
+
+  # -------------------------------------------------------------
+  # Backend — API Express construida con `backend/Dockerfile`.
+  #
+  #   · `depends_on` con `condition: service_healthy`: el
+  #     contenedor NO se lanza hasta que el `healthcheck` del `db`
+  #     (`mysqladmin ping`) responde.
+  #   · Sin migraciones automáticas: la imagen no lleva `database/`
+  #     y el esquema se aplica desde el host (ver cabecera).
+  #   · `build.context: ./backend` — relativo a ESTE fichero (raíz).
+  #   · `env_file: ./.env` inyecta TODO el `.env` de la raíz en
+  #     tiempo de ejecución: la imagen no lleva ningún `.env` (lo
+  #     garantiza su `.dockerignore`), así que los secretos no
+  #     entran ni en las capas ni en el manifiesto.
+  # -------------------------------------------------------------
+  backend:
+    image: domu-backend
+    container_name: domu-backend
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    networks:
+      - domu
+
+    # Puerto de la API publicado en el host: sin esto la API no
+    # sería alcanzable desde fuera del contenedor (comprobaciones
+    # desde el host, migrations…). El contenedor escucha en
+    # `BACKEND_PORT` (inyectado por `env_file`).
+    ports:
+      - "${BACKEND_PORT}:${BACKEND_PORT}"
+
+    # TODO el `.env` de la raíz se inyecta aquí, en ejecución.
+    env_file:
+      - ./.env
+
+    # Sobrescrituras imprescindibles (igual que en producción): el
+    # contenedor SIEMPRE habla con el servicio `db` de esta red por
+    # su nombre y en el 3306 (puerto de MySQL DENTRO de la red, no
+    # el publicado en el host). Así el `DB_HOST=127.0.0.1` de la
+    # plantilla solo lo leen los scripts en host.
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+
+  # -------------------------------------------------------------
+  # Frontend — SPA estática servida por Nginx.
+  #
+  #   · `build.context: ./frontend`: multi-stage Node → Nginx
+  #     (solo artefactos de producción en la imagen, usuario no
+  #     root; Nginx escucha en 8080 dentro del contenedor).
+  #   · `FRONTEND_PORT` publica en el host (5000 en el `.env`):
+  #     http://localhost:5000
+  #   · Sin `env_file`: las variables `VITE_*` son de construcción
+  #     (viajan en el bundle); en runtime Nginx no lee nada.
+  #   · Sin `depends_on`: sirve archivos estáticos; el proxy
+  #     `/api` habla con `backend:3000` por la red `domu`
+  #     cuando ese contenedor esté en pie.
+  # -------------------------------------------------------------
+  frontend:
+    image: domu-frontend
+    container_name: domu-frontend
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+
+    networks:
+      - domu
+
+    ports:
+      - "${FRONTEND_PORT}:8080"
+
+# -------------------------------------------------------------
+# Red privada del proyecto: los tres servicios se conectan a ella
+# y se descubren por nombre de servicio (`db`, `backend`). El
+# nombre real será `<proyecto>_domu` → `domu_domu` (gracias al
+# `name:` fijado arriba).
+# -------------------------------------------------------------
+networks:
+  domu:
+    driver: bridge
+
+# -------------------------------------------------------------
+# Volumen con nombre: Compose le antepondrá el nombre del
+# proyecto → `domu_db-data`. Los datos sobreviven a `down`; para
+# empezar de cero hay que usar `docker compose down -v`.
+# -------------------------------------------------------------
+volumes:
+  db-data:

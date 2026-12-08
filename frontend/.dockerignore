@@ -1,0 +1,56 @@
+# =============================================================
+# Contexto de build de la imagen frontend.
+# =============================================================
+#
+# Lo que NO debe entrar en el contexto (y por tanto ni en las capas
+# intermedias de la imagen):
+#
+#   · `node_modules` del host: instalado para otra arquitectura y
+#     con binarios nativos propios de esta máquina; el árbol
+#     correcto lo genera `npm ci` dentro de la etapa `builder`.
+#   · Secretos: `.env` y variantes. El build solo necesita los
+#     `VITE_*` públicos, que se pasan con `--build-arg` (o toman el
+#     valor por defecto del Dockerfile); ningún fichero de entorno
+#     viaja al contexto.
+#   · Artefactos y cachés: `dist` (se reconstruye dentro), `coverage`,
+#     `.vite-cache`, logs, VCS y la carpeta de agentes `.opencode`.
+#   · Tests y E2E: no participan en `vite build`.
+# =============================================================
+
+# Dependencias del host (reinstaladas dentro de la imagen).
+node_modules
+coverage
+.vite-cache
+
+# Secretos: jamás en el contexto de build. Los patrones con `**`
+# son necesarios: sin ellos solo se excluiría `.env` de la raíz y un
+# `.env` anidado (p. ej. `src/.env`) entraría en las capas.
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Artefactos y metadatos.
+dist
+*.log
+logs
+.git
+.gitignore
+.opencode
+
+# Ficheros basura de macOS (AppleDouble) y del sistema: si la
+# carpeta compartida los genera, no deben acabar en `dist/` ni en
+# las capas de la imagen (Vite copia `public/` tal cual).
+**/._*
+**/.DS_Store
+
+# Tests, E2E y su configuración: innecesarios para compilar.
+test
+e2e
+test-results
+playwright-report
+playwright.config.js
+
+# El propio build context no necesita estos ficheros.
+Dockerfile
+.dockerignore

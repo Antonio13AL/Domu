@@ -125,8 +125,8 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       # El contexto es `backend/` y el Dockerfile vive dentro, igual
-      # que `build.context: .` / `dockerfile: Dockerfile` del
-      # `docker-compose.yml`: CI y Compose construyen el mismo
+      # que `build.context: ./backend` / `dockerfile: Dockerfile` del
+      # `docker-compose.yml` de la raíz: CI y Compose construyen el mismo
       # artefacto. La etiqueta es `<usuario>/domu-backend:latest`, que
       # es la que watchtower descarga en el servidor.
       - name: Construir y subir imagen Docker

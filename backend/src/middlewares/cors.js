@@ -70,15 +70,6 @@ export function createCorsPolicy(config = loadEnv()) {
 
   return cors({
     origin(origin, callback) {
-      // Comodín `*` configurado: se admite cualquier origen.
-      // BORRAR EN PRODUCCIÓN
-      if (allowedOrigins.has("*")) {
-        callback(null, true);
-        return;
-      }
-
-      // -----------------------------
-
       // Sin `Origin`: no es una petición de navegador.
       if (!origin) {
         callback(null, true);

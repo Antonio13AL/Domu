@@ -27,7 +27,7 @@ dotenv.config({ quiet: true });
 // MySQL puede ser vacía en local, pero la clave debe estar definida.
 const REQUIRED_ENV_VARS = [
   "NODE_ENV",
-  "PORT",
+  "BACKEND_PORT",
   "DB_HOST",
   "DB_PORT",
   "DB_USER",
@@ -167,20 +167,6 @@ function parseOrigins(raw, problems) {
     return null;
   }
 
-  // ---------------------------------------------------------------
-  // Comodín `*`: cualquier origen.
-  //
-  // Es una opción de configuración explícita pensada para
-  // desarrollo y pruebas multi-dispositivo
-  //
-  // BORRAR EN PRODUCCIÓN
-  // ---------------------------------------------------------------
-  if (origins.includes("*")) {
-    return ["*"];
-  }
-
-  // ------------------------------
-
   for (const origin of origins) {
     let parsed;
     try {
@@ -319,7 +305,7 @@ export function validateEnv(source = process.env) {
     );
   }
 
-  const port = parseInteger(source, "PORT", { minimum: 1, maximum: 65535 }, problems);
+  const port = parseInteger(source, "BACKEND_PORT", { minimum: 1, maximum: 65535 }, problems);
 
   const jwtSecret = String(source.JWT_SECRET);
   if (jwtSecret.length < MINIMUM_JWT_SECRET_LENGTH) {
@@ -338,21 +324,6 @@ export function validateEnv(source = process.env) {
   }
 
   const corsOrigins = parseOrigins(String(source.CORS_ORIGIN), problems);
-
-  // El comodín `*` es válido
-  // BORRAR EN PRODUCCIÓN
-  if (
-    corsOrigins !== null &&
-    corsOrigins.includes("*") &&
-    String(source.NODE_ENV ?? "").trim() === "production"
-  ) {
-    console.warn(
-      '[aviso] CORS_ORIGIN="*": cualquier origen podrá llamar a la API desde un navegador. ' +
-        "Úsalo solo en desarrollo; en producción lista los orígenes reales.",
-    );
-  }
-
-  // -------------------------------
 
   const bcryptRounds = parseInteger(
     source,

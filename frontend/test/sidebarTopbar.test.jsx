@@ -71,7 +71,7 @@ describe('Sidebar', () => {
     // Logo local de `public/`, nunca una URL remota (en el panel).
     // Se toma la imagen del panel para inspeccionar directamente su src.
     const logo = aside.querySelector('img');
-    expect(logo).toHaveAttribute('src', '/domu-icon.png');
+    expect(logo).toHaveAttribute('src', '/domu-logo.svg');
     // Prueba negativa: ninguna imagen remota dentro del panel lateral.
     expect(aside.querySelector('img[src^="http"]')).toBeNull();
 

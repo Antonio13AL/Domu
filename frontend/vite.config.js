@@ -7,8 +7,12 @@ import { defineConfig } from "vitest/config";
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
-  // Solo claves `VITE_*`: se leen de `.env*` y del propio entorno.
-  const env = loadEnv(mode, process.cwd(), "VITE_");
+  // UN SOLO `.env`, en la RAÍZ del repositorio: de ahí salen
+  // tanto el target del proxy (loadEnv, abajo) como las
+  // `import.meta.env.VITE_*` del cliente (envDir, en el return).
+  // Solo claves `VITE_*`; el resto de variables las usa Compose.
+  const repoRoot = fileURLToPath(new URL("..", import.meta.url));
+  const env = loadEnv(mode, repoRoot, "VITE_");
 
   // Destino del proxy `/api`: URL absoluta con esquema. Se normaliza para
   // tolerar valores sin `http://` (p. ej. `localhost:3000`) y con barra
@@ -23,6 +27,8 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    // Los `.env` viven en la raíz del repo (no en frontend/).
+    envDir: repoRoot,
     cacheDir: join(tmpdir(), "domu-vite-cache"),
     resolve: {
       alias: {
@@ -31,8 +37,9 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       proxy: {
-        // En desarrollo el cliente llama a `/api/v1/*` (VITE_API_BASE_URL,
-        // relativa) y este proxy lo reenvía al backend de VITE_BACKEND_HOST.
+        // En desarrollo el cliente llama a `/api/v1/*`
+        // (VITE_API_BASE_URL desde el .env de la raíz) y este
+        // proxy lo reenvía al backend de VITE_BACKEND_HOST.
         "/api": {
           target: backendUrl,
           changeOrigin: true,

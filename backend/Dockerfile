@@ -74,8 +74,6 @@ COPY --chown=node:node --from=builder /app/src ./src
 # enlaces de `node_modules/.bin` conservan su bit de ejecución.
 RUN chmod -R a-w /app
 
-EXPOSE 3000
-
 # Usuario no root: la imagen oficial de Node trae el usuario `node`
 # (uid 1000). La aplicación no escribe nada en disco (los logs van
 # a stdout), así que solo necesita lectura.

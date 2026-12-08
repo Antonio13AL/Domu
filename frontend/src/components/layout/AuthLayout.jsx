@@ -23,7 +23,7 @@ export default function AuthLayout({ children, backLink }) {
       <header className={styles["auth-header"]}>
         <div className={styles["auth-header__inner"]}>
           <div className={styles.brand}>
-            <img src="/domu-icon.png" alt="Logo de Domu" width="42" />
+            <img src="/domu-logo.svg" alt="Logo de Domu" width="48px" />
             <span className={styles.brand__divider} aria-hidden="true" />
             <span className={styles.brand__tag}>Domu · Private Ops</span>
           </div>

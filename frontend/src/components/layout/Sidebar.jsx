@@ -69,7 +69,7 @@ export default function Sidebar({ open = false }) {
         <div className={styles.brand}>
           <img
             className={styles["brand__logo"]}
-            src="/domu-icon.png"
+            src="/domu-logo.svg"
             alt=""
             width="32"
             height="32"

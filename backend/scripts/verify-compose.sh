@@ -35,7 +35,7 @@
 
 set -eu
 
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 COMPOSE="docker compose"
 
 step() { printf '\n==> %s\n' "$1"; }
@@ -51,11 +51,11 @@ $COMPOSE config --quiet
 echo "✔ configuración válida"
 
 step "2/5 build de la imagen backend"
-$COMPOSE build
+$COMPOSE build backend
 echo "✔ imagen construida"
 
 step "3/5 arranque con espera de salud (db → backend)"
-$COMPOSE up -d --wait
+$COMPOSE up -d --wait db backend
 echo "✔ db healthy y backend en ejecución (sin healthcheck en la imagen)"
 $COMPOSE ps
 
@@ -63,21 +63,21 @@ step "4/5 esquema desde el host y comprobaciones"
 # La imagen NO lleva `database/` ni ejecuta migraciones al arranque,
 # así que el esquema lo aplica este script — igual que lo haría el
 # equipo en su máquina. Requiere que el servicio `db` haya publicado
-# el 3306 en loopback (ver `docker-compose.yml`).
-[ -d node_modules ] || fail "falta backend/node_modules: ejecuta 'npm ci' en backend/"
+# el 3306 en loopback (ver el `docker-compose.yml` de la raíz).
+[ -d backend/node_modules ] || fail "falta backend/node_modules: ejecuta 'npm ci' en backend/"
 echo "--- migraciones y seed desde el host ---"
-npm run db:migrate
-npm run db:seed
+(cd backend && npm run db:migrate)
+(cd backend && npm run db:seed)
 echo "✔ esquema y datos aplicados"
 
 echo "--- liveness: /api/v1/health ---"
 $COMPOSE exec -T backend node -e \
-  "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/v1/health').then(r=>{console.log('HTTP',r.status);return r.text()}).then(t=>{console.log(t);process.exit(0)}).catch(e=>{console.error(e.message);process.exit(1)})" \
+  "fetch('http://127.0.0.1:'+(process.env.BACKEND_PORT||3000)+'/api/v1/health').then(r=>{console.log('HTTP',r.status);return r.text()}).then(t=>{console.log(t);process.exit(0)}).catch(e=>{console.error(e.message);process.exit(1)})" \
   || fail "GET /api/v1/health no responde 200"
 
 echo "--- readiness: /api/v1/health/ready (ping a MySQL) ---"
 $COMPOSE exec -T backend node -e \
-  "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/v1/health/ready').then(r=>{console.log('HTTP',r.status);return r.text()}).then(t=>{console.log(t);process.exit(0)}).catch(e=>{console.error(e.message);process.exit(1)})" \
+  "fetch('http://127.0.0.1:'+(process.env.BACKEND_PORT||3000)+'/api/v1/health/ready').then(r=>{console.log('HTTP',r.status);return r.text()}).then(t=>{console.log(t);process.exit(0)}).catch(e=>{console.error(e.message);process.exit(1)})" \
   || fail "GET /api/v1/health/ready no responde 200"
 
 echo "--- ningún .env dentro de la imagen ---"

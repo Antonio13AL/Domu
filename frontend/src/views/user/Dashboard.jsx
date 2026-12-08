@@ -21,14 +21,11 @@ export default function Dashboard() {
     <div className={styles.dashboard}>
       <Welcome name={user?.name} userRole={role} />
 
-      {}
       <KpiGrid />
       <NextEvent />
 
-      {}
       <CommunityMetrics />
 
-      {}
       <QuickActions />
     </div>
   );
