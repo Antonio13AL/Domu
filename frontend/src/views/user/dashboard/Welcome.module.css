@@ -1,0 +1,36 @@
+/* ============================================================
+   Welcome — bloque de bienvenida del panel
+   ------------------------------------------------------------
+   Etiqueta de rol, saludo (único h1 de la vista) y texto de
+   entrada.
+   ============================================================ */
+
+.welcome {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.eyebrow {
+  margin: 0;
+  font-family: var(--font-family-code);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.title {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-text-main);
+}
+
+.lead {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--color-text-muted);
+}

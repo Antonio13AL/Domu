@@ -1,35 +1,14 @@
 /* ============================================================
    Panel de inicio (Dashboard)
    ------------------------------------------------------------
-   Provisional
+   Contenedor en columna que apila los bloques del panel:
+   bienvenida, indicadores, próximos eventos,
+   métricas de comunidad y accesos rápidos. Los estilos de cada
+   bloque viven en `dashboard/*.module.css`.
    ============================================================ */
 
 .dashboard {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
-}
-
-.eyebrow {
-  margin: 0;
-  font-family: var(--font-family-code);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-
-.title {
-  margin: 0;
-  font-size: 1.75rem;
-  font-weight: 700;
-  line-height: 1.2;
-  color: var(--color-text-main);
-}
-
-.lead {
-  margin: 0;
-  max-width: 60ch;
-  color: var(--color-text-muted);
+  gap: var(--space-lg);
 }

@@ -1,0 +1,40 @@
+/* ============================================================
+   CommunityMetrics — métricas de comunidad (PRESIDENT)
+   ------------------------------------------------------------
+   Grilla responsive de tarjetas con el desglose por estado y
+   miembros; sin datos la sección entera no se renderiza.
+   ============================================================ */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--space-md);
+}
+
+.total {
+  margin: 0 0 var(--space-xs);
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-main);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.list li {
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-dark-slate);
+}

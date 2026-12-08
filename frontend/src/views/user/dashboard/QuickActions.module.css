@@ -1,0 +1,49 @@
+/* ============================================================
+   QuickActions — accesos rápidos del panel
+   ------------------------------------------------------------
+   Enlaces-chip flexibles con objetivo táctil (≥ 44 px en móvil
+   o puntero grueso). El foco de teclado usa el
+   `:focus-visible` global de index.css.
+   ============================================================ */
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-text-main);
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.link:hover {
+  background-color: var(--color-background);
+  border-color: var(--color-border-strong);
+}
+
+/* Objetivo táctil ≥ 44 px en móvil o puntero grueso (como Button). */
+@media (max-width: 767px), (pointer: coarse) {
+  .link {
+    min-height: 44px;
+  }
+}
