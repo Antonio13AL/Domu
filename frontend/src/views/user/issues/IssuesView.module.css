@@ -1,0 +1,20 @@
+/* ============================================================
+   IssuesView — listado de incidencias
+   ------------------------------------------------------------
+   Sección con cabecera, bloque de datos (tabla + paginación)
+   separados por el `gap` del contenedor.
+   ============================================================ */
+
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-text-main);
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+}

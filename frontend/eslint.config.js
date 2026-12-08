@@ -19,6 +19,14 @@ export default defineConfig([
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
+    rules: {
+      // Los controles del kit (`Input`, `Select`) envuelven el DOM
+      // nativo: la regla debe reconocerlos como control del `<label>`.
+      'jsx-a11y/label-has-associated-control': [
+        'error',
+        { controlComponents: ['Input', 'Select'] },
+      ],
+    },
   },
   {
     // El `fetch` directo solo está permitido en el cliente

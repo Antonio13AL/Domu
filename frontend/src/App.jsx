@@ -11,6 +11,7 @@ import "./App.css";
 
 // Vistas cargadas bajo demanda: Vite emite un chunk por ruta.
 const Dashboard = lazy(() => import("./views/user/Dashboard.jsx"));
+const IssuesView = lazy(() => import("./views/user/issues/IssuesView.jsx"));
 const ForbiddenView = lazy(() => import("./views/common/ForbiddenView.jsx"));
 const NotFoundView = lazy(() => import("./views/common/NotFoundView.jsx"));
 const LoginView = lazy(() => import("./views/auth/LoginView.jsx"));
@@ -81,6 +82,8 @@ export default function App() {
                     </RoleRedirect>
                   }
                 />
+                {/* Incidencias de la comunidad (listado paginado) */}
+                <Route path="/issues" element={<IssuesView />} />
                 {/* Acceso denegado (AllowedRoles / CommunityGuard / OwnerGuard) */}
                 <Route path="/403" element={<ForbiddenView />} />
               </Route>

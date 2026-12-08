@@ -30,6 +30,24 @@ const ROLE_LABELS = Object.freeze({
   PRESIDENT: 'Presidente',
 });
 
+/** Etiquetas de prioridad de incidencia (enum del backend). */
+const PRIORITY_LABELS = Object.freeze({
+  LOW: 'Baja',
+  MEDIUM: 'Media',
+  HIGH: 'Alta',
+  URGENT: 'Urgente',
+});
+
+/** Etiquetas de categoría de incidencia (enum del backend). */
+const ISSUE_CATEGORY_LABELS = Object.freeze({
+  PLUMBING: 'Fontanería',
+  ELECTRICAL: 'Electricidad',
+  ELEVATOR: 'Ascensor',
+  CLEANING: 'Limpieza',
+  SECURITY: 'Seguridad',
+  OTHER: 'Otro',
+});
+
 /**
  * Formatea una fecha ISO (`YYYY-MM-DD` o prefijo de timestamp) a
  * `dd/MM/yyyy`.
@@ -81,6 +99,28 @@ export function formatDateTime(value) {
  */
 export function getIssueStatusLabel(status) {
   return ISSUE_STATUS_LABELS[status] ?? status;
+}
+
+/**
+ * Etiqueta en español de una prioridad de incidencia.
+ *
+ * @param {string} priority - Prioridad del enum del backend.
+ * @returns {string} Etiqueta (o el valor crudo si es desconocido).
+ */
+export function getPriorityLabel(priority) {
+  return PRIORITY_LABELS[priority] ?? priority;
+}
+
+/**
+ * Etiqueta en español de una categoría de incidencia.
+ *
+ * @param {string} [category] - Categoría del enum del backend.
+ * @returns {string|null} Etiqueta, el valor crudo si es desconocida o
+ *   `null` si no hay categoría (es anulable).
+ */
+export function getIssueCategoryLabel(category) {
+  if (!category) return null;
+  return ISSUE_CATEGORY_LABELS[category] ?? category;
 }
 
 /**

@@ -210,7 +210,9 @@
   border-top: 1px solid var(--color-border);
   font-family: var(--font-family-code);
   font-size: var(--font-size-label-sm);
-  color: var(--color-text-slate);
+  /* A 11 px sobre `--color-surface-dim` hacen falta ≥ 4,5:1:
+     `dark-slate` ronda 9,7:1 (el `slate` quedaba en 4,34). */
+  color: var(--color-text-dark-slate);
 }
 
 .seal__icon {

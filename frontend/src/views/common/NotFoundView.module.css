@@ -20,7 +20,9 @@
   font-size: var(--font-size-display);
   font-weight: var(--font-weight-bold);
   line-height: 1;
-  color: var(--color-text-muted);
+  /* El `muted` original daba 2,45:1 sobre el fondo (ni siquiera el
+     umbral de 3:1 para texto grande); `slate` supera 4,5:1. */
+  color: var(--color-text-slate);
   letter-spacing: 0.06em;
 }
 
