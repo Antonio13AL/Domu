@@ -83,6 +83,10 @@
   /* 24/32 */
   --font-size-h3: 1.25rem;
   /* 20/28 */
+  --font-size-headline-md: 1.375rem;
+  /* 22/28 — headline-md */
+  --font-size-headline-sm: 1.125rem;
+  /* 18/24 — headline-sm */
   --font-size-title: 1rem;
   /* 16/24 */
   --font-size-body: 1rem;

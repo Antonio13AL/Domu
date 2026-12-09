@@ -8,24 +8,59 @@
 .card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-sm);
   padding: var(--space-lg);
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-level-1);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+/* Elevación de nivel 2 al enfocar */
+.card:hover {
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-level-2);
+}
+
+/* Fila de cabecera: etiqueta (con icono opcional) + insignia. */
+.head {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.labelRow {
+  display: flex;
+  gap: 0.375rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.labelRow svg {
+  flex-shrink: 0;
+  color: var(--color-secondary);
 }
 
 .label {
   margin: 0;
-  font-size: var(--font-size-label);
-  font-weight: var(--font-weight-medium);
+  overflow: hidden;
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--color-text-slate);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .value {
   margin: 0;
-  font-size: var(--font-size-h1);
+  font-size: var(--font-size-headline-md);
   font-weight: var(--font-weight-bold);
   line-height: var(--line-height-tight);
   letter-spacing: var(--tracking-tight);
@@ -73,4 +108,21 @@
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body);
   color: var(--color-text-slate);
+}
+
+/* Contenido extra bajo el contexto (listas y bloques de datos). */
+.extra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin-top: var(--space-xs);
+}
+
+/* Acciones al pie, separadas por un divisor de 1 px. */
+.footer {
+  display: flex;
+  gap: var(--space-xs);
+  margin-top: var(--space-sm);
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--color-surface-dim);
 }

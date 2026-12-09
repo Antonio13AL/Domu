@@ -15,12 +15,31 @@
 }
 
 .header {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+  justify-content: space-between;
   margin-bottom: var(--space-md);
+}
+
+/* Cabecera con línea divisoria */
+.headerDivider {
+  padding-bottom: var(--space-md);
+  border-bottom: 1px solid var(--color-surface-dim);
+}
+
+/* Metadato de cabecera alineado a la derecha. */
+.headerMeta {
+  flex-shrink: 0;
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-slate);
 }
 
 .title {
   margin: 0;
-  font-size: var(--font-size-h3);
+  font-size: var(--font-size-headline-sm);
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-tight);
   letter-spacing: var(--tracking-tight);
@@ -31,7 +50,7 @@
   color: var(--color-text-dark-slate);
 }
 
-/* Pie separado por una línea de 1 px (divisor `--color-surface-dim`). */
+/* Pie separado por una línea de 1 px */
 .footer {
   margin-top: var(--space-md);
   padding-top: var(--space-md);

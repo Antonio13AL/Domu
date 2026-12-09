@@ -1,8 +1,9 @@
 /* ============================================================
    IssuesView — listado de incidencias
    ------------------------------------------------------------
-   Sección con cabecera, bloque de datos (tabla + paginación)
-   separados por el `gap` del contenedor.
+   Sección con cabecera, barra de búsqueda y filtros (antes un
+   componente aparte, inlineada aquí) y bloque de datos (tabla +
+   paginación) separados por el `gap` del contenedor.
    ============================================================ */
 
 .view {
@@ -17,4 +18,41 @@
   font-size: var(--font-size-h2);
   font-weight: var(--font-weight-bold);
   line-height: var(--line-height-tight);
+}
+
+/* ------------------------------------------------------------
+   Barra de búsqueda y filtros
+   ------------------------------------------------------------ */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.field {
+  display: flex;
+  flex: 1 1 9rem;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 8.5rem;
+}
+
+/* La búsqueda necesita más ancho que los selectores. */
+.field--search {
+  flex: 2 1 14rem;
+}
+
+.field-label {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-slate);
+}
+
+.clear {
+  flex: 0 0 auto;
 }

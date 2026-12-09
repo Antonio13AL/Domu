@@ -1,5 +1,4 @@
 import styles from "./StatCard.module.css";
-
 /**
  * Iconos de tendencia (decorativos: el texto de `trendLabel` nombra el
  * sentido). Flechas y guía en SVG local.
@@ -45,7 +44,6 @@ const TREND_ICONS = Object.freeze({
     </svg>
   ),
 });
-
 /**
  * Tarjeta de KPI del kit de UI.
  *
@@ -61,6 +59,14 @@ const TREND_ICONS = Object.freeze({
  * @param {'up'|'down'|'flat'} [props.trend] - Dirección de la tendencia.
  * @param {string} [props.trendLabel] - Texto de la tendencia (obligatorio para mostrarla).
  * @param {string} [props.context] - Contexto visible bajo el valor ("en las últimas 24 h").
+ * @param {import('react').ReactNode} [props.icon] - Icono junto a la
+ *   etiqueta (SVG decorativo de `src/assets/`; el texto nombra la métrica).
+ * @param {import('react').ReactNode} [props.badge] - Insignia a la derecha
+ *   de la etiqueta (p. ej. `<Badge variant="success">Confirmada</Badge>`).
+ * @param {import('react').ReactNode} [props.children] - Contenido extra
+ *   bajo el contexto (filas, franjas de datos, barras…).
+ * @param {import('react').ReactNode} [props.footer] - Acciones al pie de
+ *   la tarjeta (botones o enlaces con aspecto de botón).
  * @param {string} [props.className] - Clase adicional para maquetación.
  * @returns {JSX.Element} Tarjeta de KPI accesible.
  */
@@ -71,6 +77,10 @@ export default function StatCard({
   trend,
   trendLabel,
   context,
+  icon,
+  badge,
+  children,
+  footer,
   className,
 }) {
   const classes = [styles.card, className].filter(Boolean).join(" ");
@@ -78,24 +88,28 @@ export default function StatCard({
     .filter(Boolean)
     .join(" ");
   const showTrend = Boolean(trend && trendLabel);
-
   return (
     <article className={classes}>
-      <p className={styles.label}>{label}</p>
-
+      <div className={styles.head}>
+        <div className={styles.labelRow}>
+          {icon}
+          <span className={styles.label}>{label}</span>
+        </div>
+        {badge}
+      </div>
       <p className={styles.value}>
         {value}
         {unit ? <span className={styles.unit}>{unit}</span> : null}
       </p>
-
       {showTrend ? (
         <p className={trendClasses}>
           <span className={styles["trend__icon"]}>{TREND_ICONS[trend]}</span>
           <span>{trendLabel}</span>
         </p>
       ) : null}
-
       {context ? <p className={styles.context}>{context}</p> : null}
+      {children ? <div className={styles.extra}>{children}</div> : null}
+      {footer ? <div className={styles.footer}>{footer}</div> : null}
     </article>
   );
 }

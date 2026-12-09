@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
+import svgr from "vite-plugin-svgr";
 import { defineConfig } from "vitest/config";
 
 // https://vite.dev/config/
@@ -26,7 +27,7 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
-    plugins: [react()],
+    plugins: [react(), svgr()],
     // Los `.env` viven en la raíz del repo (no en frontend/).
     envDir: repoRoot,
     cacheDir: join(tmpdir(), "domu-vite-cache"),

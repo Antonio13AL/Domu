@@ -1,0 +1,40 @@
+/* ============================================================
+   ProgressBar — barra de progreso del kit UI
+   ------------------------------------------------------------
+   Pista en fondo recesivo con relleno segmentado. El ancho de
+   cada segmento se fija en línea (0–100 ya recortado por el
+   componente); aquí solo la forma, el color y el hueco entre
+   segmentos.
+   ============================================================ */
+.track {
+  display: flex;
+  gap: 0.25rem;
+  width: 100%;
+  height: 0.625rem;
+  padding: 0.125rem;
+  overflow: hidden;
+  background-color: var(--color-surface-dim);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+}
+
+.fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+}
+
+.fill-primary {
+  background: linear-gradient(
+    90deg,
+    var(--color-primary),
+    var(--color-secondary)
+  );
+}
+
+.fill-success {
+  background-color: var(--color-tertiary);
+}
+
+.fill-danger {
+  background-color: var(--color-danger);
+}
