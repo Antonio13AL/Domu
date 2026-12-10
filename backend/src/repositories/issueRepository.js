@@ -24,7 +24,8 @@ import { pool } from "../config/database.js";
 /** Columnas devueltas por el listado y el detalle. */
 const ISSUE_COLUMNS = `
   id_issue, id_community, id_user, title, description, category,
-  priority, status, resolved_at, created_at, updated_at
+  location, priority, status, assigned_technician, resolved_at,
+  created_at, updated_at
 `;
 
 /** Campos que puede ordenar el listado. */
@@ -38,7 +39,14 @@ const SORTABLE_FIELDS = Object.freeze({
 
 /** Columnas que `update` admite modificar (lista blanca propia). */
 const UPDATABLE_COLUMNS = Object.freeze(
-  new Set(["title", "description", "category", "priority"]),
+  new Set([
+    "title",
+    "description",
+    "category",
+    "priority",
+    "location",
+    "assigned_technician",
+  ]),
 );
 
 /**
@@ -75,8 +83,8 @@ function buildWhere(communityId, filters = {}) {
 
   if (filters.search) {
     const pattern = `%${escapeLike(filters.search)}%`;
-    clauses.push("(title LIKE ? OR description LIKE ?)");
-    values.push(pattern, pattern);
+    clauses.push("(title LIKE ? OR description LIKE ? OR location LIKE ?)");
+    values.push(pattern, pattern, pattern);
   }
 
   if (filters.status) {
@@ -187,13 +195,24 @@ export class IssueRepository {
    * @param {string} data.description - Descripción.
    * @param {null | string} data.category - Categoría o `null`.
    * @param {string} data.priority - Prioridad.
+   * @param {null | string} data.location - Ubicación o `null`.
+   * @param {null | string} data.assignedTechnician - Técnico o `null`.
    * @returns {Promise<number>} `issues.id_issue` generado.
    * -----------------------------------------------------------------
    */
-  async create({ communityId, reporterId, title, description, category, priority }) {
+  async create({
+    communityId,
+    reporterId,
+    title,
+    description,
+    category,
+    priority,
+    location,
+    assignedTechnician,
+  }) {
     const query = `
-      INSERT INTO issues (id_community, id_user, title, description, category, priority, status)
-      VALUES (?, ?, ?, ?, ?, ?, 'PENDING');
+      INSERT INTO issues (id_community, id_user, title, description, category, priority, location, assigned_technician, status)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PENDING');
     `;
     const [result] = await pool.query(query, [
       communityId,
@@ -202,6 +221,8 @@ export class IssueRepository {
       description,
       category ?? null,
       priority,
+      location ?? null,
+      assignedTechnician ?? null,
     ]);
     return result.insertId;
   }

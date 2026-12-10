@@ -9,7 +9,7 @@
 //     `001_init.sql`).
 //   · El autor solo edita mientras la incidencia está `PENDING`;
 //     a partir de ahí, solo el presidente.
-//   · Transiciones: `PENDING → IN_PROGRESS | REJECTED`,
+//   · Transiciones: `PENDING -> IN_PROGRESS | REJECTED`,
 //     `IN_PROGRESS → RESOLVED | REJECTED`. Al resolver se guarda
 //     `resolved_at`.
 //   · Cambio de estado y borrado: solo el presidente de la
@@ -48,6 +48,11 @@ const ID_LABELS = Object.freeze({
 
 /** Prioridad aplicada cuando el alta no la envía. */
 const DEFAULT_PRIORITY = "MEDIUM";
+
+/** Convierte un texto opcional en cadena recortada o `null`. */
+function optionalText(value) {
+  return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
+}
 
 /**
  * -----------------------------------------------------------------
@@ -247,6 +252,8 @@ export class IssueService {
       description: data.description.trim(),
       category: data.category ?? null,
       priority: data.priority ?? DEFAULT_PRIORITY,
+      location: optionalText(data.location),
+      assignedTechnician: optionalText(data.assigned_technician),
     });
 
     const row = await this.#issueRepository.findById(insertId);
@@ -316,6 +323,10 @@ export class IssueService {
     }
     if (typeof fields.title === "string") fields.title = fields.title.trim();
     if (typeof fields.description === "string") fields.description = fields.description.trim();
+    if (typeof fields.location === "string") fields.location = fields.location.trim() || null;
+    if (typeof fields.assigned_technician === "string") {
+      fields.assigned_technician = fields.assigned_technician.trim() || null;
+    }
 
     await this.#issueRepository.update(id, fields);
 

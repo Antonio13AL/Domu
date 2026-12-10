@@ -35,6 +35,8 @@ import {
 const MAX_LENGTHS = Object.freeze({
   title: 200,
   description: 5000,
+  location: 100,
+  assigned_technician: 100,
 });
 
 /**
@@ -67,6 +69,8 @@ export const ISSUE_WRITABLE_FIELDS = Object.freeze([
   "description",
   "category",
   "priority",
+  "location",
+  "assigned_technician",
 ]);
 
 /**
@@ -145,6 +149,26 @@ function validatePriority(raw, errors) {
   }
 }
 
+/**
+ * Valida un campo de texto opcional y anulable (`location` y
+ * `assigned_technician`): si no viene, no se toca; si viene, debe
+ * ser texto de como mucho `max` caracteres tras recortar.
+ * @param {unknown} raw - Valor recibido.
+ * @param {string[]} errors - Acumulador de errores.
+ * @param {string} label - Nombre del campo para el mensaje.
+ * @param {number} max - Longitud máxima tras recortar.
+ */
+function validateOptionalText(raw, errors, label, max) {
+  if (raw === undefined || raw === null) return;
+  if (typeof raw !== "string") {
+    errors.push(`El campo "${label}" debe ser texto.`);
+    return;
+  }
+  if (raw.trim().length > max) {
+    errors.push(`El campo "${label}" no puede superar los ${max} caracteres.`);
+  }
+}
+
 export class IssueModel {
   /**
    * -----------------------------------------------------------------
@@ -170,6 +194,13 @@ export class IssueModel {
     validateDescription(body.description, errors);
     validateCategory(body.category, errors);
     validatePriority(body.priority, errors);
+    validateOptionalText(body.location, errors, "location", MAX_LENGTHS.location);
+    validateOptionalText(
+      body.assigned_technician,
+      errors,
+      "assigned_technician",
+      MAX_LENGTHS.assigned_technician,
+    );
 
     return errors;
   }
@@ -205,6 +236,17 @@ export class IssueModel {
     if (present.includes("description")) validateDescription(body.description, errors);
     if (present.includes("category")) validateCategory(body.category, errors);
     if (present.includes("priority")) validatePriority(body.priority, errors);
+    if (present.includes("location")) {
+      validateOptionalText(body.location, errors, "location", MAX_LENGTHS.location);
+    }
+    if (present.includes("assigned_technician")) {
+      validateOptionalText(
+        body.assigned_technician,
+        errors,
+        "assigned_technician",
+        MAX_LENGTHS.assigned_technician,
+      );
+    }
 
     return errors;
   }
@@ -262,8 +304,10 @@ export class IssueModel {
       title: row.title,
       description: row.description,
       category: row.category,
+      location: row.location,
       priority: row.priority,
       status: row.status,
+      assigned_technician: row.assigned_technician,
       resolved_at: row.resolved_at,
       created_at: row.created_at,
       updated_at: row.updated_at,
