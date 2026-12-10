@@ -20,6 +20,18 @@
   line-height: var(--line-height-tight);
 }
 
+/* Enlace de fila hacia la ficha (tabla y pie de la tarjeta). */
+.detailLink {
+  color: var(--color-secondary);
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+}
+
+.detailLink:hover {
+  text-decoration: underline;
+}
+
 /* ------------------------------------------------------------
    Barra de búsqueda y filtros
    ------------------------------------------------------------ */

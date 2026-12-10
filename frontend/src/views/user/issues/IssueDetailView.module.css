@@ -1,0 +1,273 @@
+/* ============================================================
+   IssueDetailView — ficha de incidencia
+   ============================================================ */
+
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.headerTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+/* Etiqueta de sección en mono, mayúsculas y azul de marca. */
+.eyebrow {
+  margin: 0;
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-secondary);
+}
+
+.back {
+  color: var(--color-secondary);
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+}
+
+.back:hover {
+  text-decoration: underline;
+}
+
+.title {
+  margin: 0;
+  color: var(--color-text-main);
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--line-height-tight);
+}
+
+/* ------------------------------------------------------------
+   Cabecera de la ficha (id + insignias + título + estado)
+   ------------------------------------------------------------ */
+
+/* Fila superior: ficha a la izquierda, selector de estado a la
+   derecha (se envuelve en pantallas estrechas). */
+.dossierTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.dossierHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+/* Control de estado (presidente): etiqueta + selector + aviso. */
+.statusControl {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  flex: 0 1 16rem;
+  min-width: 13rem;
+}
+
+.statusField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+/* Rótulo mono en mayúsculas, igual que los de la rejilla. */
+.statusLabel {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-dark-slate);
+}
+
+/* Aviso de estado final para el presidente: no hay transiciones
+   posibles (el backend respondería 409 en cualquier intento). */
+.statusHint {
+  margin: 0;
+  color: var(--color-text-dark-slate);
+  font-size: var(--font-size-body-sm);
+}
+
+.idRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+/* Id en mono azul, como «ID INCIDENCIA #INC-204» de la referencia. */
+.idMono {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.04em;
+  color: var(--color-secondary);
+}
+
+.issueTitle {
+  margin: 0;
+  color: var(--color-text-main);
+  font-size: var(--font-size-h3);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+}
+
+/* ------------------------------------------------------------
+   Rejilla de metadatos (2 columnas → 4 en pantallas anchas)
+   ------------------------------------------------------------ */
+
+.metaGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+  margin: var(--space-md) 0 0;
+}
+
+@media (min-width: 960px) {
+  .metaGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.metaTile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-sm);
+  background-color: var(--color-surface-dim);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+
+/* Rótulo mono en mayúsculas (etiqueta de la referencia). `dark-slate`
+   cumple AA sobre `--color-surface-dim` (el `slate` queda en 4,34). */
+.metaLabel {
+  margin: 0;
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-dark-slate);
+}
+
+.metaValue {
+  margin: 0;
+  color: var(--color-text-main);
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.metaSub {
+  margin: 0;
+  color: var(--color-text-dark-slate);
+  font-size: var(--font-size-label-sm);
+}
+
+/* ------------------------------------------------------------
+   Descripción e historial
+   ------------------------------------------------------------ */
+
+.description {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin-top: var(--space-lg);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.sectionTitle {
+  margin: 0;
+  color: var(--color-text-main);
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-semibold);
+}
+
+.descriptionText {
+  margin: 0;
+  color: var(--color-text-dark-slate);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  white-space: pre-wrap;
+}
+
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ------------------------------------------------------------
+   Edición inline (bandeja de acciones + formulario)
+   ------------------------------------------------------------ */
+
+/* Bandeja inferior de acciones (referencia: admin control tray). */
+.tray {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.editForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  margin-top: var(--space-lg);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.formFields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+/* Categoría y prioridad en dos columnas (una en móvil). */
+.formRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-md);
+}
+
+@media (max-width: 767px) {
+  .formRow {
+    grid-template-columns: 1fr;
+  }
+}
+
+.formActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+}

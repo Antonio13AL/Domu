@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import AsyncState from "../../../components/states/AsyncState.jsx";
 import Badge from "../../../components/ui/Badge.jsx";
 import Button from "../../../components/ui/Button.jsx";
@@ -44,6 +45,17 @@ const COLUMNS = [
     key: "created_at",
     header: "Creada",
     render: (row) => formatDate(row.created_at),
+  },
+  {
+    key: "actions",
+    header: "Acciones",
+    align: "end",
+    actions: true,
+    render: (row) => (
+      <Link className={styles.detailLink} to={`/issues/${row.id_issue}`}>
+        Ver detalle
+      </Link>
+    ),
   },
 ];
 /** Valores de los enums del backend para los tres selectores. */
