@@ -1,0 +1,64 @@
+/* ============================================================
+   MeetingCreateView — formulario de convocatoria de junta
+   ------------------------------------------------------------
+   Cabecera, avisos de error, formulario en dos columnas de
+   horas y acciones. Los campos usan `FormField` (etiqueta +
+   ayuda + error con aria-describedby).
+   ============================================================ */
+
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-text-main);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.lead {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--color-text-muted);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  max-width: 46rem;
+}
+
+/* Fecha y horas en fila; se apilan en móvil estrecho. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}
+
+.row > * {
+  flex: 1 1 10rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  padding-top: var(--space-xs);
+}
+
+/* Lista de errores que devuelve el backend en details.errors. */
+.errors {
+  margin: 0;
+  padding-inline-start: var(--space-md);
+}

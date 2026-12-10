@@ -1,0 +1,105 @@
+/* ============================================================
+   MeetingDetailView — detalle de una junta
+   ------------------------------------------------------------
+   Cabecera (título + estado y horario), tarjetas de contenido
+   y bloque de asistencia. Los textos libres (orden del día y
+   acta) conservan sus saltos de línea con `pre-line`.
+   ============================================================ */
+
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-text-main);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.when {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label);
+  color: var(--color-text-slate);
+}
+
+/* Orden del día y acta: texto libre del backend. */
+.text {
+  margin: 0;
+  white-space: pre-line;
+  color: var(--color-text-dark-slate);
+}
+
+.muted {
+  margin: 0;
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-muted);
+}
+
+/* ------------------------------------------------------------
+   Confirmación de asistencia (solo NEIGHBOR)
+   ------------------------------------------------------------ */
+.attendance {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.attendance-label {
+  margin: 0;
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-slate);
+}
+
+.attendance-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+/* ------------------------------------------------------------
+   Votaciones de la junta (punto de entrada al detalle de voto)
+   ------------------------------------------------------------ */
+.vote-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.vote-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.vote-link {
+  color: var(--color-secondary);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+}
+
+.vote-link:hover {
+  text-decoration: underline;
+}

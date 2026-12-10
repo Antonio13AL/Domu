@@ -1,7 +1,7 @@
 /**
- * Utilidades de formato del frontend (`formatters.js`).
+ * Utilidades de formato del frontend.
  *
- * Formatos en español (`es-ES`) para fechas, horas y etiquetas de los
+ * Formatos en español para fechas, horas y etiquetas de los
  * enums del backend, según la capa de utilidades de `frontend-rules.md`.
  * Sin librerías de fechas: solo manipulación de las cadenas que ya
  * envía la API (`YYYY-MM-DD`, `HH:mm:ss`) y mapas de etiquetas.
@@ -49,9 +49,7 @@ const ISSUE_CATEGORY_LABELS = Object.freeze({
 });
 
 /**
- * Formatea una fecha ISO (`YYYY-MM-DD` o prefijo de timestamp) a
- * `dd/MM/yyyy`.
- *
+ * Formatea una fecha ISO a `dd/MM/yyyy`.
  * @param {string} [value] - Cadena de fecha del backend.
  * @returns {string|null} Fecha en español o `null` si no es válida.
  */
@@ -77,9 +75,7 @@ export function formatTime(value) {
 }
 
 /**
- * Formatea un timestamp (`YYYY-MM-DD HH:mm:ss` o con `T`) a
- * `dd/MM/yyyy HH:mm`.
- *
+ * Formatea un timestamp a `dd/MM/yyyy HH:mm`.
  * @param {string} [value] - Cadena de timestamp del backend.
  * @returns {string|null} Fecha y hora en español o `null`.
  */
@@ -131,6 +127,82 @@ export function getIssueCategoryLabel(category) {
  */
 export function getBookingStatusLabel(status) {
   return BOOKING_STATUS_LABELS[status] ?? status;
+}
+
+/** Etiquetas de estado de reunión (enum del backend). */
+const MEETING_STATE_LABELS = Object.freeze({
+  SCHEDULED: 'Programada',
+  IN_PROGRESS: 'En curso',
+  CLOSED: 'Cerrada',
+  CANCELLED: 'Cancelada',
+});
+
+/**
+ * Etiqueta en español de un estado de reunión.
+ *
+ * @param {string} state - Estado del enum del backend.
+ * @returns {string} Etiqueta (o el valor crudo si es desconocido).
+ */
+export function getMeetingStateLabel(state) {
+  return MEETING_STATE_LABELS[state] ?? state;
+}
+
+/** Etiquetas de asistencia (enum del backend). */
+const ATTENDANCE_LABELS = Object.freeze({
+  PENDING: 'Sin confirmar',
+  ATTENDED: 'Asistirá',
+  ABSENT: 'No asistirá',
+  EXCUSED: 'Justificada',
+});
+
+/**
+ * Etiqueta en español de un estado de asistencia.
+ *
+ * Tiempo futuro porque la confirmación ocurre antes de la junta
+ * (el acta posterior es texto libre, no un estado).
+ *
+ * @param {string} status - Estado del enum del backend.
+ * @returns {string} Etiqueta (o el valor crudo si es desconocido).
+ */
+export function getAttendanceStatusLabel(status) {
+  return ATTENDANCE_LABELS[status] ?? status;
+}
+
+/** Etiquetas de estado de votación (enum del backend). */
+const VOTE_STATUS_LABELS = Object.freeze({
+  DRAFT: 'Borrador',
+  OPEN: 'Abierta',
+  CLOSED: 'Cerrada',
+});
+
+/**
+ * Etiqueta en español de un estado de votación.
+ *
+ * @param {string} status - Estado del enum del backend.
+ * @returns {string} Etiqueta (o el valor crudo si es desconocido).
+ */
+export function getVoteStatusLabel(status) {
+  return VOTE_STATUS_LABELS[status] ?? status;
+}
+
+/** Etiquetas de opción de voto (enum del backend). */
+const VOTE_OPTION_LABELS = Object.freeze({
+  AGREE: 'A favor',
+  DISAGREE: 'En contra',
+  NULL: 'En blanco',
+});
+
+/**
+ * Etiqueta en español de una opción de voto.
+ *
+ * `NULL` es «voto en blanco» (distinto de la abstención: el backend
+ * exige una de las tres opciones como respuesta).
+ *
+ * @param {string} option - Opción del enum del backend.
+ * @returns {string} Etiqueta (o el valor crudo si es desconocido).
+ */
+export function getVoteOptionLabel(option) {
+  return VOTE_OPTION_LABELS[option] ?? option;
 }
 
 /**

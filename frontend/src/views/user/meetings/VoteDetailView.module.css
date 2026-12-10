@@ -1,0 +1,74 @@
+/* ============================================================
+   VoteDetailView — detalle de una votación
+   ------------------------------------------------------------
+   Cabecera (título + estado y ventana), tarjeta de descripción
+   y tarjeta de emisión del voto con bloqueo de doble envío.
+   ============================================================ */
+
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-text-main);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.when {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label);
+  color: var(--color-text-slate);
+}
+
+/* Descripción: texto libre de la votación. */
+.text {
+  margin: 0;
+  white-space: pre-line;
+  color: var(--color-text-dark-slate);
+}
+
+.muted {
+  margin: 0;
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-muted);
+}
+
+/* ------------------------------------------------------------
+   Emisión del voto (solo NEIGHBOR, votación OPEN)
+   ------------------------------------------------------------ */
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.options-label {
+  margin: 0;
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-slate);
+}
+
+.option-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}

@@ -9,6 +9,13 @@ import { setupServer } from 'msw/node';
 export const server = setupServer(
   http.get('*/api/v1/health', () =>
     HttpResponse.json({ status: 'success', data: { ok: true } })
+  ),
+  // Listado de votaciones de una junta: lo consume `MeetingDetailView`
+  // en cualquier test que monte el detalle. Por defecto, sin
+  // votaciones; los que necesiten datos lo sobrescriben con
+  // `server.use(...)` (los handlers propios tienen prioridad).
+  http.get('*/api/v1/votes/meetings/*', () =>
+    envelope({ votes: [], page: 1, limit: 100, total: 0, total_pages: 0 })
   )
 );
 

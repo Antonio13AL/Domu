@@ -1,0 +1,90 @@
+/* ============================================================
+   MeetingsView — listado de juntas y votaciones
+   ------------------------------------------------------------
+   Cabecera con antetítulo/título/entrádilla (mockup
+   examples/juntas.html) y bloque de datos (tabla + paginación)
+   separados por el `gap` del contenedor.
+   ============================================================ */
+
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}
+
+.header-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+/* Acceso a la convocatoria (solo PRESIDENT): chip con estilo de
+   botón primario; el foco de teclado usa el `:focus-visible` global. */
+.action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding-inline: var(--space-md);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-primary);
+  color: var(--color-surface);
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.action:hover {
+  background-color: var(--color-primary-hover);
+}
+
+/* Objetivo táctil ≥ 44 px en móvil o puntero grueso (como Button). */
+@media (max-width: 767px), (pointer: coarse) {
+  .action {
+    min-height: 44px;
+  }
+}
+
+/* Título de fila como enlace al detalle (color de enlace de la
+   spec: `--color-secondary`; el foco usa el `:focus-visible` global). */
+.link {
+  color: var(--color-secondary);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.eyebrow {
+  margin: 0;
+  font-family: var(--font-family-code);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-text-main);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.lead {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--color-text-muted);
+}

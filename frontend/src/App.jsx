@@ -18,6 +18,16 @@ const IssueCreateView = lazy(() =>
 const IssueDetailView = lazy(() =>
   import("./views/user/issues/IssueDetailView.jsx")
 );
+const MeetingsView = lazy(() => import("./views/user/meetings/MeetingsView.jsx"));
+const MeetingCreateView = lazy(() =>
+  import("./views/user/meetings/MeetingCreateView.jsx")
+);
+const MeetingDetailView = lazy(() =>
+  import("./views/user/meetings/MeetingDetailView.jsx")
+);
+const VoteDetailView = lazy(() =>
+  import("./views/user/meetings/VoteDetailView.jsx")
+);
 const ForbiddenView = lazy(() => import("./views/common/ForbiddenView.jsx"));
 const NotFoundView = lazy(() => import("./views/common/NotFoundView.jsx"));
 const LoginView = lazy(() => import("./views/auth/LoginView.jsx"));
@@ -94,6 +104,19 @@ export default function App() {
                 <Route path="/issues/new" element={<IssueCreateView />} />
                 {/* Ficha de detalle de una incidencia */}
                 <Route path="/issues/:issueId" element={<IssueDetailView />} />
+                {/* Juntas y votaciones de la comunidad (listado paginado) */}
+                <Route path="/meetings" element={<MeetingsView />} />
+                {/* Convocatoria de juntas (solo presidentes) */}
+                <Route element={<AllowedRoles allowedRoles={[ROLES.PRESIDENT]} />}>
+                  <Route path="/meetings/new" element={<MeetingCreateView />} />
+                </Route>
+                {/* Detalle de junta: acta y asistencia */}
+                <Route path="/meetings/:meetingId" element={<MeetingDetailView />} />
+                {/* Votación de una junta: emisión del voto */}
+                <Route
+                  path="/meetings/:meetingId/votes/:voteId"
+                  element={<VoteDetailView />}
+                />
                 {/* Acceso denegado (AllowedRoles / CommunityGuard / OwnerGuard) */}
                 <Route path="/403" element={<ForbiddenView />} />
               </Route>

@@ -1,14 +1,16 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { http } from 'msw';
 import App from '../src/App.jsx';
 import { useAuthStore } from '../src/stores/authStore.js';
+import { envelope, server } from './server.js';
 
 /**
  * Smoke del árbol de rutas: comprueba que `BrowserRouter`
  * resuelve cada dirección a su vista y que el comodín `*` muestra el 404.
  *
  * Las vistas se importan con `React.lazy`, así que las consultas esperan a
- * que `Suspense` resuelva el chunk (`findBy*`).
+ * que `Suspense` resuelva el chunk `findBy*`.
  *
  * Los casos de guardas (token, rol, `from`) viven en `test/guards.test.jsx`.
  */
@@ -70,6 +72,79 @@ describe('árbol de rutas', () => {
       'href',
       '/'
     );
+  });
+
+  // /meetings resuelve al listado de juntas dentro del armazón.
+  it('/meetings renderiza el listado de juntas', async () => {
+    authenticate();
+    renderAt('/meetings');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Juntas y votaciones' })
+    ).toBeInTheDocument();
+  });
+
+  // El detalle de junta resuelve con el id de la URL.
+  it('/meetings/:meetingId renderiza el detalle de la junta', async () => {
+    authenticate();
+    server.use(
+      http.get('*/api/v1/meetings/7', () =>
+        envelope({
+          meeting: {
+            id_meeting: 7,
+            id_community: 3,
+            date: '2026-12-20',
+            start_time: '18:00:00',
+            end_time: '20:00:00',
+            title: 'Junta General Ordinaria',
+            agenda: null,
+            minutes: null,
+            state: 'SCHEDULED',
+            created_at: '2026-12-01 09:00:00',
+            updated_at: '2026-12-01 09:00:00',
+          },
+        }),
+      ),
+    );
+    renderAt('/meetings/7');
+
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Junta General Ordinaria',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  // El detalle de votación resuelve con los ids de la URL.
+  it('/meetings/:meetingId/votes/:voteId renderiza la votación', async () => {
+    authenticate();
+    server.use(
+      http.get('*/api/v1/votes/9', () =>
+        envelope({
+          vote: {
+            id_vote: 9,
+            id_meeting: 7,
+            created_by: 1,
+            title: 'Instalación de placas solares',
+            description: null,
+            status: 'OPEN',
+            opens_at: '2026-12-01 10:00:00',
+            closes_at: '2026-12-20 20:00:00',
+            created_at: '2026-12-01 09:00:00',
+            updated_at: '2026-12-01 09:00:00',
+          },
+        }),
+      ),
+    );
+    renderAt('/meetings/7/votes/9');
+
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Instalación de placas solares',
+      }),
+    ).toBeInTheDocument();
   });
 
   // El comodín * absorbe cualquier dirección desconocida y muestra el 404.
