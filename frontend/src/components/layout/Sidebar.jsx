@@ -4,6 +4,10 @@ import { useFocusTrap } from "../../hooks/useFocusTrap.js";
 import { useUiStore } from "../../stores/uiStore.js";
 import styles from "./Sidebar.module.css";
 
+import HomeIcon from "../../assets/home.svg?react";
+import IssuesIcon from "../../assets/issues.svg?react";
+import MeetingsIcon from "../../assets/calendar.svg?react";
+
 /**
  * Destinos del panel lateral.
  *
@@ -18,19 +22,19 @@ const NAV_ITEMS = Object.freeze([
     to: "/",
     label: "Inicio",
     end: true,
-    icon: (
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="currentColor"
-        aria-hidden="true"
-        focusable="false"
-      >
-        <path d="M6,19H9V13h6v6h3V10L12,5.5L6,10v9ZM4,21V9l8-6l8,6V21H13V15H11v6H4Zm8-8.75Z" />
-      </svg>
-    ),
+    icon: <HomeIcon />,
+  },
+  {
+    to: "/issues",
+    label: "Incidencias",
+    end: true,
+    icon: <IssuesIcon />,
+  },
+  {
+    to: "/meetings",
+    label: "Juntas y votaciones",
+    end: true,
+    icon: <MeetingsIcon />,
   },
 ]);
 
@@ -83,10 +87,7 @@ export default function Sidebar({ open = false }) {
           </span>
         </div>
 
-        <nav
-          className={styles.nav}
-          aria-label="Navegación principal"
-        >
+        <nav className={styles.nav} aria-label="Navegación principal">
           <ul className={styles["nav__list"]}>
             {NAV_ITEMS.map((item) => (
               <li key={item.to} className={styles["nav__item"]}>
