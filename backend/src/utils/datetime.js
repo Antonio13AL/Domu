@@ -12,10 +12,10 @@
 // La API trabaja en UTC y MySQL guarda `DATE`, `TIME` y `DATETIME`
 // en ese mismo huso:
 //
-//   · `date`     → `YYYY-MM-DD` (fecha de calendario real).
-//   · `time`     → `HH:mm:ss`   (acepta `HH:mm`, que es lo que
+//   · `date`     -> `YYYY-MM-DD` (fecha de calendario real).
+//   · `time`     -> `HH:mm:ss`   (acepta `HH:mm`, que es lo que
 //     suelen enviar los formularios).
-//   · `datetime` → `YYYY-MM-DD HH:mm:ss`; acepta el separador `T`,
+//   · `datetime` -> `YYYY-MM-DD HH:mm:ss`; acepta el separador `T`,
 //     fracciones de segundo y marca de zona horaria.
 //
 // Sin dependencias de Express, MySQL ni de ninguna entidad: es
@@ -201,6 +201,33 @@ export function formatDate(value) {
   if (value instanceof Date) return value.toISOString().slice(0, 10);
   if (typeof value === "string") return value.slice(0, 10);
   return null;
+}
+
+/**
+ * -----------------------------------------------------------------
+ * Función: isoWeekRange
+ * Propósito: devolver el rango `[lunes, domingo]` de la semana ISO
+ * (lunes–domingo) que contiene una fecha. Se usa para el cupo
+ * semanal de reservas (`spaces.weekly_quota`).
+ * @param {string} value - Fecha `YYYY-MM-DD`.
+ * @returns {{ from: string, to: string }} Fechas `YYYY-MM-DD`.
+ * -----------------------------------------------------------------
+ */
+export function isoWeekRange(value) {
+  // Mediodía UTC: evita el salto de día entre zonas horarias.
+  const date = new Date(`${value}T12:00:00Z`);
+  const day = date.getUTCDay(); // 0 = domingo
+  const offsetToMonday = day === 0 ? -6 : 1 - day;
+
+  const monday = new Date(date);
+  monday.setUTCDate(date.getUTCDate() + offsetToMonday);
+  const sunday = new Date(monday);
+  sunday.setUTCDate(monday.getUTCDate() + 6);
+
+  return {
+    from: monday.toISOString().slice(0, 10),
+    to: sunday.toISOString().slice(0, 10),
+  };
 }
 
 /**

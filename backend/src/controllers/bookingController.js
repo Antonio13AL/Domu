@@ -80,15 +80,17 @@ export class BookingController {
    */
   create = async (req, res, next) => {
     try {
-      const { booking } = await this.#bookingService.create(
+      const { booking, quota } = await this.#bookingService.create(
         req.params.communityId,
         req.body,
         req.user.id,
       );
 
+      // `quota: { used, limit }` solo si el espacio tiene cupo
+      // semanal definido.
       return res.status(201).json({
         status: "success",
-        data: { booking },
+        data: quota !== undefined ? { booking, quota } : { booking },
       });
     } catch (error) {
       next(error);

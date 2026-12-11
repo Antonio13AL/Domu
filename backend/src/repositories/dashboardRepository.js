@@ -16,7 +16,7 @@
 // =============================================================
 
 import { pool } from "../config/database.js";
-import { BookingStatus, VoteStatus } from "../enums/State.js";
+import { BookingStatus, IssueStatus, VoteStatus } from "../enums/State.js";
 
 /** Filas que devuelven las listas cortas del panel por defecto. */
 const DEFAULT_LIMIT = 5;
@@ -236,6 +236,64 @@ export class DashboardRepository {
       now,
       now,
     ]);
+    return Number(rows[0]?.total ?? 0);
+  }
+
+  /**
+   * -----------------------------------------------------------------
+   * Método: countResolvedByMonth
+   * Propósito: KPI del panel de presidente — incidencias resueltas
+   * en el mes actual y en el anterior (para el % de variación). El
+   * servicio calcula las tres ventanas UTC desde el reloj del panel.
+   * @param {number} communityId - `issues.id_community`.
+   * @param {object} windows - Ventanas `prevStart`/`currentStart`/
+   *   `nextStart` (`YYYY-MM-DD 00:00:00`, UTC).
+   * @returns {Promise<{ this_month: number, last_month: number }>}
+   * -----------------------------------------------------------------
+   */
+  async countResolvedByMonth(communityId, { prevStart, currentStart, nextStart }) {
+    const query = `
+      SELECT
+        SUM(resolved_at >= ? AND resolved_at < ?) AS this_month,
+        SUM(resolved_at >= ? AND resolved_at < ?) AS last_month
+      FROM issues
+      WHERE id_community = ?
+        AND status = ?
+        AND resolved_at IS NOT NULL;
+    `;
+    const [rows] = await pool.query(query, [
+      currentStart,
+      nextStart,
+      prevStart,
+      currentStart,
+      communityId,
+      IssueStatus.RESOLVED,
+    ]);
+    return {
+      this_month: Number(rows[0]?.this_month ?? 0),
+      last_month: Number(rows[0]?.last_month ?? 0),
+    };
+  }
+
+  /**
+   * -----------------------------------------------------------------
+   * Método: countUrgentOpenIssues
+   * Propósito: KPI del panel de presidente — incidencias `URGENT`
+   * aún abiertas (`PENDING`/`IN_PROGRESS`, los mismos estados que
+   * `OPEN_ISSUE_STATES` del servicio).
+   * @param {number} communityId - `issues.id_community`.
+   * @returns {Promise<number>} Recuento.
+   * -----------------------------------------------------------------
+   */
+  async countUrgentOpenIssues(communityId) {
+    const query = `
+      SELECT COUNT(*) AS total
+      FROM issues
+      WHERE id_community = ?
+        AND priority = 'URGENT'
+        AND status IN ('PENDING', 'IN_PROGRESS');
+    `;
+    const [rows] = await pool.query(query, [communityId]);
     return Number(rows[0]?.total ?? 0);
   }
 }

@@ -22,6 +22,7 @@ import { Router } from "express";
 import authRoutes from "./authRoutes.js";
 import userRoutes from "./userRoutes.js";
 import communityRoutes from "./communityRoutes.js";
+import spaceRoutes from "./spaceRoutes.js";
 import dashboardRoutes from "./dashboardRoutes.js";
 import bookingRoutes from "./bookingRoutes.js";
 import issueRoutes from "./issueRoutes.js";
@@ -39,6 +40,9 @@ router.use("/users", userRoutes);
 
 // Comunidades, miembros e invitaciones.
 router.use("/communities", communityRoutes);
+
+// Espacios comunes.
+router.use("/spaces", spaceRoutes);
 
 // Incidencias
 router.use("/issues", issueRoutes);

@@ -22,7 +22,7 @@
 //     solo garantiza el primer punto, la duración la fija aquí).
 //   · `status` no se acepta en el cuerpo de creación ni en el de
 //     edición: nace en `PENDING` y solo cambia por `PATCH
-//     /bookings/:bookingId/status` (anti mass-assignment).
+//     /bookings/:bookingId/status`.
 //   · `id_community`, `id_user`, `reviewed_by` y `reviewed_at`
 //     son de servidor: nunca forman parte del cuerpo.
 //
@@ -416,6 +416,8 @@ export class BookingModel {
       start_time: formatTime(row.start_time),
       end_time: formatTime(row.end_time),
       status: row.status,
+      deposit_status: row.deposit_status ?? "NOT_REQUIRED",
+      reference: row.reference ?? null,
       notes: row.notes ?? null,
       reviewed_by: row.reviewed_by === null || row.reviewed_by === undefined ? null : Number(row.reviewed_by),
       reviewed_at: row.reviewed_at ?? null,

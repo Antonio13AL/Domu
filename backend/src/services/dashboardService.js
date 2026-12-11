@@ -27,7 +27,7 @@
 import { Role } from "../enums/Role.js";
 import { BookingStatus, IssueStatus } from "../enums/State.js";
 import { AppError } from "../utils/AppError.js";
-import { currentTimestamp, formatDate, formatTime } from "../utils/datetime.js";
+import { currentTimestamp, formatDate, formatTime, toUtcString } from "../utils/datetime.js";
 import { DashboardRepository } from "../repositories/dashboardRepository.js";
 import { MembershipService } from "./membershipService.js";
 
@@ -271,9 +271,37 @@ export class DashboardService {
    * @returns {Promise<object>} Resumen del presidente.
    * -----------------------------------------------------------------
    */
+  /**
+   * -----------------------------------------------------------------
+   * Método: #monthWindows
+   * Propósito: ventanas UTC del mes anterior, actual y siguiente a
+   * partir de la marca del reloj, para el KPI de resueltas del
+   * panel de presidente.
+   * @param {string} now - Marca `YYYY-MM-DD HH:mm:ss` (UTC).
+   * @returns {{ prevStart: string, currentStart: string, nextStart: string }}
+   *   Inicios de mes como `YYYY-MM-DD 00:00:00`.
+   * -----------------------------------------------------------------
+   */
+  #monthWindows(now) {
+    const [year, month] = now.slice(0, 7).split("-").map(Number);
+    return {
+      prevStart: toUtcString(new Date(Date.UTC(year, month - 2, 1))),
+      currentStart: toUtcString(new Date(Date.UTC(year, month - 1, 1))),
+      nextStart: toUtcString(new Date(Date.UTC(year, month, 1))),
+    };
+  }
+
   async #presidentSummary(communityId, clock) {
-    const [issueCounts, bookingCounts, memberCounts, upcomingMeetings, openVotes] =
-      await Promise.all([
+    const monthWindows = this.#monthWindows(clock.now);
+    const [
+      issueCounts,
+      bookingCounts,
+      memberCounts,
+      upcomingMeetings,
+      openVotes,
+      resolvedByMonth,
+      urgentOpen,
+    ] = await Promise.all([
         this.#dashboardRepository.countIssuesByStatus(communityId),
         this.#dashboardRepository.countBookingsByStatus(communityId),
         this.#dashboardRepository.countActiveMembersByRole(communityId),
@@ -285,11 +313,22 @@ export class DashboardService {
           now: clock.now,
           limit: OPEN_VOTES_LIMIT,
         }),
+        this.#dashboardRepository.countResolvedByMonth(communityId, monthWindows),
+        this.#dashboardRepository.countUrgentOpenIssues(communityId),
       ]);
 
     const issuesByStatus = toStatusMap(issueCounts, ISSUE_STATES);
     const bookingsByStatus = toStatusMap(bookingCounts, BOOKING_STATES);
     const activeMembers = toMembersSummary(memberCounts);
+
+    // % de variación de resueltas frente al mes anterior; sin base
+    // (mes anterior a 0) no hay comparación posible -> `null`.
+    const resolvedThisMonth = resolvedByMonth.this_month;
+    const resolvedLastMonth = resolvedByMonth.last_month;
+    const resolvedChangePct =
+      resolvedLastMonth > 0
+        ? Math.round(((resolvedThisMonth - resolvedLastMonth) / resolvedLastMonth) * 1000) / 10
+        : null;
 
     return {
       role: Role.PRESIDENT,
@@ -302,6 +341,9 @@ export class DashboardService {
         active_members: activeMembers,
         upcoming_meetings: upcomingMeetings.map(toMeetingSummary),
         open_votes: openVotes.map(toVoteSummary),
+        resolved_this_month: resolvedThisMonth,
+        resolved_change_pct: resolvedChangePct,
+        urgent_open: urgentOpen,
       },
     };
   }

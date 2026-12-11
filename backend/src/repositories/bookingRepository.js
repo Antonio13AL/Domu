@@ -31,8 +31,8 @@ import { BookingStatus } from "../enums/State.js";
 /** Columnas devueltas por el listado y el detalle de reservas. */
 const BOOKING_COLUMNS = `
   id_booking, id_community, id_user, space_name, booking_date,
-  start_time, end_time, status, notes, reviewed_by, reviewed_at,
-  created_at, updated_at
+  start_time, end_time, status, deposit_status, reference, notes,
+  reviewed_by, reviewed_at, created_at, updated_at
 `;
 
 /**
@@ -356,7 +356,17 @@ export class BookingRepository {
    */
   async createBooking(
     connection,
-    { idCommunity, idUser, spaceName, bookingDate, startTime, endTime, notes = null },
+    {
+      idCommunity,
+      idUser,
+      spaceName,
+      bookingDate,
+      startTime,
+      endTime,
+      notes = null,
+      depositStatus,
+      reference,
+    },
   ) {
     if (!connection) {
       throw new TypeError("createBooking requiere una conexión con transacción abierta.");
@@ -365,9 +375,9 @@ export class BookingRepository {
     const query = `
       INSERT INTO bookings (
         id_community, id_user, space_name, booking_date,
-        start_time, end_time, status, notes
+        start_time, end_time, status, deposit_status, reference, notes
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
     `;
     const [result] = await connection.query(query, [
       idCommunity,
@@ -377,6 +387,8 @@ export class BookingRepository {
       startTime,
       endTime,
       BookingStatus.PENDING,
+      depositStatus,
+      reference,
       notes ?? null,
     ]);
     return Number(result.insertId);
@@ -433,6 +445,33 @@ export class BookingRepository {
     } finally {
       connection.release();
     }
+  }
+
+  /**
+   * -----------------------------------------------------------------
+   * El método es: countSpaceWeekBookings
+   * Su propósito: contar las reservas activas (no canceladas ni
+   * rechazadas) de un espacio en una semana ISO, para aplicar el
+   * cupo `spaces.weekly_quota` en `POST /bookings`.
+   * @param {object} params - Parámetros ya validados.
+   * @param {number} params.idCommunity - Comunidad.
+   * @param {string} params.spaceName - Nombre del espacio.
+   * @param {string} params.from - Lunes `YYYY-MM-DD`.
+   * @param {string} params.to - Domingo `YYYY-MM-DD`.
+   * @returns {Promise<number>} Reservas que consumen cupo.
+   * -----------------------------------------------------------------
+   */
+  async countSpaceWeekBookings({ idCommunity, spaceName, from, to }) {
+    const query = `
+      SELECT COUNT(*) AS total
+      FROM bookings
+      WHERE id_community = ?
+        AND space_name = ?
+        AND booking_date BETWEEN ? AND ?
+        AND status NOT IN ('CANCELLED', 'REJECTED');
+    `;
+    const [rows] = await pool.query(query, [idCommunity, spaceName, from, to]);
+    return Number(rows[0]?.total ?? 0);
   }
 
   /**

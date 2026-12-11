@@ -44,6 +44,7 @@ const COMMUNITIES = [
     city: "Madrid",
     postalCode: "28010",
     inviteCode: "ACACIAS2026",
+    unitCount: 128,
   },
   {
     id: "norte",
@@ -52,6 +53,7 @@ const COMMUNITIES = [
     city: "Madrid",
     postalCode: "28025",
     inviteCode: "NORTE2026",
+    unitCount: 64,
   },
 ];
 
@@ -303,6 +305,84 @@ const VOTE_RESPONSES = [
   { vote: "night_guard", user: "vecino4", option: "DISAGREE" },
 ];
 
+// Espacios comunes del catálogo — coherentes con los `space_name`
+// de las reservas de abajo: cada comunidad tiene su propio espacio
+// con el mismo nombre (la tabla es única y se distingue por `id_community`).
+const SPACES = [
+  {
+    community: "acacias",
+    name: "Salón de actos",
+    capacity: 120,
+    equipment: "Proyector, pantalla y sillas",
+    openTime: "08:00:00",
+    closeTime: "23:00:00",
+    slotMinutes: 90,
+    price: 50,
+    deposit: 100,
+    weeklyQuota: 5,
+  },
+  {
+    community: "acacias",
+    name: "Piscina",
+    capacity: 30,
+    equipment: "Zona de baño y tumbonas",
+    openTime: "10:00:00",
+    closeTime: "20:00:00",
+    slotMinutes: 60,
+    price: 30,
+    deposit: 50,
+    weeklyQuota: 7,
+  },
+  {
+    community: "acacias",
+    name: "Parrilla",
+    capacity: 16,
+    equipment: "Barbacoa y mesas",
+    openTime: "11:00:00",
+    closeTime: "23:00:00",
+    slotMinutes: 120,
+    price: 15,
+    deposit: 30,
+    weeklyQuota: 4,
+  },
+  {
+    community: "acacias",
+    name: "Sala de juegos",
+    capacity: 12,
+    equipment: "Billar y futbolín",
+    openTime: "10:00:00",
+    closeTime: "22:00:00",
+    slotMinutes: 60,
+    price: 8,
+    deposit: 10,
+    weeklyQuota: null, // Sin cupo semanal (NULL = sin límite)
+  },
+  {
+    community: "norte",
+    name: "Salón de actos",
+    capacity: 80,
+    equipment: "Proyector y sillas",
+    openTime: "09:00:00",
+    closeTime: "22:00:00",
+    slotMinutes: 60,
+    price: 40,
+    deposit: 80,
+    weeklyQuota: 6,
+  },
+  {
+    community: "norte",
+    name: "Parrilla",
+    capacity: 12,
+    equipment: "Barbacoa",
+    openTime: "11:00:00",
+    closeTime: "23:00:00",
+    slotMinutes: 120,
+    price: 10,
+    deposit: 20,
+    weeklyQuota: null, // Sin cupo semanal (NULL = sin límite)
+  },
+];
+
 // Reservas de espacios comunes realizadas por los usuarios
 const BOOKINGS = [
   {
@@ -476,6 +556,7 @@ async function seedCommunities(connection) {
         address: community.address,
         city: community.city,
         postal_code: community.postalCode,
+        unit_count: community.unitCount,
         invite_code: community.inviteCode,
         is_active: 1,
       },
@@ -590,6 +671,38 @@ async function seedVoteResponses(connection, voteIds, userIds) {
   }
 }
 
+// Inserta el catálogo de espacios comunes: una tabla
+// única con `id_community` como referencia; la clave natural es
+// (id_community, name) porque el nombre es único por comunidad.
+async function seedSpaces(connection, communityIds) {
+  const spaceIds = {};
+
+  for (const space of SPACES) {
+    const key = `${space.community}:${space.name}`;
+    spaceIds[key] = await ensureRow(
+      connection,
+      "spaces",
+      "id_space",
+      ["id_community", "name"], // Clave natural: nombre único por comunidad
+      {
+        id_community: communityIds[space.community],
+        name: space.name,
+        capacity: space.capacity,
+        equipment: space.equipment,
+        open_time: space.openTime,
+        close_time: space.closeTime,
+        slot_minutes: space.slotMinutes,
+        price: space.price,
+        deposit: space.deposit,
+        weekly_quota: space.weeklyQuota,
+        is_active: 1,
+      },
+    );
+  }
+
+  return spaceIds;
+}
+
 // Inserta las reservas de espacios comunes solicitadas
 async function seedBookings(connection, communityIds, userIds) {
   for (const booking of BOOKINGS) {
@@ -654,6 +767,7 @@ async function main() {
       await runPhase("asistencia", () => seedAttendees(connection, meetingIds, userIds));
       const voteIds = await runPhase("votaciones", () => seedVotes(connection, meetingIds, userIds));
       await runPhase("respuestas de voto", () => seedVoteResponses(connection, voteIds, userIds));
+      await runPhase("espacios", () => seedSpaces(connection, communityIds));
       await runPhase("reservas", () => seedBookings(connection, communityIds, userIds));
 
       // 4. Si todo va bien, confirma los cambios definitivamente en la base de datos

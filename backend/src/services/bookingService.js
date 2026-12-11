@@ -34,6 +34,7 @@
 // repositorios y en `MembershipService`.
 // =============================================================
 
+import { randomBytes } from "node:crypto";
 import { Role } from "../enums/Role.js";
 import { BookingStatus } from "../enums/State.js";
 import { AppError } from "../utils/AppError.js";
@@ -43,12 +44,13 @@ import {
   BOOKING_MIN_DURATION_MINUTES,
   BOOKING_UPDATABLE_FIELDS,
 } from "../models/Booking.js";
-import { formatDate, formatTime, normalizeDate, normalizeTime } from "../utils/datetime.js";
+import { formatDate, formatTime, isoWeekRange, normalizeDate, normalizeTime } from "../utils/datetime.js";
 import { buildPagination, parseListParams } from "../utils/pagination.js";
 import {
   BookingRepository,
   BOOKING_SORT_FIELDS,
 } from "../repositories/bookingRepository.js";
+import { SpaceRepository } from "../repositories/spaceRepository.js";
 import { MembershipService } from "./membershipService.js";
 
 /** Etiqueta española de cada identificador de ruta (para el 400). */
@@ -62,10 +64,98 @@ const MAX_SPACE_NAME_LENGTH = 100;
 
 /**
  * -----------------------------------------------------------------
+ * La función es: timeToMinutes
+ * Convierte una hora `HH:MM:SS` (o `HH:MM`) a minutos desde
+ * medianoche, para generar los turnos del catálogo.
+ * @param {string} time - Hora de la fila.
+ * @returns {number} Minutos.
+ * -----------------------------------------------------------------
+ */
+function timeToMinutes(time) {
+  const [hours, minutes] = String(time).split(":");
+  return Number(hours) * 60 + Number(minutes);
+}
+
+/**
+ * -----------------------------------------------------------------
+ * La función es: minutesToTime
+ * Convierte minutos desde medianoche a `HH:MM:SS`.
+ * @param {number} total - Minutos.
+ * @returns {string} Hora `HH:MM:SS`.
+ * -----------------------------------------------------------------
+ */
+function minutesToTime(total) {
+  const hours = String(Math.floor(total / 60)).padStart(2, "0");
+  const minutes = String(total % 60).padStart(2, "0");
+  return `${hours}:${minutes}:00`;
+}
+
+/**
+ * -----------------------------------------------------------------
+ * La función es: buildSlots
+ * Su propósito: generar los turnos de un espacio, desde
+ * `open_time` con paso `slot_minutes` y solo turnos completos
+ * (`start + slot ≤ close`). Un turno está `OCCUPIED` si se solapa
+ * con alguna reserva activa de `occupied`; si el espacio no tiene
+ * horario, no hay turnos que generar.
+ * @param {object} space - Fila del catálogo (`spaces`).
+ * @param {Array<{ start_time: string, end_time: string }>} occupied
+ *   - Reservas que ocupan la fecha (horas `HH:MM:SS`).
+ * @returns {Array<{ slot: number, start_time: string, end_time: string, status: "FREE" | "OCCUPIED" }>}
+ * -----------------------------------------------------------------
+ */
+function buildSlots(space, occupied) {
+  if (!space.open_time || !space.close_time || !space.slot_minutes) {
+    return [];
+  }
+
+  const step = Number(space.slot_minutes);
+  const open = timeToMinutes(space.open_time);
+  const close = timeToMinutes(space.close_time);
+  const slots = [];
+  let start = open;
+  let index = 1;
+
+  while (start + step <= close) {
+    const startTime = minutesToTime(start);
+    const endTime = minutesToTime(start + step);
+    const isOccupied = occupied.some(
+      (other) => startTime < other.end_time && other.start_time < endTime,
+    );
+
+    slots.push({
+      slot: index,
+      start_time: startTime,
+      end_time: endTime,
+      status: isOccupied ? "OCCUPIED" : "FREE",
+    });
+    start += step;
+    index += 1;
+  }
+
+  return slots;
+}
+
+/**
+ * -----------------------------------------------------------------
+ * La función es: generateBookingReference
+ * Su propósito: generar el código REF único de la reserva,
+ * con el formato `REF-XXXXXXXX` (8 hex en mayúsculas). La
+ * longitud (12 caracteres) hace practicamente imposible la colisión
+ * del índice único `uq_bookings_reference`.
+ * @returns {string} Referencia `REF-` + 8 hex.
+ * -----------------------------------------------------------------
+ */
+function generateBookingReference() {
+  return `REF-${randomBytes(4).toString("hex").toUpperCase()}`;
+}
+
+/**
+ * -----------------------------------------------------------------
  * Constante: BOOKING_TRANSITIONS
  * Propósito: máquina de transiciones de estado.
- *   PENDING   → CONFIRMED | CANCELLED | REJECTED
- *   CONFIRMED → CANCELLED
+ *   PENDING   -> CONFIRMED | CANCELLED | REJECTED
+ *   CONFIRMED -> CANCELLED
  *   CANCELLED y REJECTED son estados finales.
  *   Quién puede dar cada paso (vecino vs. presidente) se comprueba
  *   además en cada método.
@@ -243,10 +333,12 @@ function parseAvailabilityQuery(query = {}) {
 
 export class BookingService {
   #bookingRepository;
+  #spaceRepository;
   #membershipService;
 
   constructor() {
     this.#bookingRepository = new BookingRepository();
+    this.#spaceRepository = new SpaceRepository();
     this.#membershipService = new MembershipService();
   }
 
@@ -456,6 +548,22 @@ export class BookingService {
 
     await this.#membershipService.assertCommunityMember(userId, id);
 
+    // Catálogo: los turnos se generan con el horario y la
+    // duración del espacio; si no está en el catálogo, 400 (igual
+    // que en el alta de reservas).
+    const space = await this.#spaceRepository.findByName(id, spaceName);
+    if (!space) {
+      throw AppError.validation(
+        "El espacio indicado no está en el catálogo de la comunidad.",
+        {
+          errors: [
+            `El espacio «${spaceName}» no está en el catálogo de la comunidad.`,
+          ],
+          field: "space_name",
+        },
+      );
+    }
+
     const rows = await this.#bookingRepository.findAvailability({
       communityId: id,
       spaceName,
@@ -463,16 +571,20 @@ export class BookingService {
       excludeBookingId,
     });
 
+    const occupied = rows.map((row) => ({
+      id_booking: Number(row.id_booking),
+      start_time: formatTime(row.start_time),
+      end_time: formatTime(row.end_time),
+      status: row.status,
+    }));
+
     return {
       availability: {
         space_name: spaceName,
         booking_date: bookingDate,
-        occupied: rows.map((row) => ({
-          id_booking: Number(row.id_booking),
-          start_time: formatTime(row.start_time),
-          end_time: formatTime(row.end_time),
-          status: row.status,
-        })),
+        occupied,
+        slot_minutes: space.slot_minutes ?? null,
+        slots: buildSlots(space, occupied),
       },
     };
   }
@@ -506,14 +618,58 @@ export class BookingService {
     // se normalizan a su forma definitiva antes de escribir.
     const { startTime, endTime } = this.#assertTimeRange(data.start_time, data.end_time);
 
+    // Catálogo: `space_name` debe pertenecer a la comunidad.
+    const spaceName = data.space_name.trim();
+    const space = await this.#spaceRepository.findByName(id, spaceName);
+    if (!space) {
+      throw AppError.validation(
+        "El espacio indicado no está en el catálogo de la comunidad.",
+        {
+          errors: [
+            `El espacio "${spaceName}" no está en el catálogo de la comunidad.`,
+          ],
+          field: "space_name",
+        },
+      );
+    }
+
+    // Cupo semanal: si el espacio tiene `weekly_quota`, las
+    // reservas activas de la semana ISO no pueden superarlo. `null`
+    // = sin límite. La semana excluye canceladas y rechazadas, que
+    // no consumen cupo.
+    let quota = null;
+    if (space.weekly_quota !== null) {
+      const week = isoWeekRange(normalizeDate(data.booking_date));
+      const used = await this.#bookingRepository.countSpaceWeekBookings({
+        idCommunity: id,
+        spaceName,
+        from: week.from,
+        to: week.to,
+      });
+
+      if (used >= space.weekly_quota) {
+        throw AppError.conflict(
+          `El cupo semanal del espacio «${spaceName}» está agotado ` +
+            `(${used}/${space.weekly_quota} reservas activas esta semana).`,
+        );
+      }
+
+      // La reserva de hoy consume cupo: `used` incluye la nueva.
+      quota = { used: used + 1, limit: space.weekly_quota };
+    }
+
     const { idBooking, conflicts } = await this.#bookingRepository.createWithOverlapCheck({
       idCommunity: id,
       idUser: userId,
-      spaceName: data.space_name.trim(),
+      spaceName,
       bookingDate: normalizeDate(data.booking_date),
       startTime,
       endTime,
       notes: normalizeNotes(data.notes),
+      // Fianza y REF: el estado inicial depende de si el espacio tiene fianza;
+      // el REF se genera en cada alta.
+      depositStatus: Number(space.deposit) > 0 ? "PENDING" : "NOT_REQUIRED",
+      reference: generateBookingReference(),
     });
 
     if (idBooking === null) {
@@ -521,7 +677,9 @@ export class BookingService {
     }
 
     const row = await this.#bookingRepository.findById(idBooking);
-    return { booking: BookingModel.toSafeBooking(row) };
+    return quota !== null
+      ? { booking: BookingModel.toSafeBooking(row), quota }
+      : { booking: BookingModel.toSafeBooking(row) };
   }
 
   /**
