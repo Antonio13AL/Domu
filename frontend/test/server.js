@@ -16,7 +16,19 @@ export const server = setupServer(
   // `server.use(...)` (los handlers propios tienen prioridad).
   http.get('*/api/v1/votes/meetings/*', () =>
     envelope({ votes: [], page: 1, limit: 100, total: 0, total_pages: 0 })
-  )
+  ),
+  // Disponibilidad de un espacio: la consume `AvailabilityGrid` en todo
+  // test que monte la vista de reservas. Por defecto, día sin ocupadas.
+  http.get('*/api/v1/bookings/availability/communities/*', ({ request }) => {
+    const url = new URL(request.url);
+    return envelope({
+      availability: {
+        space_name: url.searchParams.get('space_name') ?? '',
+        booking_date: url.searchParams.get('booking_date') ?? '',
+        occupied: [],
+      },
+    });
+  })
 );
 
 /**
