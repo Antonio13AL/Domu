@@ -17,6 +17,16 @@ export const server = setupServer(
   http.get('*/api/v1/votes/meetings/*', () =>
     envelope({ votes: [], page: 1, limit: 100, total: 0, total_pages: 0 })
   ),
+  // Resultados de una votación: lo consume `VoteDetailView` cuando la
+  // votación está cerrada (o el rol es presidencia). Por defecto,
+  // recuento a cero; los tests con datos lo sobrescriben con
+  // `server.use(...)`.
+  http.get('*/api/v1/votes/*/results', () =>
+    envelope({
+      results: { AGREE: 0, DISAGREE: 0, NULL: 0 },
+      total_responses: 0,
+    })
+  ),
   // Disponibilidad de un espacio: la consume `AvailabilityGrid` en todo
   // test que monte la vista de reservas. Por defecto, día sin ocupadas.
   http.get('*/api/v1/bookings/availability/communities/*', ({ request }) => {
