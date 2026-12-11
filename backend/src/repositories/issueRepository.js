@@ -2,9 +2,7 @@
 // Repositorio de incidencias
 // =============================================================
 //
-// Consultas de la tabla `issues`, cuyas columnas quedaron
-// alineadas en la migración `003_issues_state_to_status.sql`
-// (`id_issue`, `status`, `id_user`).
+// Consultas de las tablas `issues` y `issue_updates`.
 //
 // Reglas aplicadas aquí:
 //   · Todas las consultas usan placeholders `?` con `pool.query()`.
@@ -26,6 +24,12 @@ const ISSUE_COLUMNS = `
   id_issue, id_community, id_user, title, description, category,
   location, priority, status, assigned_technician, resolved_at,
   created_at, updated_at
+`;
+
+/** Columnas del historial (`issue_updates`) con el autor resuelto. */
+const ISSUE_UPDATE_COLUMNS = `
+  iu.id_issue_update, iu.id_issue, iu.id_user, iu.comment, iu.created_at,
+  u.name AS author_name, u.surname AS author_surname
 `;
 
 /** Campos que puede ordenar el listado. */
@@ -306,5 +310,69 @@ export class IssueRepository {
     `;
     const [result] = await pool.query(query, [issueId]);
     return result.affectedRows;
+  }
+
+  /**
+   * -----------------------------------------------------------------
+   * Método: findUpdatesByIssueId
+   * Propósito: historial completo de una incidencia en orden
+   * cronológico (`GET /issues/:issueId/updates`), con el autor
+   * resuelto desde `users`.
+   * @param {number} issueId - `issues.id_issue`.
+   * @returns {Promise<object[]>} Filas de `issue_updates`.
+   * -----------------------------------------------------------------
+   */
+  async findUpdatesByIssueId(issueId) {
+    const query = `
+      SELECT ${ISSUE_UPDATE_COLUMNS}
+      FROM issue_updates iu
+      INNER JOIN users u ON u.id_user = iu.id_user
+      WHERE iu.id_issue = ?
+      ORDER BY iu.created_at ASC, iu.id_issue_update ASC;
+    `;
+    const [rows] = await pool.query(query, [issueId]);
+    return rows;
+  }
+
+  /**
+   * -----------------------------------------------------------------
+   * Método: findUpdateById
+   * Propósito: cargar una actualización recién creada (para el 201).
+   * @param {number} id - `issue_updates.id_issue_update`.
+   * @returns {Promise<object | undefined>} Fila con el autor o
+   *   `undefined` si no existe.
+   * -----------------------------------------------------------------
+   */
+  async findUpdateById(id) {
+    const query = `
+      SELECT ${ISSUE_UPDATE_COLUMNS}
+      FROM issue_updates iu
+      INNER JOIN users u ON u.id_user = iu.id_user
+      WHERE iu.id_issue_update = ?
+      LIMIT 1;
+    `;
+    const [rows] = await pool.query(query, [id]);
+    return rows[0];
+  }
+
+  /**
+   * -----------------------------------------------------------------
+   * Método: createUpdate
+   * Propósito: insertar una actualización del historial (el autor es
+   * siempre el usuario autenticado; `created_at` lo pone la BD).
+   * @param {object} data - Datos ya validados por el servicio.
+   * @param {number} data.issueId - `issues.id_issue`.
+   * @param {number} data.userId - Autor (`req.user.id`).
+   * @param {string} data.comment - Comentario (≤ 500).
+   * @returns {Promise<number>} `issue_updates.id_issue_update`.
+   * -----------------------------------------------------------------
+   */
+  async createUpdate({ issueId, userId, comment }) {
+    const query = `
+      INSERT INTO issue_updates (id_issue, id_user, \`comment\`)
+      VALUES (?, ?, ?);
+    `;
+    const [result] = await pool.query(query, [issueId, userId, comment]);
+    return result.insertId;
   }
 }

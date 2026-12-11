@@ -15,6 +15,8 @@
 //   · Cambio de estado y borrado: solo el presidente de la
 //     comunidad (la autorización de rol vive en la ruta; aquí se
 //     comprueban membresía y ownership).
+//   · El historial de actualizaciones (`issue_updates`) es de solo
+//     inserción y lo escribe el autor o el presidente.
 //   · Filtros, paginación y ordenación por lista blanca.
 //
 // Sin objetos `req`/`res` y sin SQL: todo se delega en los
@@ -395,5 +397,102 @@ export class IssueService {
     await this.#assertMember(userId, row.id_community);
     await this.#issueRepository.delete(id);
     return { deleted: true };
+  }
+
+  /**
+   * -----------------------------------------------------------------
+   * Método: listUpdates
+   * Propósito: historial de una incidencia
+   * (`GET /issues/:issueId/updates`), en orden cronológico.
+   * @param {unknown} issueId - `req.params.issueId`.
+   * @param {number} userId - Usuario autenticado.
+   * @returns {Promise<{ updates: object[] }>} Historial con autor.
+   * @throws {AppError} 400, 403 (no miembro), 404.
+   * -----------------------------------------------------------------
+   */
+  async listUpdates(issueId, userId) {
+    const id = this.#parseId(issueId, "issueId");
+    const row = await this.#loadIssue(id);
+    await this.#assertMember(userId, row.id_community);
+
+    const rows = await this.#issueRepository.findUpdatesByIssueId(id);
+    return { updates: rows.map((update) => IssueModel.toSafeIssueUpdate(update)) };
+  }
+
+  /**
+   * -----------------------------------------------------------------
+   * Método: createUpdate
+   * Propósito: añadir una actualización
+   * (`POST /issues/:issueId/updates`).
+   *   · Autor de la incidencia o `PRESIDENT` (misma regla que la
+   *     edición); el resto de miembros solo leen.
+   *   · El historial es de solo inserción.
+   * @param {unknown} issueId - `req.params.issueId`.
+   * @param {object} data - `req.body` con `comment`.
+   * @param {number} userId - Usuario autenticado.
+   * @param {string} requesterRole - Rol del token (`req.user.role`).
+   * @returns {Promise<{ update: object }>} Actualización creada.
+   * @throws {AppError} 400, 403, 404.
+   * -----------------------------------------------------------------
+   */
+  async createUpdate(issueId, data, userId, requesterRole) {
+    const id = this.#parseId(issueId, "issueId");
+
+    const errors = IssueModel.validateCreateUpdate(data);
+    if (errors.length > 0) {
+      throw AppError.validation(errors.join(" "), { errors });
+    }
+
+    const row = await this.#loadIssue(id);
+    await this.#assertMember(userId, row.id_community);
+
+    const isAuthor = row.id_user === userId;
+    const isPresident = requesterRole === Role.PRESIDENT;
+    if (!isAuthor && !isPresident) {
+      throw AppError.forbidden("Solo el autor o el presidente pueden actualizar esta incidencia.");
+    }
+
+    const insertId = await this.#issueRepository.createUpdate({
+      issueId: id,
+      userId,
+      comment: data.comment.trim(),
+    });
+
+    const created = await this.#issueRepository.findUpdateById(insertId);
+    return { update: IssueModel.toSafeIssueUpdate(created) };
+  }
+
+  /**
+   * -----------------------------------------------------------------
+   * Método: assignTechnician
+   * Propósito: asignar o quitar el técnico de una incidencia
+   * (`PATCH /issues/:issueId/assign`).
+   *   · Solo `PRESIDENT` (la autorización de rol vive en la ruta);
+   *     aquí se comprueban datos y membresía.
+   *   · `assigned_technician: null` lo quita.
+   * @param {unknown} issueId - `req.params.issueId`.
+   * @param {object} data - `req.body` con `assigned_technician`.
+   * @param {number} userId - Usuario autenticado.
+   * @returns {Promise<{ issue: object }>} Incidencia actualizada.
+   * @throws {AppError} 400, 403 (no miembro), 404.
+   * -----------------------------------------------------------------
+   */
+  async assignTechnician(issueId, data, userId) {
+    const id = this.#parseId(issueId, "issueId");
+
+    const errors = IssueModel.validateAssign(data);
+    if (errors.length > 0) {
+      throw AppError.validation(errors.join(" "), { errors });
+    }
+
+    const row = await this.#loadIssue(id);
+    await this.#assertMember(userId, row.id_community);
+
+    const technician =
+      data.assigned_technician === null ? null : data.assigned_technician.trim();
+    await this.#issueRepository.update(id, { assigned_technician: technician });
+
+    const updated = await this.#issueRepository.findById(id);
+    return { issue: IssueModel.toSafeIssue(updated) };
   }
 }

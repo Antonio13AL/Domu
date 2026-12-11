@@ -12,11 +12,14 @@
 // | GET    | /issues/communities/:communityId | Miembro/Admin | Listado con filtros y pag.  |
 // | POST   | /issues/communities/:communityId | Miembro/Admin | Crear                       |
 // | GET    | /issues/:issueId                 | Miembro/Admin | Detalle                     |
+// | GET    | /issues/:issueId/updates         | Miembro/Admin | Historial cronológico       |
+// | POST   | /issues/:issueId/updates         | Autor/Admin   | Añadir actualización        |
 // | PATCH  | /issues/:issueId                 | Autor/Admin   | Editar si está `PENDING`    |
 // | PATCH  | /issues/:issueId/status          | Admin         | Cambiar estado              |
+// | PATCH  | /issues/:issueId/assign          | Admin         | Asignar técnico             |
 // | DELETE | /issues/:issueId                 | Admin         | Eliminar                    |
 //
-// «Admin» = `PRESIDENT`. La membresía de la comunidad y el
+// "Admin" = `PRESIDENT`. La membresía de la comunidad y el
 // ownership (autor/`PENDING`) se comprueban en el servicio; aquí
 // solo se autentican y se autorizan roles. La validación de datos y
 // las reglas de negocio viven en el servicio, nunca aquí.
@@ -44,11 +47,19 @@ router.post(
 );
 
 router.get("/:issueId", authenticateToken, controller.getById);
+router.get("/:issueId/updates", authenticateToken, controller.listUpdates);
+router.post("/:issueId/updates", authenticateToken, controller.createUpdate);
 router.patch(
   "/:issueId/status",
   authenticateToken,
   presidentOnly,
   controller.changeStatus,
+);
+router.patch(
+  "/:issueId/assign",
+  authenticateToken,
+  presidentOnly,
+  controller.assign,
 );
 router.delete(
   "/:issueId",

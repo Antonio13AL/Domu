@@ -17,6 +17,8 @@
 //   · `status` solo en `PATCH /issues/:issueId/status`, contra
 //     `IssueStatus` y la máquina de transiciones
 //     `ISSUE_TRANSITIONS`.
+//   · El historial (`issue_updates`): `comment` obligatorio de
+//     1-500 caracteres; el alta es de solo inserción.
 //   · Ninguna operación admite campos fuera de la lista blanca
 //     (anti mass-assignment): `id_user`, `id_community`,
 //     `resolved_at` y el propio `status` los decide el servidor.
@@ -31,12 +33,13 @@ import {
   ISSUE_STATUS_VALUES,
 } from "../enums/State.js";
 
-/** Longitudes máximas de las columnas de texto de `issues`. */
+/** Longitudes máximas de las columnas de texto (`issues` + `issue_updates`). */
 const MAX_LENGTHS = Object.freeze({
   title: 200,
   description: 5000,
   location: 100,
   assigned_technician: 100,
+  comment: 500,
 });
 
 /**
@@ -72,6 +75,26 @@ export const ISSUE_WRITABLE_FIELDS = Object.freeze([
   "location",
   "assigned_technician",
 ]);
+
+/**
+ * Constante: ISSUE_ASSIGN_FIELDS
+ * Propósito: único campo que admite
+ * `PATCH /issues/:issueId/assign`.
+ * @type {Readonly<string[]>}
+ * -----------------------------------------------------------------
+ */
+export const ISSUE_ASSIGN_FIELDS = Object.freeze(["assigned_technician"]);
+
+/**
+ * -----------------------------------------------------------------
+ * Constante: ISSUE_UPDATE_WRITABLE_FIELDS
+ * Propósito: único campo que admite el alta de historial
+ * (`POST /issues/:issueId/updates`). El resto lo fija el servidor
+ * (`id_issue`, `id_user`, `created_at`).
+ * @type {Readonly<string[]>}
+ * -----------------------------------------------------------------
+ */
+export const ISSUE_UPDATE_WRITABLE_FIELDS = Object.freeze(["comment"]);
 
 /**
  * -----------------------------------------------------------------
@@ -286,6 +309,82 @@ export class IssueModel {
 
   /**
    * -----------------------------------------------------------------
+   * Método: validateAssign
+   * Propósito: validar el cuerpo de
+   * `PATCH /issues/:issueId/assign`. Solo admite
+   * `assigned_technician`: texto (≤100) para asignar o `null` para
+   * quitarlo. La membresía se comprueba en el servicio y el rol en
+   * la ruta.
+   * @param {unknown} data - `req.body`.
+   * @returns {string[]} Errores en español (vacío si es válido).
+   * -----------------------------------------------------------------
+   */
+  static validateAssign(data) {
+    const body = isPlainObject(data) ? data : {};
+    const errors = [];
+
+    for (const key of Object.keys(body)) {
+      if (body[key] === undefined) continue;
+      if (!ISSUE_ASSIGN_FIELDS.includes(key)) {
+        errors.push(`El campo "${key}" no está permitido.`);
+      }
+    }
+
+    if (!("assigned_technician" in body) || body.assigned_technician === undefined) {
+      errors.push("Debe indicar el técnico (o `null` para quitarlo).");
+      return errors;
+    }
+
+    const raw = body.assigned_technician;
+    if (raw === null) return errors;
+    if (typeof raw !== "string" || raw.trim() === "") {
+      errors.push("El técnico debe ser texto no vacío o `null`.");
+      return errors;
+    }
+    if (raw.trim().length > MAX_LENGTHS.assigned_technician) {
+      errors.push(
+        `El técnico no puede superar los ${MAX_LENGTHS.assigned_technician} caracteres.`,
+      );
+    }
+
+    return errors;
+  }
+
+  /**
+   * -----------------------------------------------------------------
+   * Método: validateCreateUpdate
+   * Propósito: validar el cuerpo de
+   * `POST /issues/:issueId/updates`. Solo admite `comment`
+   * (obligatorio, 1-500); `id_issue` e `id_user` los fija el
+   * servidor. El historial no es editable: no existe validación de
+   * edición.
+   * @param {unknown} data - `req.body`.
+   * @returns {string[]} Errores en español (vacío si es válido).
+   * -----------------------------------------------------------------
+   */
+  static validateCreateUpdate(data) {
+    const body = isPlainObject(data) ? data : {};
+    const errors = [];
+
+    for (const key of Object.keys(body)) {
+      if (body[key] === undefined) continue;
+      if (!ISSUE_UPDATE_WRITABLE_FIELDS.includes(key)) {
+        errors.push(`El campo "${key}" no está permitido.`);
+      }
+    }
+
+    const raw = body.comment;
+    if (typeof raw !== "string" || raw.trim() === "") {
+      errors.push("El comentario es obligatorio.");
+    } else if (raw.trim().length > MAX_LENGTHS.comment) {
+      errors.push(`El comentario no puede superar los ${MAX_LENGTHS.comment} caracteres.`);
+    }
+
+    return errors;
+  }
+
+  /**
+   * -----------------------------------------------------------------
    * Método: toSafeIssue
    * Propósito: proyectar la fila de `issues` a la forma que sale
    * por la API. No hay secretos en este dominio, pero la proyección
@@ -311,6 +410,30 @@ export class IssueModel {
       resolved_at: row.resolved_at,
       created_at: row.created_at,
       updated_at: row.updated_at,
+    };
+  }
+
+  /**
+   * -----------------------------------------------------------------
+   * Método: toSafeIssueUpdate
+   * Propósito: proyectar una fila de `issue_updates` (con el autor
+   * resuelto por el `JOIN` del repositorio) a la forma que sale por
+   * la API.
+   * @param {null | object} row - Fila de la base de datos.
+   * @returns {null | object} Actualización en `snake_case`.
+   * -----------------------------------------------------------------
+   */
+  static toSafeIssueUpdate(row) {
+    if (!row) return null;
+
+    return {
+      id_issue_update: row.id_issue_update,
+      id_issue: row.id_issue,
+      id_user: row.id_user,
+      comment: row.comment,
+      author_name: row.author_name,
+      author_surname: row.author_surname,
+      created_at: row.created_at,
     };
   }
 }

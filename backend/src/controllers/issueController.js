@@ -135,4 +135,67 @@ export class IssueController {
       next(error);
     }
   };
+
+  /**
+   * GET /api/v1/issues/:issueId/updates — 200 con el historial
+   * cronológico.
+   */
+  listUpdates = async (req, res, next) => {
+    try {
+      const { updates } = await this.#issueService.listUpdates(
+        req.params.issueId,
+        req.user.id,
+      );
+
+      return res.status(200).json({
+        status: "success",
+        data: { updates },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * POST /api/v1/issues/:issueId/updates — 201 con la actualización
+   * creada.
+   */
+  createUpdate = async (req, res, next) => {
+    try {
+      const { update } = await this.#issueService.createUpdate(
+        req.params.issueId,
+        req.body,
+        req.user.id,
+        req.user.role,
+      );
+
+      return res.status(201).json({
+        status: "success",
+        data: { update },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * PATCH /api/v1/issues/:issueId/assign — 200 con la incidencia
+   * actualizada (solo presidente).
+   */
+  assign = async (req, res, next) => {
+    try {
+      const { issue } = await this.#issueService.assignTechnician(
+        req.params.issueId,
+        req.body,
+        req.user.id,
+      );
+
+      return res.status(200).json({
+        status: "success",
+        data: { issue },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
 }
