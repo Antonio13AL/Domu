@@ -1,0 +1,184 @@
+# =============================================================
+# Domu — orquestación en PRODUCCIÓN (imágenes de Docker Hub)
+# =============================================================
+#
+# Estructura (idéntica en local y en el servidor):
+#   RAÍZ del repo:   docker-compose.prod.yml + .env
+#   SERVIDOR:        domu/docker-compose.yml + domu/.env
+#                    (copias de los dos de arriba; el `.env` del
+#                     servidor se rellena desde .env.example)
+#
+# Diferencia con `docker-compose.yml` (desarrollo): este NO
+# construye nada — descarga las imágenes de Docker Hub. El resto
+# (servicios, red, volumen, variables, puertos, guards `:?`) es
+# EL MISMO, de modo que la configuración no puede divergir.
+#
+# Flujo de despliegue
+# ---------------------------------------------------------------
+#   1. GitHub Actions construye las imágenes con los Dockerfile
+#      del repositorio y las sube a Docker Hub:
+#        · `<usuario>/domu-backend:latest`   (backend-ci.yml, job `build`)
+#        · `<usuario>/domu-frontend:latest`  (CI del frontend, PENDIENTE)
+#   2. Este compose descarga las imágenes (`image:`); no las
+#      construye, por eso aquí no hay `build:` ni `dockerfile:`.
+#   3. watchtower detecta el cambio de etiqueta `latest` y recrea
+#      los contenedores con la imagen nueva.
+#
+# ---------------------------------------------------------------
+# Variables: UN SOLO fichero `.env` (igual que en desarrollo)
+# ---------------------------------------------------------------
+# Compose lo lee automáticamente de la carpeta del proyecto: NO
+# hacen falta flags `--env-file`.
+#
+#   cp .env.example .env                       # y rellena los valores reales
+#   docker compose up -d db                    # solo MySQL (3306 en loopback)
+#   (cd backend && npm run db:migrate && npm run db:seed)  # esquema desde el host
+#   docker compose up -d                       # arranca backend y frontend
+#   docker compose down                        # para (los datos persisten)
+#
+# Requisitos del `.env` (plantilla: `.env.example`):
+#   · DOCKERHUB_USERNAME — obligatorio; sin él el compose falla
+#     con mensaje claro (alimenta las DOS imágenes).
+#   · DB_*, PORT, JWT_*, CORS_*… — ver `.env.example`.
+#   · FRONTEND_PORT — por defecto 8080; en el servidor, pon 8081
+#     (o 80 si el puerto 80 está libre).
+#
+# Nota: hasta que exista el workflow que publica
+# `domu-frontend:latest`, el pull del servicio `frontend`
+# fallará; en ese caso levanta solo `docker compose up -d db backend`.
+# =============================================================
+
+# Nombre de proyecto fijo: en el servidor la carpeta se llama
+# `domu`, pero fijarlo hace que volúmenes y redes no dependan del
+# nombre de la carpeta (mismo nombre que el compose de desarrollo).
+name: domu
+
+services:
+
+  # -------------------------------------------------------------
+  # MySQL 8.4 — idéntico al compose de desarrollo.
+  #
+  # SIN `env_file`: MySQL solo necesita las cuatro MYSQL_* de
+  # abajo (interpoladas desde `.env`). Inyectarle el `.env`
+  # entero metería los secretos de la API (JWT, CORS…) en el
+  # contenedor de la base de datos sin que los necesite.
+  # -------------------------------------------------------------
+  db:
+    image: mysql:8.4
+    container_name: domu-db
+    restart: unless-stopped
+
+    # El entrypoint oficial de la imagen exige exactamente estos
+    # nombres de variable. El `:?` corta el arranque con un
+    # mensaje claro si falta alguna (en vez del fallo críptico de
+    # MySQL con valor vacío).
+    environment:
+      MYSQL_DATABASE: '${DB_NAME:?Sin DB_NAME — define DB_* en .env (raíz; en el servidor, domu/.env)}'
+      MYSQL_USER: '${DB_USER:?Sin DB_USER — define DB_* en .env (raíz; en el servidor, domu/.env)}'
+      MYSQL_PASSWORD: '${DB_PASSWORD:?Sin DB_PASSWORD — define DB_* en .env (raíz; en el servidor, domu/.env)}'
+      MYSQL_ROOT_PASSWORD: '${DB_ROOT_PASSWORD:?Sin DB_ROOT_PASSWORD — define DB_* en .env (raíz; en el servidor, domu/.env)}'
+      TZ: UTC
+
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+      - --mysqlx=OFF
+
+    ports:
+      - "${DB_PORT:-3306}:3306"
+
+    volumes:
+      - db-data:/var/lib/mysql
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - mysqladmin ping -h127.0.0.1 -uroot -p"$$MYSQL_ROOT_PASSWORD" --silent
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+    networks:
+      - domu
+
+  # -------------------------------------------------------------
+  # Backend — IMAGEN DESCARGADA DE DOCKER HUB.
+  #
+  # La etiqueta es la misma que publica GitHub Actions
+  # (`<usuario>/domu-backend:latest`), que es la que watchtower
+  # vigila.
+  # -------------------------------------------------------------
+  backend:
+    image: '${DOCKERHUB_USERNAME:?Falta DOCKERHUB_USERNAME — defínelo en .env (raíz; en el servidor, domu/.env)}/domu-backend:latest'
+    container_name: domu-backend
+    restart: unless-stopped
+
+    # Espera a que MySQL esté `healthy` antes de arrancar: la API no
+    # debe arrancar contra un servidor que todavía inicializa InnoDB.
+    depends_on:
+      db:
+        condition: service_healthy
+
+    # TODO el `.env` se inyecta en ejecución (la imagen no lleva
+    # ningún `.env`).
+    env_file:
+      - ./.env
+
+    # Puerto de la API publicado (loopback por defecto en el
+    # ejemplo; cambiar en `.env` si procede).
+    ports:
+      - "${BACKEND_PORT:-3000}:${BACKEND_PORT:-3000}"
+
+    environment:
+      # Igual que en desarrollo: el contenedor SIEMPRE habla con
+      # el servicio `db` de esta red — el stack es autónomo.
+      DB_HOST: db
+      DB_PORT: "3306"
+
+    networks:
+      - domu
+
+  # -------------------------------------------------------------
+  # Frontend — IMAGEN DESCARGADA DE DOCKER HUB (mismo flujo que
+  # el backend: Actions → Hub → watchtower).
+  #
+  #   · SPA estática servida por Nginx en el puerto 8080 DEL
+  #     CONTENEDOR (usuario no root, ver `frontend/Dockerfile`);
+  #     `FRONTEND_PORT` decide el puerto PUBLICADO en el host
+  #     (por defecto 8080 igual que en desarrollo; en el
+  #     servidor, p. ej. 8081 en su `.env`).
+  #   · Sin `env_file` (igual que en desarrollo): las `VITE_*` son
+  #     de construcción y viajan en el bundle; Nginx no lee nada
+  #     en runtime.
+  #   · Sin `depends_on` y sin `build:`: sirve estáticos y la
+  #     imagen llega de Docker Hub. Pendiente el workflow que la
+  #     publique.
+  # -------------------------------------------------------------
+  frontend:
+    image: '${DOCKERHUB_USERNAME}/domu-frontend:latest'
+    container_name: domu-frontend
+    restart: unless-stopped
+
+    ports:
+      - "${FRONTEND_PORT}:8080"
+
+    networks:
+      - domu
+
+# -------------------------------------------------------------
+# Red privada: el backend alcanza a MySQL por nombre de servicio
+# (`db`), no por IP; el frontend comparte la red para el proxy
+# `/api`.
+# -------------------------------------------------------------
+networks:
+  domu:
+    driver: bridge
+
+# -------------------------------------------------------------
+# Volumen con nombre: los datos sobreviven a `docker compose down`;
+# para empezar de cero hay que usar `docker compose down -v`.
+# -------------------------------------------------------------
+volumes:
+  db-data:
