@@ -274,10 +274,20 @@ export default function MeetingDetailView() {
                     </p>
                   ) : (
                     <div className={styles.attendance}>
-                      <p className={styles["attendance-label"]}>
+                      <p
+                        id="attendance-question"
+                        className={styles["attendance-label"]}
+                      >
                         ¿Asistirás a esta junta?
                       </p>
-                      <div className={styles["attendance-actions"]}>
+                      {/* Grupo con nombre accesible: los lectores de
+                          pantalla anuncian el contexto antes de cada
+                          opción (WCAG 1.3.1 / 4.1.2). */}
+                      <div
+                        className={styles["attendance-actions"]}
+                        role="group"
+                        aria-labelledby="attendance-question"
+                      >
                         <Button
                           variant="success"
                           disabled={confirm.loading}

@@ -72,3 +72,31 @@
   flex-wrap: wrap;
   gap: var(--space-sm);
 }
+
+/* ------------------------------------------------------------
+   Resultados: barra segmentada + desglose por opción
+   ------------------------------------------------------------ */
+.results {
+  margin: var(--space-md) 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.result-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-dark-slate);
+}
+
+/* Recuento en monoespaciada: alinea las cifras entre filas. */
+.result-count {
+  font-family: var(--font-family-code);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-slate);
+}

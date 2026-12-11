@@ -1,0 +1,273 @@
+/* ============================================================
+   AvailabilityGrid — disponibilidad por espacio y franja
+   ------------------------------------------------------------
+   Réplica del bloque "Espacios y Nodos Activos" + calendario
+   del mockup examples/reservas.html, traducida a tokens de
+   ADR-002 y adaptada a los datos reales del backend.
+   ============================================================ */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}
+
+.header-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.eyebrow {
+  margin: 0;
+  font-family: var(--font-family-code);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-secondary);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-text-main);
+  font-size: var(--font-size-headline-sm);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* Selector de día: dos botones de 36 px con la fecha en medio. */
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.step-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-text-slate);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.step-button:hover:not(:disabled) {
+  background-color: var(--color-surface-dim);
+  color: var(--color-text-main);
+}
+
+.step-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.step-icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+/* El único glifo disponible apunta a la derecha: para "anterior" se gira. */
+.step-icon--prev {
+  width: 1.125rem;
+  height: 1.125rem;
+  transform: rotate(180deg);
+}
+
+.date {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-main);
+  text-transform: capitalize;
+}
+
+/* Tarjetas de espacio: 1 columna en móvil, 2 en tablet y 5 en escritorio. */
+.spaces {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-sm);
+}
+
+@media (min-width: 640px) {
+  .spaces {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .spaces {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.space {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.space:hover {
+  background-color: var(--color-surface-dim);
+}
+
+/* Espacio activo: borde de 2 px en el color secundario. */
+.space--active {
+  border: 2px solid var(--color-secondary);
+  background-color: var(--color-info-bg);
+  padding: calc(var(--space-md) - 1px);
+}
+
+.space-name {
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-main);
+}
+
+.space-detail {
+  font-size: 0.75rem;
+  color: var(--color-text-slate);
+}
+
+/* Rejilla de turnos: filas con hora, estado y acción. */
+.slots {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+}
+
+.time {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-main);
+  white-space: nowrap;
+}
+
+.separator {
+  width: 1px;
+  height: 1.5rem;
+  background-color: var(--color-border);
+}
+
+.state {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+.state--free {
+  background-color: var(--color-info-bg);
+  border-color: var(--color-border);
+  color: var(--color-secondary);
+}
+
+.state--mine {
+  background-color: var(--color-success-bg);
+  border-color: var(--color-success-border);
+  color: var(--color-success-text);
+}
+
+.state--busy {
+  background-color: var(--color-surface-dim);
+  border-color: var(--color-border);
+  color: var(--color-text-slate);
+}
+
+.action {
+  margin-left: auto;
+  min-height: 2.25rem;
+  padding-inline: var(--space-md);
+  border: 1px solid var(--color-secondary);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-secondary);
+  color: var(--color-surface);
+  font-size: 0.75rem;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.action:hover {
+  background-color: var(--color-secondary-hover);
+}
+
+.action[aria-pressed="true"] {
+  background-color: var(--color-success);
+  border-color: var(--color-success);
+}
+
+.hint {
+  margin-left: auto;
+  font-family: var(--font-family-code);
+  font-size: 0.75rem;
+  color: var(--color-text-slate);
+}
+
+/* Apilado en móvil: la acción pasa a su propia línea si no cabe. */
+@media (max-width: 479px) {
+  .slot {
+    flex-wrap: wrap;
+  }
+
+  .action,
+  .hint {
+    margin-left: 0;
+  }
+}
+
+/* Objetivo táctil ≥ 44 px en móvil o con puntero grueso. */
+@media (max-width: 767px), (pointer: coarse) {
+  .step-button,
+  .action {
+    min-height: 44px;
+  }
+
+  .step-button {
+    width: 44px;
+  }
+}
