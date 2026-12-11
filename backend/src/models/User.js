@@ -115,6 +115,7 @@ export const USER_REGISTER_FIELDS = Object.freeze([
   "password",
   "phone",
   "invite_code",
+  "housing",
 ]);
 
 /** Campos que `POST /auth/login` acepta recibir. */
@@ -234,6 +235,16 @@ export class UserModel {
         errors.push(
           `El código de invitación debe tener entre 4 y ${MAX_LENGTHS.inviteCode} caracteres alfanuméricos.`,
         );
+      }
+    }
+
+    // Vivienda (opcional): texto ≤50; vacío -> null (lo normaliza el
+    // servicio antes del INSERT).
+    if (body.housing !== undefined && body.housing !== null && body.housing !== "") {
+      if (typeof body.housing !== "string") {
+        errors.push("La vivienda debe ser texto.");
+      } else if (body.housing.trim().length > MAX_LENGTHS.housing) {
+        errors.push(`La vivienda no puede superar los ${MAX_LENGTHS.housing} caracteres.`);
       }
     }
 

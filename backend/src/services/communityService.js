@@ -289,9 +289,20 @@ export class CommunityService {
     const fields = {};
 
     // Solo campos de la lista blanca (anti mass-assignment).
-    for (const key of ["name", "address", "city", "postal_code"]) {
+    for (const key of ["name", "address", "city", "postal_code", "unit_count"]) {
       if (Object.hasOwn(body, key)) {
         fields[key] = typeof body[key] === "string" ? body[key].trim() : body[key];
+      }
+    }
+
+    // Aforo: no se puede bajar `unit_count` por debajo de los
+    // miembros ya vinculados (`null` = sin aforo -> sin límite).
+    if (Object.hasOwn(fields, "unit_count") && fields.unit_count !== null) {
+      const total = await this.#communityRepository.countMembers(community.id_community);
+      if (fields.unit_count < total) {
+        throw AppError.conflict(
+          `El número de viviendas no puede ser inferior a los ${total} miembros vinculados.`,
+        );
       }
     }
 
@@ -460,6 +471,17 @@ export class CommunityService {
       body.housing !== undefined && body.housing !== null && body.housing !== ""
         ? body.housing.trim()
         : (user.housing ?? null);
+
+    // Aforo: cada vivienda admite un propietario; no se puede
+    // vincular si ya hay `unit_count` miembros. `null` = sin aforo.
+    if (community.unit_count !== null) {
+      const total = await this.#communityRepository.countMembers(community.id_community);
+      if (total >= community.unit_count) {
+        throw AppError.conflict(
+          "La comunidad ha alcanzado su aforo máximo de miembros.",
+        );
+      }
+    }
 
     await this.#communityRepository.linkMember(community.id_community, body.id_user, housing);
 

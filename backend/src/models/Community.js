@@ -82,6 +82,7 @@ export const COMMUNITY_UPDATABLE_FIELDS = Object.freeze([
   "address",
   "city",
   "postal_code",
+  "unit_count",
 ]);
 
 /**
@@ -214,6 +215,15 @@ export class CommunityModel {
         !POSTAL_CODE_PATTERN.test(body.postal_code.trim())
       ) {
         errors.push("El código postal debe contener entre 4 y 10 dígitos.");
+      }
+    }
+
+    // Nº de unidades: entero ≥1 (o `null` = no informado). El
+    // frontend envía un número JSON.
+    if ("unit_count" in body) {
+      const raw = body.unit_count;
+      if (raw !== null && (!Number.isInteger(raw) || raw < 1 || raw > 99999)) {
+        errors.push("El número de unidades debe ser un entero entre 1 y 99999 (o null).");
       }
     }
 
@@ -362,6 +372,7 @@ export class CommunityModel {
       address: row.address,
       city: row.city,
       postal_code: row.postal_code,
+      unit_count: row.unit_count ?? null,
     };
 
     if ("invite_code" in row) {

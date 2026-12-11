@@ -10,12 +10,12 @@ import { pool } from "../config/database.js";
 
 /** Columnas del listado sin `invite_code`. */
 const COMMUNITY_LIST_COLUMNS = `
-  id_community, name, address, city, postal_code, is_active, created_at
+  id_community, name, address, city, postal_code, unit_count, is_active, created_at
 `;
 
 /** Columnas del detalle con `invite_code`. */
 const COMMUNITY_DETAIL_COLUMNS = `
-  id_community, name, address, city, postal_code, invite_code,
+  id_community, name, address, city, postal_code, unit_count, invite_code,
   is_active, created_at, updated_at
 `;
 
@@ -187,7 +187,7 @@ export class CommunityRepository {
    * -----------------------------------------------------------------
    */
   async update(communityId, fields) {
-    const allowed = new Set(["name", "address", "city", "postal_code"]);
+    const allowed = new Set(["name", "address", "city", "postal_code", "unit_count"]);
     const entries = Object.entries(fields).filter(([key]) => allowed.has(key));
 
     if (entries.length === 0 || Object.keys(fields).length !== entries.length) {

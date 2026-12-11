@@ -4,7 +4,7 @@
 //
 // Reglas de seguridad aplicadas aquí:
 //   · Un solo mensaje de credenciales para «correo inexistente»,
-//     «contraseña incorrecta» y «cuenta desactivada»: no se revela
+//     "contraseña incorrecta" y "cuenta desactivada": no se revela
 //     si un correo existe.
 //   · Ante un correo desconocido se ejecuta un hash de relleno para
 //     igualar el tiempo de respuesta (ataque de temporización).
@@ -102,6 +102,21 @@ export class AuthService {
           field: "invite_code",
         });
       }
+
+      // Aforo: cada vivienda admite un propietario, así que el
+      // registro no puede superar `unit_count`. `null` = aforo no
+      // informado -> sin límite.
+      if (community.unit_count !== null) {
+        const total = await this.#authRepository.countCommunityMembers(
+          community.id_community,
+        );
+        if (total >= community.unit_count) {
+          throw AppError.conflict(
+            "La comunidad ha alcanzado su aforo máximo de miembros.",
+          );
+        }
+      }
+
       idCommunity = community.id_community;
     }
 
@@ -117,6 +132,8 @@ export class AuthService {
         phone: typeof body.phone === "string" && body.phone.trim() !== ""
           ? body.phone.trim()
           : null,
+        // Unidad opcional: vacío -> null.
+        housing: typeof body.housing === "string" ? body.housing.trim() || null : null,
         // El registro público nunca otorga `PRESIDENT`.
         role: Role.NEIGHBOR,
         idCommunity,

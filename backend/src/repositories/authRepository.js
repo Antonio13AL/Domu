@@ -97,7 +97,7 @@ export class AuthRepository {
    */
   async findCommunityByInviteCode(inviteCode) {
     const query = `
-      SELECT id_community, name
+      SELECT id_community, name, unit_count
       FROM communities
       WHERE invite_code = ?
         AND is_active = 1
@@ -105,6 +105,25 @@ export class AuthRepository {
     `;
     const [rows] = await pool.query(query, [inviteCode]);
     return rows[0] ?? null;
+  }
+
+  /**
+   * -----------------------------------------------------------------
+   * El método es: countCommunityMembers
+   * Su propósito: contar los miembros vinculados a una comunidad
+   * para aplicar el aforo `unit_count` en el registro con invite.
+   * @param {number} communityId - Comunidad.
+   * @returns {Promise<number>} Número de miembros.
+   * -----------------------------------------------------------------
+   */
+  async countCommunityMembers(communityId) {
+    const query = `
+      SELECT COUNT(*) AS total
+      FROM users
+      WHERE id_community = ?;
+    `;
+    const [rows] = await pool.query(query, [communityId]);
+    return Number(rows[0]?.total ?? 0);
   }
 
   /**
@@ -118,15 +137,16 @@ export class AuthRepository {
    * @param {string} data.email - Correo normalizado.
    * @param {string} data.password - Hash bcrypt.
    * @param {null | string} data.phone - Teléfono opcional.
+   * @param {null | string} data.housing - Unidad opcional.
    * @param {string} data.role - Rol (`NEIGHBOR` en registro).
    * @param {null | number} data.idCommunity - Comunidad opcional.
    * @returns {Promise<number>} `users.id_user` insertado.
    * -----------------------------------------------------------------
    */
-  async create({ name, surname, email, password, phone, role, idCommunity }) {
+  async create({ name, surname, email, password, phone, housing, role, idCommunity }) {
     const query = `
-      INSERT INTO users (name, surname, email, password, phone, role, id_community)
-      VALUES (?, ?, ?, ?, ?, ?, ?);
+      INSERT INTO users (name, surname, email, password, phone, housing, role, id_community)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?);
     `;
     const [result] = await pool.query(query, [
       name,
@@ -134,6 +154,7 @@ export class AuthRepository {
       email,
       password,
       phone ?? null,
+      housing ?? null,
       role,
       idCommunity ?? null,
     ]);
