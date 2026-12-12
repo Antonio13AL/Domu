@@ -1,5 +1,11 @@
 /* ============================================================
-   IssueCreateView — alta de incidencias
+   IssueCreateView — alta de incidencia (referencia)
+   ------------------------------------------------------------
+   Cabecera con enlace de vuelta, rejilla 8/4 con el formulario
+   en tarjeta blanca (píldoras de categoría y urgencia, ubicación
+   en dos campos, evidencias y opciones) y columna de guía con
+   trazabilidad y emergencia. Los controles de formulario son los
+   del kit (`Input`, `Textarea`, `FormField`, `Button`).
    ============================================================ */
 
 .view {
@@ -8,21 +14,29 @@
   gap: var(--space-lg);
 }
 
+/* ------------------------------------------------------------
+   Cabecera
+   ------------------------------------------------------------ */
 .header {
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
 }
 
-/* Etiqueta de sección en mono, mayúsculas y azul de marca. */
-.eyebrow {
-  margin: 0;
-  font-family: var(--font-family-code);
-  font-size: var(--font-size-label-sm);
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  align-self: flex-start;
+  margin-bottom: var(--space-xs);
+  font-size: var(--font-size-label);
   font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--color-secondary);
+  text-decoration: none;
+}
+
+.back:hover {
+  text-decoration: underline;
 }
 
 .title {
@@ -36,40 +50,474 @@
 
 .lead {
   margin: 0;
-  max-width: 60ch;
+  max-width: 48rem;
   color: var(--color-text-slate);
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
 }
 
-.form {
+/* ------------------------------------------------------------
+   Rejilla 8/4
+   ------------------------------------------------------------ */
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-lg);
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  .grid {
+    grid-template-columns: 8fr 4fr;
+  }
+}
+
+/* ------------------------------------------------------------
+   Tarjeta del formulario
+   ------------------------------------------------------------ */
+.formCard {
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);
+  min-width: 0;
+  padding: var(--space-lg);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
 }
 
-.fields {
+.fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-sm);
+  padding: 0;
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-main);
+}
+
+.legendHint {
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-normal);
+  color: var(--color-text-slate);
+}
+
+/* ------------------------------------------------------------
+   Píldoras de categoría
+   ------------------------------------------------------------ */
+.categoryGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+
+@media (min-width: 640px) {
+  .categoryGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+  padding: 0.875rem;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.pill:hover {
+  border-color: var(--color-info-border);
+  background-color: var(--color-background);
+}
+
+.pill:focus-within {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+
+.pill--active {
+  padding: calc(0.875rem - 1px);
+  background-color: var(--color-info-bg);
+  border: 2px solid var(--color-secondary);
+}
+
+/* Radio nativo transparente: cubre la píldora para que cualquier
+   punto sea clicable y siga siendo enfocable. */
+.pillInput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pillIcon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--color-text-slate);
+}
+
+.pill--active .pillIcon {
+  color: var(--color-secondary);
+}
+
+.pillText {
+  min-width: 0;
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-main);
+}
+
+.pill--active .pillText {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-info-text);
+}
+
+/* ------------------------------------------------------------
+   Píldoras de urgencia
+   ------------------------------------------------------------ */
+.urgencyGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-sm);
+}
+
+@media (min-width: 640px) {
+  .urgencyGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.urgency {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+  padding: 0.875rem;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.urgency:hover {
+  border-color: var(--color-info-border);
+}
+
+.urgency:focus-within {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+
+.urgency--active {
+  padding: calc(0.875rem - 1px);
+  background-color: var(--color-info-bg);
+  border: 2px solid var(--color-secondary);
+}
+
+.dot {
+  width: 0.625rem;
+  height: 0.625rem;
+  flex: 0 0 auto;
+  background-color: var(--color-text-muted);
+  border-radius: var(--radius-full);
+}
+
+.dot--low {
+  background-color: var(--color-success);
+}
+
+.dot--medium {
+  background-color: var(--color-secondary);
+}
+
+.dot--high {
+  background-color: var(--color-warning-text);
+}
+
+.dot--urgent {
+  background-color: var(--color-danger);
+}
+
+.urgencyTitle {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-main);
+}
+
+.urgencyTitle--active {
+  color: var(--color-info-text);
+}
+
+/* La descripción pasa a la línea siguiente, alineada bajo el
+   título (el punto ocupa el primer hueco de la primera línea). */
+.urgencyHint {
+  flex: 0 0 100%;
+  padding-left: calc(0.625rem + var(--space-sm));
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-slate);
+}
+
+/* ------------------------------------------------------------
+   Ubicación, evidencias y opciones
+   ------------------------------------------------------------ */
+.locationRow {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-md);
+}
+
+@media (min-width: 640px) {
+  .locationRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.block {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: var(--space-sm);
 }
 
-/* Categoría y prioridad en dos columnas */
-.row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-md);
+.blockLabel {
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-main);
 }
 
-@media (max-width: 767px) {
-  .row {
-    grid-template-columns: 1fr;
-  }
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-lg);
+  text-align: center;
+  background-color: var(--color-surface-dim);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+}
+
+.dropIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-bottom: var(--space-xs);
+  color: var(--color-secondary);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+}
+
+.dropTitle {
+  margin: 0;
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-main);
+}
+
+.dropHint {
+  margin: 0;
+  max-width: 32rem;
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-dark-slate);
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-border);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: var(--font-size-body);
+  color: var(--color-text-slate);
+  cursor: not-allowed;
+}
+
+.option input {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: 0 0 auto;
+  accent-color: var(--color-secondary);
+}
+
+.optionsNote {
+  margin: 0;
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-dark-slate);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
   gap: var(--space-sm);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-border);
+}
+
+/* ------------------------------------------------------------
+   Columna de guía
+   ------------------------------------------------------------ */
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  min-width: 0;
+}
+
+.sideCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+}
+
+.sideCard--danger {
+  background-color: var(--color-danger-bg);
+  border-color: var(--color-danger-border);
+}
+
+.sideHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.sideIcon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--color-secondary);
+}
+
+.sideCard--danger .sideIcon {
+  color: var(--color-danger);
+}
+
+.sideTitle {
+  margin: 0;
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-main);
+}
+
+.sideCard--danger .sideTitle {
+  color: var(--color-danger-text);
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+
+.stepNum {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: 0 0 auto;
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-bold);
+  border-radius: var(--radius-full);
+}
+
+.stepNum--blue {
+  color: var(--color-info-text);
+  background-color: var(--color-info-bg);
+}
+
+.stepNum--emerald {
+  color: var(--color-success-text);
+  background-color: var(--color-success-bg);
+}
+
+.stepBody {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.stepTitle {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-main);
+}
+
+.stepText {
+  font-size: var(--font-size-body-sm);
+  line-height: var(--line-height-body);
+  color: var(--color-text-slate);
+}
+
+.dangerText {
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-danger-text);
+}
+
+.callBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  width: 100%;
+  padding: 0.5rem var(--space-md);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  color: #ffffff;
+  background-color: var(--color-danger);
+  border: 0;
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  transition: filter 0.15s ease;
+}
+
+.callBtn:hover {
+  filter: brightness(0.94);
 }

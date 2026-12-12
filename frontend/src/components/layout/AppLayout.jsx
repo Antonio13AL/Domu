@@ -21,9 +21,12 @@ const scrollPositions = new Map();
  * `<main id="main-content">` como destino del salto, con `<Outlet />` para
  * la vista de la ruta.
  *
- * Restauración de scroll: al navegar (`PUSH`/`REPLACE`) vuelve al inicio
- * y, en un `POP` (botón atrás/adelante), recupera la posición guardada para
- * esa clave de historial.
+ * Restauración de scroll: al cambiar de ruta (`PUSH`/`REPLACE`) vuelve
+ * al inicio y, en un `POP` (botón atrás/adelante), recupera la posición
+ * guardada para esa entrada de historial. Las navegaciones que solo
+ * cambian la búsqueda (p. ej. `?issue=` al elegir una incidencia de la
+ * cola) **no tocan el scroll**: la selección cambia la ficha sin
+ * arrastrar la página.
  *
  * Cajón lateral (móvil/tablet): el estado vive en `uiStore.sidebarOpen`;
  * aquí se pliega al cambiar de ruta, al pasar a escritorio (`useMediaQuery`)
@@ -48,17 +51,27 @@ export default function AppLayout({ children }) {
   const { isHydrating } = useAuth();
   const previousKeyRef = useRef(location.key);
 
+  // El salto al inicio solo corresponde a un cambio de ruta o a un
+  // `POP`: la clave de historial cambia también al cambiar la
+  // búsqueda, y con ella se disparaba `scrollTo(0, 0)` al elegir una
+  // incidencia de la cola. La posición se sigue guardando por clave
+  // para que el botón atrás restaure dónde estaba cada entrada.
+  const lastPathRef = useRef(null);
   useEffect(() => {
     const key = location.key;
+    const pathChanged = lastPathRef.current !== location.pathname;
+    lastPathRef.current = location.pathname;
     const saved = scrollPositions.get(key);
     const target = navigationType === "POP" && saved !== undefined ? saved : 0;
-    if (typeof window.scrollTo === "function") {
-      window.scrollTo(0, target);
+    if (pathChanged || navigationType === "POP") {
+      if (typeof window.scrollTo === "function") {
+        window.scrollTo(0, target);
+      }
     }
     return () => {
       scrollPositions.set(key, window.scrollY);
     };
-  }, [location.key, navigationType]);
+  }, [location.key, location.pathname, navigationType]);
 
   // Cada navegación pliega el cajón móvil (el estado previo era residual).
   useEffect(() => {
