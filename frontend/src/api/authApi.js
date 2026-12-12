@@ -66,3 +66,24 @@ export async function changePassword(passwords, options = {}) {
   const { data } = await patch('/auth/me/password', passwords, options);
   return data;
 }
+
+/**
+ * Edita los datos personales del usuario autenticado
+ * (`updateProfile`): nombre, apellidos, correo y teléfono.
+ *
+ * Debe venir al menos un campo; `phone` vacío o `null` lo limpia.
+ * Cualquier otro campo (`role`, `housing`, `id_community`,
+ * `password`…) responde 400. Devuelve el perfil completo con la
+ * misma forma que `GET /auth/me`.
+ *
+ * @param {{name?: string, surname?: string, email?: string, phone?: string|null}} changes
+ *   Cuerpo `ProfileUpdateRequest`: al menos un campo.
+ * @param {{signal?: AbortSignal, timeout?: number}} [options] - Cancelación externa y timeout.
+ * @returns {Promise<{user: object, communities: object[]}>} Perfil actualizado (forma de `getMe`).
+ * @throws {import('./client.js').ApiError} `VALIDATION_ERROR` (400), `UNAUTHORIZED` (401),
+ *   `CONFLICT` (409) si el correo ya pertenece a otra cuenta o `RATE_LIMITED` (429).
+ */
+export async function updateMe(changes, options = {}) {
+  const { data } = await patch('/auth/me', changes, options);
+  return data;
+}
