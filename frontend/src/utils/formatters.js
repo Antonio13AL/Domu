@@ -88,6 +88,34 @@ export function formatDateTime(value) {
 }
 
 /**
+ * Etiqueta de tiempo relativo en español («hace 3 horas», «ayer»).
+ *
+ * Usa `Intl.RelativeTimeFormat` con `numeric: 'auto'`, que en español
+ * produce la forma natural («ahora», «hace 2 días», «ayer»). El
+ * resultado se usa junto a la fecha absoluta, nunca en su lugar.
+ *
+ * @param {string|number|Date} value - Instante a describir.
+ * @param {Date} [now] - Instante de referencia (por defecto, el actual).
+ * @returns {string} Texto relativo o cadena vacía si la fecha no es válida.
+ */
+export function getRelativeTimeLabel(value, now = new Date()) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const diffMinutes = Math.round((date.getTime() - now.getTime()) / 60000);
+  const abs = Math.abs(diffMinutes);
+  const rtf = new Intl.RelativeTimeFormat('es', { numeric: 'auto' });
+  if (abs < 60) return rtf.format(diffMinutes, 'minute');
+  if (abs < 60 * 24) return rtf.format(Math.round(diffMinutes / 60), 'hour');
+  if (abs < 60 * 24 * 30) {
+    return rtf.format(Math.round(diffMinutes / (60 * 24)), 'day');
+  }
+  if (abs < 60 * 24 * 365) {
+    return rtf.format(Math.round(diffMinutes / (60 * 24 * 30)), 'month');
+  }
+  return rtf.format(Math.round(diffMinutes / (60 * 24 * 365)), 'year');
+}
+
+/**
  * Etiqueta en español de un estado de incidencia.
  *
  * @param {string} status - Estado del enum del backend.

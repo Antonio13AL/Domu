@@ -107,3 +107,37 @@ export async function deleteIssue(issueId, options = {}) {
   const { data } = await del(`/issues/${issueId}`, options);
   return data;
 }
+
+/**
+ * Historial de comunicaciones de una incidencia (`GET /issues/:id/updates`).
+ *
+ * Devuelve las actualizaciones en orden cronológico con el autor
+ * resuelto (`author_name`, `author_surname`); cualquier miembro de la
+ * comunidad puede leerlas.
+ *
+ * @param {number|string} issueId - Identificador de la incidencia.
+ * @param {{signal?: AbortSignal, timeout?: number}} [options] - Cancelación externa y timeout.
+ * @returns {Promise<{updates: object[]}>} Actualizaciones ordenadas de más antigua a más reciente.
+ * @throws {import('./client.js').ApiError} `UNAUTHORIZED` (401), `FORBIDDEN` (403) o `NOT_FOUND` (404).
+ */
+export async function listIssueUpdates(issueId, options = {}) {
+  const { data } = await get(`/issues/${issueId}/updates`, options);
+  return data;
+}
+
+/**
+ * Añade una actualización al historial (`POST /issues/:id/updates`).
+ *
+ * Solo el autor de la incidencia o el `PRESIDENT`; el backend valida
+ * `comment` obligatorio y con un máximo de 500 caracteres.
+ *
+ * @param {number|string} issueId - Identificador de la incidencia.
+ * @param {{comment: string}} body - Cuerpo `IssueUpdateCreateRequest`.
+ * @param {{signal?: AbortSignal, timeout?: number}} [options] - Cancelación externa y timeout.
+ * @returns {Promise<{update: object}>} Actualización creada.
+ * @throws {import('./client.js').ApiError} `VALIDATION_ERROR` (400), `FORBIDDEN` (403) o `NOT_FOUND` (404).
+ */
+export async function createIssueUpdate(issueId, body, options = {}) {
+  const { data } = await post(`/issues/${issueId}/updates`, body, options);
+  return data;
+}
