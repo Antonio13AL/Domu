@@ -61,7 +61,7 @@ export function useConfirm() {
    *
    * @param {string} message - Mensaje en español mostrado al usuario.
    * @param {object} [options] - Opciones para el `ConfirmDialog`:
-   *   `title` (por defecto «Confirmar»), `confirmLabel`, `cancelLabel` y
+   *   `title` (por defecto "Confirmar"), `confirmLabel`, `cancelLabel` y
    *   `confirmVariant`.
    * @returns {Promise<boolean>} `true` al aceptar, `false` al cancelar o cerrar.
    */

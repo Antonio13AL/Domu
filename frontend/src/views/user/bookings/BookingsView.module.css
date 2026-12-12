@@ -1,10 +1,9 @@
 /* ============================================================
    BookingsView — listado de reservas de espacios comunes
    ------------------------------------------------------------
-   Cabecera con antetítulo/título/entrádilla (mockup
-   examples/reservas.html), leyenda de estados, filtros y bloque
-   de datos (tabla + paginación) separados por el `gap` del
-   contenedor.
+   Cabecera con antetítulo/título/entrádilla, leyenda de estados,
+   filtros y bloque de datos (tabla + paginación) separados por el
+   `gap` del contenedor.
    ============================================================ */
 
 .view {
@@ -239,7 +238,7 @@
   color: var(--color-danger-text);
 }
 
-/* Marcador de «sin acciones»: alineado con el resto de la columna. */
+/* Marcador de "sin acciones": alineado con el resto de la columna. */
 .noAction {
   color: var(--color-text-muted);
 }

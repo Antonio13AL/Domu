@@ -15,7 +15,6 @@ import {
   useCommunityStore,
 } from "../../../stores/communityStore.js";
 import { useUiStore } from "../../../stores/uiStore.js";
-import { BOOKING_SPACES } from "../../../utils/constants.js";
 import { addDaysIso, todayIso } from "../../../utils/formatters.js";
 import {
   overlapsInterval,
@@ -23,20 +22,17 @@ import {
 } from "../../../utils/validators.js";
 import AvailabilityGrid from "./AvailabilityGrid.jsx";
 import styles from "./BookingCreateView.module.css";
-
-/** Opciones del selector de espacio (catálogo de la comunidad). */
-const SPACE_OPTIONS = BOOKING_SPACES.map((item) => ({
-  value: item.name,
-  label: item.name,
-}));
+import { useSpacesQuery } from "./useSpacesQuery.jsx";
 
 /**
  * Formulario de alta de reserva (`/bookings/new`).
  *
  * Comparte espacio y fecha con la rejilla de disponibilidad (estado
- * controlado) y valida en cliente las reglas del servidor: fechas
- * pasadas, antelación máxima, duración entre 30 minutos y 4 horas y
- * solapamiento con las franjas ocupadas que devuelve el backend.
+ * controlado), carga el catálogo real de espacios con `GET /spaces/:id`
+ * (sin listas hardcodeadas) y valida en cliente las reglas del
+ * servidor: fechas pasadas, antelación máxima, duración entre 30
+ * minutos y 4 horas y solapamiento con las franjas ocupadas que
+ * devuelve el backend.
  *
  * @returns {JSX.Element} Formulario de creación con un único `h1`.
  */
@@ -47,7 +43,14 @@ export default function BookingCreateView() {
   const showToast = useUiStore((state) => state.showToast);
   const communityId = membership?.id_community ?? null;
 
-  const [space, setSpace] = useState(BOOKING_SPACES[0].name);
+  const [space, setSpace] = useState("");
+  /** Catálogo real de espacios (`null` mientras carga). */
+  const spaces = useSpacesQuery(communityId);
+  // Espacio activo: la elección del usuario si sigue en el catálogo o,
+  // al cargar, el primero de la comunidad.
+  const activeSpace = spaces?.some((item) => item.name === space)
+    ? space
+    : (spaces?.[0]?.name ?? "");
   const [date, setDate] = useState(todayIso);
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
@@ -65,8 +68,13 @@ export default function BookingCreateView() {
   /** Turno elegido en la rejilla (para resaltarlo). */
   const selectedSlot =
     start && end
-      ? { space_name: space, booking_date: date, start_time: start, end_time: end }
+      ? { space_name: activeSpace, booking_date: date, start_time: start, end_time: end }
       : null;
+  /** Opciones del selector: derivadas del catálogo real. */
+  const spaceOptions = (spaces ?? []).map((item) => ({
+    value: item.name,
+    label: item.name,
+  }));
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -88,7 +96,7 @@ export default function BookingCreateView() {
       // Solapamiento en cliente: se contrasta con la disponibilidad
       // vigente antes de enviar (el backend también lo bloquea con 409).
       const { availability } = await getAvailability(communityId, {
-        space_name: space,
+        space_name: activeSpace,
         booking_date: date,
       });
       if (overlapsInterval(start, end, availability.occupied)) {
@@ -99,7 +107,7 @@ export default function BookingCreateView() {
       }
 
       const { booking } = await createBooking(communityId, {
-        space_name: space,
+        space_name: activeSpace,
         booking_date: date,
         start_time: start,
         end_time: end,
@@ -136,6 +144,18 @@ export default function BookingCreateView() {
       </section>
     );
   }
+  // Catálogo cargado y vacío: no hay nada reservable en la comunidad.
+  if (spaces && spaces.length === 0) {
+    return (
+      <section className={styles.view}>
+        <h1 className={styles.title}>Reservar espacio común</h1>
+        <EmptyState title="Sin espacios disponibles">
+          Tu comunidad todavía no tiene espacios comunes en el catálogo.
+          Pide al presidente que los dé de alta.
+        </EmptyState>
+      </section>
+    );
+  }
 
   return (
     <section className={styles.view} aria-labelledby="booking-create-title">
@@ -153,7 +173,8 @@ export default function BookingCreateView() {
       {/* Rejilla controlada: comparte espacio y fecha con el formulario. */}
       <AvailabilityGrid
         communityId={communityId}
-        space={space}
+        spaces={spaces}
+        space={activeSpace}
         date={date}
         onSpaceChange={setSpace}
         onDateChange={setDate}
@@ -190,8 +211,9 @@ export default function BookingCreateView() {
             {(field) => (
               <Select
                 {...field}
-                options={SPACE_OPTIONS}
-                value={space}
+                options={spaceOptions}
+                value={activeSpace}
+                disabled={spaces === null || spaceOptions.length === 0}
                 onChange={(event) => setSpace(event.target.value)}
               />
             )}

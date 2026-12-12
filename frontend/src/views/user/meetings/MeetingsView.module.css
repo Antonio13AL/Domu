@@ -39,7 +39,7 @@
 }
 
 /* Antetítulo: etiqueta esmeralda en mayúsculas + separador + código
-   de comunidad en monoespaciada (mockup: «Gobernanza… • HASH: …»). */
+   de comunidad en monoespaciada (mockup: "Gobernanza… • HASH: …"). */
 .eyebrow {
   display: flex;
   align-items: center;
@@ -218,7 +218,7 @@
 }
 
 /* ------------------------------------------------------------
-   Hero «próxima convocatoria» (mockup: SECTION 1)
+   Hero "próxima convocatoria" (mockup: SECTION 1)
    ------------------------------------------------------------ */
 .hero {
   position: relative;
@@ -275,8 +275,8 @@
   gap: var(--space-sm);
 }
 
-/* Etiqueta azul de la convocatoria (mockup: «Convocatoria Oficial
-   Nº …» con fondo azul claro y borde). */
+/* Etiqueta azul de la convocatoria (mockup: "Convocatoria Oficial
+   Nº …" con fondo azul claro y borde). */
 .hero-tag {
   padding: 0.25rem 0.625rem;
   border: 1px solid var(--color-info-border);
@@ -290,7 +290,7 @@
   text-transform: uppercase;
 }
 
-/* Código mono a la derecha (mockup: «Quórum Notarial Abierto»). */
+/* Código mono a la derecha (mockup: "Quórum Notarial Abierto"). */
 .hero-code {
   font-family: var(--font-family-code);
   font-size: var(--font-size-label);
@@ -378,7 +378,7 @@
   letter-spacing: var(--tracking-tight);
 }
 
-/* Matiz a la derecha (mockup: «Voto ponderado por coeficiente…»). */
+/* Matiz a la derecha (mockup: "Voto ponderado por coeficiente…"). */
 .list-hint {
   font-size: var(--font-size-label-sm);
   color: var(--color-text-slate);

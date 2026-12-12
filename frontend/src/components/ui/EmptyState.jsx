@@ -22,7 +22,7 @@ const DEFAULT_ICON = (
  *
  * Se muestra cuando una lista o sección no tiene resultados: icono
  * consistente, mensaje en español claro y, opcionalmente, una acción
- * primaria (`action`, p. ej. un `Button` para «Crear la primera…»).
+ * primaria (`action`, p. ej. un `Button` para "Crear la primera…").
  *
  * Se renderiza como `<div>` (sin landmark propio). El título usa
  * `titleAs` con `'h2'` por defecto para encajar bajo el `h1` de la

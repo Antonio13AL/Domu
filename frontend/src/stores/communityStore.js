@@ -5,8 +5,8 @@
  *
  *  - `membership`: contexto de membresía y rol del usuario
  *    (`{ id_community, housing, role }`), fijado por `authStore` al iniciar
- *    sesión y al hidratar; es lo que permite responder «¿a qué comunidad
- *    pertenezco y con qué rol?» sin llamadas a la red.
+ *    sesión y al hidratar; es lo que permite responder "¿a qué comunidad
+ *    pertenezco y con qué rol?" sin llamadas a la red.
  *  - `community`: detalle completo de la comunidad activa, cargado con
  *    `loadCommunity()` vía `GET /communities/:id`.
  *

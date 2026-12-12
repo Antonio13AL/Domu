@@ -21,7 +21,7 @@ import styles from './ToastHost.module.css';
  *
  * El store permanece sin timers: el cierre lo
  * decide `Toast` con el campo `duration` del toast y avisa al host vía
- * `onClose` → `dismissToast(id)`; el botón «Cerrar» usa el mismo camino.
+ * `onClose` → `dismissToast(id)`; el botón "Cerrar" usa el mismo camino.
  *
  * Posición fijo: esquina superior derecha bajo la topbar en escritorio
  * y abajo a todo el ancho en móvil (< 768 px). El contenedor es

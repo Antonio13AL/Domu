@@ -81,7 +81,7 @@ const COLUMNS = [
  * Listado de juntas de la comunidad (`/meetings`).
  *
  * Vista autocontenida siguiendo el patrón de `IssuesView`: el estado
- * de paginación vive en la URL (compartible y navegable con «atrás»),
+ * de paginación vive en la URL (compartible y navegable con "atrás"),
  * la consulta se deriva con `useApi` + cancelación, y los estados de
  * carga/vacío/error los aporta `AsyncState`. Sin comunidad activa no
  * se pide nada al backend: estado vacío con el `h1` intacto.
@@ -150,8 +150,8 @@ export default function MeetingsView() {
   const changeLimit = (nextLimit) =>
     updateParams({ limit: nextLimit, page: 1 });
 
-  // Píldora de estado de la cabecera (mockup: «Convocatoria en
-  // curso» con punto): se deriva de las juntas ya cargadas, nunca
+  // Píldora de estado de la cabecera (mockup: "Convocatoria en
+  // curso" con punto): se deriva de las juntas ya cargadas, nunca
   // de datos inventados; sin datos, no se pinta.
   const meetings = data?.meetings ?? [];
   const hasInProgress = meetings.some((m) => m.state === "IN_PROGRESS");
@@ -175,7 +175,7 @@ export default function MeetingsView() {
     </span>
   ) : null;
 
-  // Hero «próxima convocatoria» (mockup: SECTION 1): la junta en
+  // Hero "próxima convocatoria" (mockup: SECTION 1): la junta en
   // curso o la programada más próxima de la página cargada.
   const upcoming =
     (hasInProgress
@@ -322,7 +322,7 @@ export default function MeetingsView() {
               <div className={styles["main-col"]}>
                 {hero}
                 {/* Cabecera de sección con recuento (mockup: título +
-                    píldora «N Acuerdos» + matiz a la derecha). */}
+                    píldora "N Acuerdos" + matiz a la derecha). */}
                 <div className={styles["list-header"]}>
                   <div className={styles["list-heading"]}>
                     <h2 className={styles["list-title"]}>

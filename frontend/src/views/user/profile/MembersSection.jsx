@@ -131,7 +131,7 @@ function HousingCell({ communityId, member, onSaved }) {
 }
 
 /**
- * Sección «Miembros» del perfil (`GET /communities/:id/members`).
+ * Sección "Miembros" del perfil (`GET /communities/:id/members`).
  *
  * Listado paginado con la URL como estado (`page`/`limit`), como el
  * resto de listas del proyecto. Con rol `PRESIDENT` se habilita la

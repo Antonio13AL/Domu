@@ -15,8 +15,8 @@
 //   · 401 si no hay `req.user` (se olvidó `authenticateToken`).
 //   · 403 `FORBIDDEN` si el rol no está en la lista blanca.
 //
-// Los mensajes son genéricos: no distinguen entre «token inválido»,
-// «cuenta desactivada» y «usuario inexistente» ante el cliente.
+// Los mensajes son genéricos: no distinguen entre «token inválido",
+// "cuenta desactivada" y "usuario inexistente" ante el cliente.
 // =============================================================
 
 import { isRole } from "../enums/Role.js";

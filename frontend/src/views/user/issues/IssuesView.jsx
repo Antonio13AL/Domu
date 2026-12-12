@@ -577,7 +577,7 @@ function technicianInitials(name) {
  *
  * Cada registro es un enlace que lleva la selección a la URL
  * (`?issue=<id>`), de modo que la ficha de la derecha se puede
- * enlazar y el botón «atrás» recorre la cola. La fila seleccionada
+ * enlazar y el botón "atrás" recorre la cola. La fila seleccionada
  * se marca con `aria-current` y realza el borde, como en la
  * referencia `examples/indicencias.html`.
  *
@@ -1225,7 +1225,7 @@ export default function IssuesView() {
     });
   }, [communityId, communityName]);
 
-  // Atajos de la referencia: ⌘F/Ctrl+F enfoca la búsqueda y «N»
+  // Atajos de la referencia: ⌘F/Ctrl+F enfoca la búsqueda y "N"
   // abre el alta; nunca se disparan mientras se escribe en un campo.
   useEffect(() => {
     const onKeyDown = (event) => {

@@ -7,7 +7,7 @@
 //
 // · Delega en `checkDatabaseConnection()` (`config/database.js`),
 //   la misma función que usa `server.js` al arrancar: así existe
-//   una sola definición de «la base de datos está viva» en todo el
+//   una sola definición de "la base de datos está viva" en todo el
 //   proyecto (SQL `SELECT VERSION()` ya existente, sin escribir
 //   consultas nuevas ni `SELECT *`).
 // · Devuelve un resultado y no lanza: que la BD no responda es
@@ -29,7 +29,7 @@ export class HealthRepository {
    * Método: ping
    * Propósito: comprobar que MySQL acepta consultas.
    * @returns {Promise<{ database: "ok" | "error" }>} Estado del
-   * sondeo. `error` significa «la BD no responde», sin detalle.
+   * sondeo. `error` significa "la BD no responde", sin detalle.
    * -----------------------------------------------------------------
    */
   async ping() {

@@ -3,8 +3,8 @@
 // =============================================================
 //
 // Tanto las reuniones como las votaciones se acotan a una comunidad
-// (`users.id_community`) y distinguen al «Admin» (PRESIDENT) del
-// «Miembro» (NEIGHBOR) según la leyenda de roles. Esas
+// (`users.id_community`) y distinguen al "Admin" (PRESIDENT) del
+// "Miembro" (NEIGHBOR) según la leyenda de roles. Esas
 // dos reglas viven aquí, en un único sitio, para que los servicios
 // de cada dominio no acaben con copias que divergen.
 //

@@ -11,7 +11,7 @@ import styles from './IconButton.module.css';
  * Altura 40 px (misma línea base que `Button`).
  *
  * @param {Object} props
- * @param {string} props.label - Nombre accesible en español (p. ej. «Cerrar»).
+ * @param {string} props.label - Nombre accesible en español (p. ej. "Cerrar").
  * @param {'primary'|'secondary'|'ghost'} [props.variant='secondary'] - Variante visual.
  * @param {'button'|'submit'|'reset'} [props.type='button'] - Tipo nativo del botón.
  * @param {boolean} [props.disabled] - Estado deshabilitado.

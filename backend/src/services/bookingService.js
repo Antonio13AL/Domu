@@ -387,7 +387,7 @@ export class BookingService {
   /**
    * -----------------------------------------------------------------
    * Método: #assertOwnerOrPresident
-   * Propósito: aplicar el alcance «Owner/Admin» de las reservas
+   * Propósito: aplicar el alcance "Owner/Admin" de las reservas
    * (`GET`, `PATCH` y `DELETE /bookings/:bookingId`).
    * @param {object} row - Fila de `bookings`.
    * @param {number} userId - Usuario autenticado.

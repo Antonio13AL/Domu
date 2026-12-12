@@ -88,10 +88,10 @@ export function formatDateTime(value) {
 }
 
 /**
- * Etiqueta de tiempo relativo en español («hace 3 horas», «ayer»).
+ * Etiqueta de tiempo relativo en español ("hace 3 horas", "ayer").
  *
  * Usa `Intl.RelativeTimeFormat` con `numeric: 'auto'`, que en español
- * produce la forma natural («ahora», «hace 2 días», «ayer»). El
+ * produce la forma natural ("ahora", "hace 2 días", "ayer"). El
  * resultado se usa junto a la fecha absoluta, nunca en su lugar.
  *
  * @param {string|number|Date} value - Instante a describir.
@@ -224,7 +224,7 @@ const VOTE_OPTION_LABELS = Object.freeze({
 /**
  * Etiqueta en español de una opción de voto.
  *
- * `NULL` es «voto en blanco» (distinto de la abstención: el backend
+ * `NULL` es "voto en blanco" (distinto de la abstención: el backend
  * exige una de las tres opciones como respuesta).
  *
  * @param {string} option - Opción del enum del backend.

@@ -25,7 +25,7 @@ export default function ProtectedRoute({ children }) {
 
   // La sesión persistida todavía no se ha revalidado contra
   // `/auth/me`: se espera antes de decidir, para no pintar las vistas
-  // con datos obsoletos (p. ej. «Sin comunidad asignada») mientras el
+  // con datos obsoletos (p. ej. "Sin comunidad asignada") mientras el
   // token sigue siendo válido.
   if (isHydrating) {
     return (

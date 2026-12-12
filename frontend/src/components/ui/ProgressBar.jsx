@@ -18,7 +18,7 @@ import styles from "./ProgressBar.module.css";
  *   [props.segments] - Segmentos apilados en orden (para barras
  *   comparativas: votos a favor/en contra, reparto por estados…).
  * @param {string} [props.label] - Nombre accesible de la barra
- *   (`aria-label`), p. ej. «Fondo de reserva: 82% del objetivo».
+ *   (`aria-label`), p. ej. "Fondo de reserva: 82% del objetivo".
  * @param {'primary'|'success'|'danger'} [props.variant='primary'] - Color
  *   del segmento único (o de los segmentos sin `variant` propia).
  * @param {string} [props.className] - Clase adicional para maquetación.

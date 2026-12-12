@@ -11,7 +11,7 @@ import { validateMemberLink } from "../../../utils/validators.js";
 import styles from "./AddMemberModal.module.css";
 
 /**
- * Diálogo «Vincular miembro» (`POST /communities/:id/members`,
+ * Diálogo "Vincular miembro" (`POST /communities/:id/members`,
  * solo `PRESIDENT`).
  *
  * El contrato admite `id_user` + `housing` opcional; la búsqueda de

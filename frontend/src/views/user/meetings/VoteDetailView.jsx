@@ -54,11 +54,11 @@ const TALLY_OPTIONS = Object.freeze(["AGREE", "DISAGREE", "NULL"]);
  * - Estado visible: tras un `PUT` exitoso la respuesta se guarda
  *   en estado local y sustituye al formulario con `Alert` `role="status"`
  *   (la etiqueta de la opción y el momento). No existe un `GET` de
- *   «mi respuesta»: tras recargar no puede mostrarse el voto previo,
+ *   "mi respuesta": tras recargar no puede mostrarse el voto previo,
  *   y el segundo intento cae en el `409` descrito arriba (gap del
  *   backend, igual que en la asistencia).
  *
- * El `h1` (título de la votación, con «Detalle de votación» mientras
+ * El `h1` (título de la votación, con "Detalle de votación" mientras
  * carga) vive fuera de `AsyncState`, igual que en el detalle de junta.
  *
  * @returns {JSX.Element} Detalle con un único `h1`.

@@ -48,7 +48,7 @@ export class DashboardRepository {
    * Método: countIssuesByStatusForUser
    * Propósito: KPI del panel de vecino — incidencias que él mismo
    * abrió en la comunidad, agrupadas por estado. Con `PENDING` +
-   * `IN_PROGRESS` el servicio calcula las «abiertas».
+   * `IN_PROGRESS` el servicio calcula las "abiertas".
    * @param {number} communityId - `issues.id_community`.
    * @param {number} userId - `issues.id_user`.
    * @returns {Promise<Array<{ status: string, total: number }>>}
@@ -69,8 +69,8 @@ export class DashboardRepository {
    * -----------------------------------------------------------------
    * Método: countBookingsByStatus
    * Propósito: KPI del panel presidencial — reservas de la
-   * comunidad agrupadas por estado. El «pendiente de
-   * aprobar» es el elemento `PENDING` del resultado.
+   * comunidad agrupadas por estado. El "pendiente de
+   * aprobar" es el elemento `PENDING` del resultado.
    * @param {number} communityId - `bookings.id_community`.
    * @returns {Promise<Array<{ status: string, total: number }>>}
    * -----------------------------------------------------------------
@@ -110,7 +110,7 @@ export class DashboardRepository {
    * -----------------------------------------------------------------
    * Método: listUpcomingMeetings
    * Propósito: reuniones por venir de la comunidad, la
-   * primera de las cuales es la «próxima reunión» del panel.
+   * primera de las cuales es la "próxima reunión" del panel.
    * @param {number} communityId - `meetings.id_community`.
    * @param {object} [params] - Parámetros ya validados.
    * @param {string} params.fromDate - Hoy en `YYYY-MM-DD`.
@@ -135,7 +135,7 @@ export class DashboardRepository {
    * Método: findNextBookingForUser
    * Propósito: próxima reserva del vecino (PENDING/CONFIRMED) que
    * aún no ha terminado: o es de un día posterior, o es de hoy y su
-   * hora de fin todavía no ha pasado. Es la «próxima reserva» del
+   * hora de fin todavía no ha pasado. Es la "próxima reserva" del
    * panel de vecino.
    * @param {number} communityId - `bookings.id_community`.
    * @param {number} userId - `bookings.id_user`.
@@ -207,7 +207,7 @@ export class DashboardRepository {
    * -----------------------------------------------------------------
    * Método: countOpenVotesForUser
    * Propósito: votaciones abiertas de la comunidad a las que el
-   * vecino todavía no ha respondido (KPI «votaciones pendientes»).
+   * vecino todavía no ha respondido (KPI "votaciones pendientes").
    * La exclusion se hace con `LEFT JOIN … IS NULL`, así no hay
    * subconsulta correlacionada ni doble conteo.
    * @param {number} communityId - `meetings.id_community`.

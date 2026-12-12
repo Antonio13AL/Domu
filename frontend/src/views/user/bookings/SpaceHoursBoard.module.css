@@ -1,0 +1,190 @@
+/* ============================================================
+   Tarjetas de disponibilidad por espacio — SpaceHoursBoard
+   ------------------------------------------------------------
+   Sección del listado `/bookings`: una tarjeta StatCard por
+   espacio (mismo estilo que la fila de indicadores del panel)
+   con las horas del día: libres en verde y ocupadas en gris
+   apagado. El cromado de la tarjeta lo aporta StatCard.
+   ============================================================ */
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+.title {
+  margin: 0;
+  font-size: var(--font-size-h3);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-text-main);
+}
+.lead {
+  margin: var(--space-xs) 0 0;
+  font-size: var(--font-size-body-sm);
+  line-height: var(--line-height-body);
+  color: var(--color-text-slate);
+}
+/* ------------------------------------------------------------
+   Stepper de fecha (patrón de AvailabilityGrid)
+   ------------------------------------------------------------ */
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.step-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-text-slate);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+.step-button:hover:not(:disabled) {
+  background-color: var(--color-surface-dim);
+  color: var(--color-text-main);
+}
+.step-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.step-button:focus-visible {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+.step-icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.step-icon--prev {
+  width: 1.125rem;
+  height: 1.125rem;
+  transform: rotate(180deg);
+}
+.date {
+  min-width: 12rem;
+  text-align: center;
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-dark-slate);
+}
+/* ------------------------------------------------------------
+   Leyenda (el color no va solo: texto visible + sr-only)
+   ------------------------------------------------------------ */
+.legend {
+  display: flex;
+  gap: var(--space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-size: var(--font-size-label-sm);
+  color: var(--color-text-slate);
+}
+.dot {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: var(--radius-full);
+}
+.dotFree {
+  background-color: var(--color-success);
+}
+.dotBusy {
+  background-color: var(--color-border-strong);
+}
+/* ------------------------------------------------------------
+   Rejilla de tarjetas
+   ------------------------------------------------------------ */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--space-md);
+}
+/* ------------------------------------------------------------
+   Horas de cada tarjeta: libres en verde, ocupadas en gris
+   apagado (la insignia y el texto oculto refuerzan el estado)
+   ------------------------------------------------------------ */
+.hours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hour {
+  padding: 0.125rem var(--space-sm);
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-medium);
+}
+.hour--free {
+  background-color: var(--color-success-bg);
+  border-color: var(--color-success-border);
+  color: var(--color-success-text);
+}
+.hour--busy {
+  background-color: var(--color-surface-dim);
+  border-color: var(--color-border);
+  color: var(--color-text-dark-slate);
+}
+.noSlots {
+  margin: 0;
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-slate);
+}
+/* ------------------------------------------------------------
+   Enlace "Reservar" al pie de la tarjeta
+   ------------------------------------------------------------ */
+.cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-primary);
+  text-decoration: none;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+.cta:hover {
+  background-color: var(--color-info-bg);
+  border-color: var(--color-secondary);
+}
+.cta:focus-visible {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+/* Objetivo táctil ≥ 44 px en móvil o puntero grueso. */
+@media (max-width: 767px), (pointer: coarse) {
+  .cta {
+    min-height: 44px;
+  }
+  .step-button {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}

@@ -1,7 +1,7 @@
 /**
  * Hook `useDocumentTitle`: título accesible de la página.
  *
- * Escribe `«Título · Domu»` en `document.title` mientras la vista esté
+ * Escribe `"Título · Domu"` en `document.title` mientras la vista esté
  * montada y restaura el título anterior al desmontar, para que la navegación
  * entre rutas no deje textos obsoletos en el historial del navegador.
  */

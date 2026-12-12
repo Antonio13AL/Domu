@@ -5,8 +5,8 @@ import styles from './ErrorBoundary.module.css';
 /**
  * Límite de errores de render de la aplicación.
  *
- * Excepción deliberada a la regla «solo componentes funcionales con
- * hooks»: React no expone ningún hook para capturar errores de render
+ * Excepción deliberada a la regla "solo componentes funcionales con
+ * hooks": React no expone ningún hook para capturar errores de render
  * (`getDerivedStateFromError` y `componentDidCatch` existen únicamente en
  * componentes de clase) y este es su uso canónico. Es la única clase del
  * proyecto.

@@ -22,8 +22,9 @@ import {
 import { useUiStore } from "../../../stores/uiStore.js";
 import { formatDate, formatTime, getBookingStatusLabel } from "../../../utils/formatters.js";
 import { ROLES } from "../../../utils/permissions.js";
-import AvailabilityGrid from "./AvailabilityGrid.jsx";
+import SpaceHoursBoard from "./SpaceHoursBoard.jsx";
 import styles from "./BookingsView.module.css";
+import { useSpacesQuery } from "./useSpacesQuery.jsx";
 
 /** Estado inicial de la paginación mientras la URL no lo indique. */
 const DEFAULT_LIMIT = 20;
@@ -239,11 +240,10 @@ export default function BookingsView() {
   useDocumentTitle("Reservas");
   const membership = useCommunityStore(selectMembership);
   const communityId = membership?.id_community ?? null;
+  // Catálogo real que consumen las tarjetas de disponibilidad.
+  const spaces = useSpacesQuery(communityId);
   const { user, role } = useAuth();
   const isPresident = role === ROLES.PRESIDENT;
-
-  /** Turno elegido en la rejilla de disponibilidad (el alta llega después). */
-  const [selectedSlot, setSelectedSlot] = useState(null);
 
   /** Fila/acción en curso (`id:estado`), para el texto del botón. */
   const [busyKey, setBusyKey] = useState(null);
@@ -280,12 +280,6 @@ export default function BookingsView() {
   const { data, loading, error, execute } = useApi(fetchBookings, {
     immediate: false,
   });
-
-  // Reservas propias de la página cargada: la rejilla de disponibilidad
-  // las marca como "Tu reserva" en lugar de "No disponible".
-  const ownBookingIds = (data?.bookings ?? [])
-    .filter((booking) => booking.id_user === user?.id_user)
-    .map((booking) => booking.id_booking);
 
   // La URL manda: cada cambio de página, límite o filtro reconsulta con
   // cancelación de la petición anterior (useApi). `status` y `space` van
@@ -431,23 +425,10 @@ export default function BookingsView() {
         ))}
       </ul>
 
-      {/* Disponibilidad: espacio + día + turnos libres, previa al alta. */}
-      <AvailabilityGrid
-        communityId={communityId}
-        ownBookingIds={ownBookingIds}
-        selected={selectedSlot}
-        onSelect={setSelectedSlot}
-      />
-
-      {selectedSlot ? (
-        <p className={styles.selection} role="status">
-          Turno elegido:{" "}
-          <strong>
-            {selectedSlot.start_time} — {selectedSlot.end_time}
-          </strong>{" "}
-          · {selectedSlot.space_name} · {formatDate(selectedSlot.booking_date)}
-        </p>
-      ) : null}
+      {/* Disponibilidad en tarjetas: horas libres/ocupadas por espacio.
+          La creación de la reserva vive en `/bookings/new` (enlace
+          "Reservar" de cada tarjeta). */}
+      <SpaceHoursBoard communityId={communityId} spaces={spaces} />
 
       {/* Filtros de espacio y estado (asociación explícita label/control). */}
       <div

@@ -8,7 +8,7 @@
  * escribe en cada pulsación con `replace` pero la consulta espera
  * al debounce, y un deduplicador por clave evita tanto las
  * consultas intermedias mientras se teclea como los dobles envíos
- * cuando el debounce se vacía tras un «limpiar».
+ * cuando el debounce se vacía tras un "limpiar".
  *
  * @returns {Object} Parámetros actuales, estado de la consulta y
  *   mutadores (`page`/`limit`/filtros/búsqueda/limpiar) más `retry`.
@@ -45,7 +45,7 @@ export function useIssuesQuery() {
   const order = searchParams.get("order") === "asc" ? "asc" : "desc";
   const debouncedSearch = useDebounce(search, SEARCH_DEBOUNCE_MS);
 
-  // Con la búsqueda vacía no se espera al debounce: «limpiar» debe
+  // Con la búsqueda vacía no se espera al debounce: "limpiar" debe
   // surtir efecto en la misma consulta (el texto tecleado sí espera).
   const effectiveSearch = search === "" ? "" : debouncedSearch;
   const filters = {
@@ -70,7 +70,7 @@ export function useIssuesQuery() {
 
   // Deduplicador: solo consulta cuando cambia algo real (comunidad,
   // página, límite, texto efectivo o un filtro). Sin él, vaciar el
-  // debounce tras «limpiar» dispararía una segunda consulta idéntica
+  // debounce tras "limpiar" dispararía una segunda consulta idéntica
   // y un filtro cambiado dentro de la ventana del debounce viajaría
   // con el texto anterior.
   const fetchKeyRef = useRef(null);
@@ -105,7 +105,7 @@ export function useIssuesQuery() {
       // Si al limpiar el efecto la consulta sigue en vuelo, la
       // cancelación (p. ej. el doble montaje de StrictMode en
       // desarrollo) deja la clave obsoleta: el montaje siguiente debe
-      // volver a consultar en lugar de quedarse en «Cargando…».
+      // volver a consultar en lugar de quedarse en "Cargando…".
       if (pendingRef.current) fetchKeyRef.current = null;
     };
   }, [communityId, page, limit, effectiveSearch, status, priority, category, order, execute]);

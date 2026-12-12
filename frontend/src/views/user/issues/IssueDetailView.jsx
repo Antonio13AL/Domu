@@ -421,7 +421,7 @@ function IssueUpdatesLog({ issueId, canComment }) {
  * rejilla de metadatos, descripción, **traza de cinco etapas**,
  * evidencias, **bitácora de comunicaciones** y bandeja de acciones;
  * por debajo, el **historial** de hitos. La edición sigue siendo
- * inline (bandeja «Editar») con las mismas reglas que el backend:
+ * inline (bandeja "Editar") con las mismas reglas que el backend:
  * presidente siempre, autor solo en `PENDING`.
  *
  * Un `403` de lectura o de escritura lo resuelve `OwnerGuard`

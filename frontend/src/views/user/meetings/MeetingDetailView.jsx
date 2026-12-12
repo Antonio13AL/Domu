@@ -86,13 +86,13 @@ const ATTENDEE_COLUMNS = [
  *   anticipación de esa regla y el `409` se pinta si llega igual — la
  *   carrera entre carga y clic). La respuesta confirma el estado
  *   registrado (`attendance_status` + `confirmed_at`); **no existe un
- *   GET de «mi asistencia»**, así que antes de confirmar no se puede
+ *   GET de "mi asistencia"**, así que antes de confirmar no se puede
  *   mostrar el estado previo.
  * - **Listado de asistencia** (`GET …/attendance`): solo `PRESIDENT`
  *   (la ruta es `presidentOnly`); sin esta comprobación el backend
  *   respondería 403, así que la vista no lo pide nunca a un vecino.
  *
- * El `h1` (título de la junta, con «Detalle de junta» mientras carga)
+ * El `h1` (título de la junta, con "Detalle de junta" mientras carga)
  * vive fuera de `AsyncState` para que la página siempre tenga encabezado.
  *
  * @returns {JSX.Element} Detalle con un único `h1`.

@@ -125,7 +125,7 @@ export function normalizeTime(value) {
  * Función: normalizeDateTime
  * Propósito: validar y normalizar una fecha y hora a UTC en
  * `YYYY-MM-DD HH:mm:ss`. Si el valor trae zona horaria se convierte;
- * si viene «desnudo» se interpreta como hora UTC (la API trabaja en
+ * si viene "desnudo" se interpreta como hora UTC (la API trabaja en
  * UTC), de modo que el resultado es determinista.
  * @param {unknown} value - Valor recibido.
  * @returns {null | string} Fecha y hora normalizada o `null`.

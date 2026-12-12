@@ -12,7 +12,7 @@
 // reuniones y votaciones, porque este router cuelga de la raíz de
 // `/api/v1`.
 //
-// «Miembro» = pertenencia activa a la comunidad; quien no tiene
+// "Miembro" = pertenencia activa a la comunidad; quien no tiene
 // comunidad recibe 403 genérico sin revelar siquiera su existencia.
 // Aquí solo se autentica el token y no se exige rol: son los dos
 // roles existentes y cada uno recibe su propio bloque de KPIs. Sin

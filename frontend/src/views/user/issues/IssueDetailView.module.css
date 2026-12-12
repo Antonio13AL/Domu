@@ -111,7 +111,7 @@
   color: var(--color-text-dark-slate);
 }
 
-/* Id en mono azul, como «ID INCIDENCIA #INC-204» de la referencia. */
+/* Id en mono azul, como "ID INCIDENCIA #INC-204" de la referencia. */
 .idMono {
   font-family: var(--font-family-code);
   font-size: var(--font-size-label);

@@ -168,7 +168,7 @@ export class CommunityService {
       const membership = await this.#communityRepository.findUserCommunityId(requester.id);
 
       if (!membership || !membership.id_community) {
-        // Sin comunidad no hay nada que mostrar y no se debe caer a «todas las comunidades».
+        // Sin comunidad no hay nada que mostrar y no se debe caer a "todas las comunidades".
         return {
           communities: [],
           pagination: buildPagination({ page: params.page, limit: params.limit, total: 0 }),
@@ -569,7 +569,7 @@ export class CommunityService {
 
     await this.#communityRepository.unlinkMember(community.id_community, idUser);
 
-    // Tras desvincular ya no es «miembro de esta comunidad»: Se relee por `id_user` para devolver el estado final.
+    // Tras desvincular ya no es "miembro de esta comunidad": Se relee por `id_user` para devolver el estado final.
     const row = await this.#communityRepository.findUserById(idUser);
 
     return { member: UserModel.toSafeUser(row) };

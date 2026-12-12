@@ -19,8 +19,8 @@
 // | GET    | /votes/:voteId/results          | Admin/Miembro   | Resultados (vecino: CLOSED) |
 //
 // Las etiquetas de rol son:
-// «Miembro» = NEIGHBOR y «Admin» = PRESIDENT. Las rutas «Miembro/
-// Admin» solo exigen token: la pertenencia a la comunidad se
+// "Miembro" = NEIGHBOR y "Admin" = PRESIDENT. Las rutas "Miembro/
+// Admin" solo exigen token: la pertenencia a la comunidad se
 // comprueba en el servicio, que es donde está la fila `users`.
 //
 // Sin lógica de negocio: solo middlewares y controlador. El rol se

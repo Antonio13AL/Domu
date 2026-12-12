@@ -118,7 +118,7 @@ export default function Topbar() {
     .toUpperCase();
   const roleLabel = user?.role ? (ROLE_LABELS[user.role] ?? null) : null;
 
-  // Migas: «Inicio» siempre; la ruta actual se añade cuando no es la raíz.
+  // Migas: "Inicio" siempre; la ruta actual se añade cuando no es la raíz.
   const crumbs = [{ label: ROUTE_LABELS['/'], to: '/' }];
   if (location.pathname !== '/') {
     crumbs.push({ label: ROUTE_LABELS[location.pathname] ?? location.pathname });

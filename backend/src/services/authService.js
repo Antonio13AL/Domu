@@ -3,7 +3,7 @@
 // =============================================================
 //
 // Reglas de seguridad aplicadas aquí:
-//   · Un solo mensaje de credenciales para «correo inexistente»,
+//   · Un solo mensaje de credenciales para "correo inexistente",
 //     "contraseña incorrecta" y "cuenta desactivada": no se revela
 //     si un correo existe.
 //   · Ante un correo desconocido se ejecuta un hash de relleno para
@@ -54,7 +54,7 @@ export class AuthService {
     const user = await this.#authRepository.findActiveUserById(id);
 
     if (!user) {
-      // Mismo mensaje para «no existe» y «desactivada»: no se
+      // Mismo mensaje para "no existe" y "desactivada": no se
       // revela información sobre cuentas.
       throw AppError.unauthorized("La cuenta asociada al token no existe o no está activa.");
     }

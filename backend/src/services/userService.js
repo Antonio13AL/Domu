@@ -55,8 +55,8 @@ export class UserService {
    * -----------------------------------------------------------------
    * Método: #requesterCommunityId
    * Propósito: recuperar la comunidad del presidente que llama. La
-   * gestión de usuarios está acotada a ella («the president manages
-   * their community»): sin comunidad no hay nada que gestionar.
+   * gestión de usuarios está acotada a ella ("the president manages
+   * their community"): sin comunidad no hay nada que gestionar.
    * @param {number} requesterId - `req.user.id`.
    * @returns {Promise<number | null>} `id_community` o `null`.
    * @throws {AppError} 401 si la cuenta no existe o está inactiva.

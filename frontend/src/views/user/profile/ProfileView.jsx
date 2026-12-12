@@ -36,7 +36,7 @@ import styles from "./ProfileView.module.css";
  * éxito refresca la sesión con `authStore.setUser` para que el
  * `Topbar` refleje los cambios sin recargar.
  *
- * La sección «Cambiar contraseña» (`PATCH /auth/me/password`) sigue
+ * La sección "Cambiar contraseña" (`PATCH /auth/me/password`) sigue
  * el mismo patrón con su propio estado: validación espejo de
  * `UserModel.validatePasswordChange` (más la confirmación, que es
  * solo cliente porque el contrato es `additionalProperties: false`),

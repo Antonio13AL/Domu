@@ -15,8 +15,8 @@
 //       - `PRESIDENT`: métricas de la comunidad (incidencias y
 //         reservas por estado, miembros activos por rol, próximas
 //         reuniones y votaciones abiertas).
-//   · «Abierta» significa `PENDING` o `IN_PROGRESS` en incidencias;
-//     «pendiente de aprobar» es la reserva en `PENDING`.
+//   · "Abierta" significa `PENDING` o `IN_PROGRESS` en incidencias;
+//     "pendiente de aprobar" es la reserva en `PENDING`.
 //   · El reloj (hoy, hora actual y marca UTC) se calcula aquí con
 //     `utils/datetime.js` y se pasa al repositorio, de modo que los
 //     tests pueden fijarlo sin tocar el sistema.
@@ -31,7 +31,7 @@ import { currentTimestamp, formatDate, formatTime, toUtcString } from "../utils/
 import { DashboardRepository } from "../repositories/dashboardRepository.js";
 import { MembershipService } from "./membershipService.js";
 
-/** Estados de incidencia que cuentan como «abiertas». */
+/** Estados de incidencia que cuentan como "abiertas". */
 const OPEN_ISSUE_STATES = Object.freeze([IssueStatus.PENDING, IssueStatus.IN_PROGRESS]);
 
 /** Estados de reserva, en el orden en que se devuelven los totales. */
@@ -60,7 +60,7 @@ const TIMESTAMP_PATTERN = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
 /**
  * -----------------------------------------------------------------
  * Función: countOpenIssues
- * Propósito: sumar los totales de los estados «abiertos» de una
+ * Propósito: sumar los totales de los estados "abiertos" de una
  * agrupación `[{ status, total }]`.
  * @param {Array<{ status: string, total: number }>} rows - Agregados.
  * @returns {number} Cantidad de incidencias abiertas.
@@ -195,8 +195,8 @@ export class DashboardService {
    * Método: #buildClock
    * Propósito: fijar la referencia temporal de los KPIs. Por
    * defecto se usa el reloj actual en UTC; los tests pueden
-   * inyectar una marca exacta para que «próxima reunión» o «próxima
-   * reserva» no dependan del día en que se ejecuten.
+   * inyectar una marca exacta para que "próxima reunión" o "próxima
+   * reserva" no dependan del día en que se ejecuten.
    * @param {null | string} now - Marca `YYYY-MM-DD HH:mm:ss`.
    * @returns {{ now: string, fromDate: string, nowTime: string }}
    * @throws {AppError} 400 si la marca inyectada no tiene el formato.

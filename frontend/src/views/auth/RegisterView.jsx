@@ -16,7 +16,7 @@ import styles from "./RegisterView.module.css";
 
 /**
  * Campos que el backend puede nombrar en `details.errors` del `400`,
- * en orden de coincisión («código de invitación» va primero para no
+ * en orden de coincisión ("código de invitación" va primero para no
  * pisar a ningún otro).
  * @type {Array<[string, string]>}
  */
@@ -52,7 +52,7 @@ function matchErrorField(text) {
  * mockup: no existen en el contrato y enviarlos sería `400`.
  *
  * Adaptaciones documentadas:
- * - «Nombre completo» del mockup → **dos campos** `Nombre` y `Apellidos`
+ * - "Nombre completo" del mockup → **dos campos** `Nombre` y `Apellidos`
  *   (el contrato exige las claves `name` y `surname`; no se divide ninguna
  *   cadena en cliente).
  * - Enlaces legales sin página propia: en lugar de `href="#"` son
@@ -181,7 +181,7 @@ export default function RegisterView() {
         invite_code: form.inviteCode.trim() || null,
       });
       // Éxito: sesión activa y persistida; `RoleRedirect` resuelve el
-      // panel del rol en `/`. `replace` evita que «atrás» reabra el alta.
+      // panel del rol en `/`. `replace` evita que "atrás" reabra el alta.
       navigate("/", { replace: true });
     } catch (apiError) {
       paintRegisterError(apiError);
