@@ -1,0 +1,93 @@
+/* ============================================================
+   BookingCreateView — alta de reserva de espacio común
+   ------------------------------------------------------------
+
+
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.eyebrow {
+  margin: 0;
+  font-family: var(--font-family-code);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-secondary);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-text-main);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.lead {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--color-text-muted);
+}
+
+/* Formulario: superficie con borde, como el resto de vistas. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Campos en rejilla: de 1 columna a 4 en escritorio. */
+.row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-md);
+}
+
+@media (min-width: 640px) {
+  .row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--color-border);
+}
+
+/* Apoyo dentro del aviso de solapamiento: refuerza el siguiente paso. */
+.conflict-hint {
+  margin: var(--space-sm) 0 0;
+  font-size: var(--font-size-body-sm);
+  color: var(--color-danger-text);
+}
+
+/* Apilado en móvil para que los botones ocupen el ancho completo. */
+@media (max-width: 479px) {
+  .actions > * {
+    flex: 1 1 auto;
+  }
+}

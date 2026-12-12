@@ -21,6 +21,9 @@ const IssueDetailView = lazy(() =>
 const BookingsView = lazy(() =>
   import("./views/user/bookings/BookingsView.jsx")
 );
+const BookingCreateView = lazy(() =>
+  import("./views/user/bookings/BookingCreateView.jsx")
+);
 const MeetingsView = lazy(() => import("./views/user/meetings/MeetingsView.jsx"));
 const MeetingCreateView = lazy(() =>
   import("./views/user/meetings/MeetingCreateView.jsx")
@@ -110,6 +113,8 @@ export default function App() {
                 <Route path="/issues/:issueId" element={<IssueDetailView />} />
                 {/* Reservas de espacios comunes (listado role-aware) */}
                 <Route path="/bookings" element={<BookingsView />} />
+                {/* Alta de reserva (formulario con validación en cliente) */}
+                <Route path="/bookings/new" element={<BookingCreateView />} />
                 {/* Juntas y votaciones de la comunidad (listado paginado) */}
                 <Route path="/meetings" element={<MeetingsView />} />
                 {/* Convocatoria de juntas (solo presidentes) */}

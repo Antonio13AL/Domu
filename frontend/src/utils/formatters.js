@@ -244,3 +244,36 @@ export function getRoleLabel(role) {
   if (!role) return null;
   return ROLE_LABELS[role] ?? role;
 }
+
+/**
+ * Hoy en formato `YYYY-MM-DD` según el reloj local.
+ *
+ * Se usa para límites de calendario en la interfaz (fechas pasadas y
+ * antelación máxima): la fecha local nunca es anterior a la del
+ * servidor (que trabaja en UTC), de modo que no bloquea reservas válidas.
+ *
+ * @returns {string} Fecha ISO de calendario.
+ */
+export function todayIso() {
+  const date = new Date();
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+/**
+ * Suma días a una fecha `YYYY-MM-DD` sin desfases de zona horaria.
+ *
+ * @param {string} iso - Fecha de partida.
+ * @param {number} days - Días a sumar (pueden ser negativos).
+ * @returns {string} Fecha resultante en `YYYY-MM-DD`.
+ */
+export function addDaysIso(iso, days) {
+  const [year, month, day] = iso.split('-').map(Number);
+  const date = new Date(year, month - 1, day + days);
+  const nextYear = date.getFullYear();
+  const nextMonth = String(date.getMonth() + 1).padStart(2, '0');
+  const nextDay = String(date.getDate()).padStart(2, '0');
+  return `${nextYear}-${nextMonth}-${nextDay}`;
+}

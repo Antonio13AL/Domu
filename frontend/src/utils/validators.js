@@ -12,6 +12,13 @@
  * validación viven aquí, no en las vistas).
  */
 
+import { addDaysIso, todayIso } from './formatters.js';
+import {
+  BOOKING_MAX_ADVANCE_DAYS,
+  BOOKING_MAX_DURATION_MINUTES,
+  BOOKING_MIN_DURATION_MINUTES,
+} from './constants.js';
+
 /** Longitud máxima del título de una reunión (espejo de `MeetingModel`). */
 const MEETING_TITLE_MAX_LENGTH = 200;
 
@@ -232,4 +239,103 @@ export function validateProfileUpdate({ name, surname, email, phone } = {}) {
   return errors;
 }
 
-export default { sanitizeInternalPath, validateIssueForm, validateMeetingForm, validateProfileUpdate };
+export default {
+  sanitizeInternalPath,
+  validateIssueForm,
+  validateMeetingForm,
+  validateProfileUpdate,
+  validateBookingForm,
+  overlapsInterval,
+  timeToMinutes,
+};
+
+/**
+ * Convierte `HH:mm[:ss]` a minutos desde medianoche para comparar.
+ *
+ * @param {unknown} value - Candidato a hora.
+ * @returns {number} Minutos, o `NaN` si no es una hora reconocible.
+ */
+export function timeToMinutes(value) {
+  if (typeof value !== 'string') return Number.NaN;
+  const match = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(value.trim());
+  if (!match) return Number.NaN;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  return hours * 60 + minutes;
+}
+
+/**
+ * Valida el formulario de reserva con las mismas reglas que
+ * `BookingModel.validateBookingCreate` del backend.
+ *
+ * Reglas cubiertas en cliente: fecha obligatoria y con formato
+ * `YYYY-MM-DD`, sin fechas pasadas y con hasta 30 días de
+ * antelación; horas `HH:mm[:ss]` con `end > start` y duración entre
+ * 30 minutos y 4 horas. El solapamiento es asíncrono (depende de
+ * la disponibilidad del servidor) y se comprueba con
+ * `overlapsInterval` antes de enviar.
+ *
+ * @param {Object} [form] - Valores del formulario.
+ * @param {string} [form.booking_date] - Fecha `YYYY-MM-DD`.
+ * @param {string} [form.start_time] - Hora de inicio `HH:mm[:ss]`.
+ * @param {string} [form.end_time] - Hora de finalización `HH:mm[:ss]`.
+ * @returns {Object<string, string>} Errores por campo (vacío si es válido).
+ */
+export function validateBookingForm({ booking_date, start_time, end_time } = {}) {
+  const errors = {};
+
+  if (!isCalendarDate(booking_date)) {
+    errors.booking_date = 'La fecha debe ser una fecha válida con formato YYYY-MM-DD.';
+  } else {
+    const today = todayIso();
+    if (booking_date < today) {
+      errors.booking_date = 'No se pueden reservar fechas pasadas.';
+    } else if (booking_date > addDaysIso(today, BOOKING_MAX_ADVANCE_DAYS)) {
+      errors.booking_date = `Solo se aceptan reservas con hasta ${BOOKING_MAX_ADVANCE_DAYS} días de antelación.`;
+    }
+  }
+
+  if (!isClockTime(start_time)) {
+    errors.start_time = 'La hora de inicio debe tener formato HH:mm o HH:mm:ss.';
+  }
+
+  if (!isClockTime(end_time)) {
+    errors.end_time = 'La hora de fin debe tener formato HH:mm o HH:mm:ss.';
+  } else if (isClockTime(start_time)) {
+    const duration = (toSeconds(end_time) - toSeconds(start_time)) / 60;
+    if (duration <= 0) {
+      errors.end_time = 'La hora de fin debe ser posterior a la de inicio.';
+    } else if (duration < BOOKING_MIN_DURATION_MINUTES) {
+      errors.end_time = `La duración mínima es de ${BOOKING_MIN_DURATION_MINUTES} minutos.`;
+    } else if (duration > BOOKING_MAX_DURATION_MINUTES) {
+      errors.end_time = `La duración máxima es de ${BOOKING_MAX_DURATION_MINUTES} minutos (4 horas).`;
+    }
+  }
+
+  return errors;
+}
+
+/**
+ * Comprueba si un intervalo solapa con alguna franja ocupada.
+ *
+ * Regla de solape clásica: `inicio < ocupadoFin && ocupadoInicio < fin`
+ * (los extremos compartidos no se solapan, así que un turno que acaba
+ * justo cuando empieza otro es válido).
+ *
+ * @param {string} start_time - Inicio propuesto `HH:mm[:ss]`.
+ * @param {string} end_time - Fin propuesto `HH:mm[:ss]`.
+ * @param {{start_time: string, end_time: string}[]} [occupied] - Franjas ocupadas.
+ * @returns {boolean} `true` si hay solape con alguna ocupada.
+ */
+export function overlapsInterval(start_time, end_time, occupied = []) {
+  const from = timeToMinutes(start_time);
+  const to = timeToMinutes(end_time);
+  if (Number.isNaN(from) || Number.isNaN(to)) return false;
+
+  return occupied.some((item) => {
+    const itemFrom = timeToMinutes(item?.start_time);
+    const itemTo = timeToMinutes(item?.end_time);
+    if (Number.isNaN(itemFrom) || Number.isNaN(itemTo)) return false;
+    return from < itemTo && itemFrom < to;
+  });
+}

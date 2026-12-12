@@ -10,18 +10,9 @@ import {
   BOOKING_SLOT_MINUTES,
   BOOKING_SPACES,
 } from "../../../utils/constants.js";
+import { addDaysIso, todayIso } from "../../../utils/formatters.js";
+import { timeToMinutes } from "../../../utils/validators.js";
 import styles from "./AvailabilityGrid.module.css";
-
-/**
- * Minutos desde medianoche de una cadena `HH:mm`.
- *
- * @param {string} time - Hora del backend (`HH:mm` o `HH:mm:ss`).
- * @returns {number} Minutos.
- */
-function toMinutes(time) {
-  const [hours, minutes] = time.split(":").map(Number);
-  return hours * 60 + minutes;
-}
 
 /**
  * Cadena `HH:mm` a partir de minutos desde medianoche.
@@ -42,8 +33,8 @@ function toTime(totalMinutes) {
  * @type {{start: string, end: string}[]}
  */
 const DAY_SLOTS = (() => {
-  const start = toMinutes(BOOKING_DAY_START);
-  const end = toMinutes(BOOKING_DAY_END);
+  const start = timeToMinutes(BOOKING_DAY_START);
+  const end = timeToMinutes(BOOKING_DAY_END);
   const step = BOOKING_SLOT_MINUTES;
   const slots = [];
   for (let from = start; from + step <= end; from += step) {
@@ -53,37 +44,7 @@ const DAY_SLOTS = (() => {
 })();
 
 /**
- * Fecha local en formato `YYYY-MM-DD`.
- *
- * @param {Date} date - Fecha.
- * @returns {string} Fecha ISO de calendario.
- */
-function toIsoDate(date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-/** Hoy en `YYYY-MM-DD` (hora local, sin desfases de zona horaria). */
-function todayIso() {
-  return toIsoDate(new Date());
-}
-
-/**
- * Suma días a una fecha ISO sin desfases de zona horaria.
- *
- * @param {string} iso - Fecha `YYYY-MM-DD`.
- * @param {number} days - Días a sumar (pueden ser negativos).
- * @returns {string} Fecha resultante.
- */
-function addDays(iso, days) {
-  const [year, month, day] = iso.split("-").map(Number);
-  return toIsoDate(new Date(year, month - 1, day + days));
-}
-
-/**
- * Etiqueta larga en español ("martes, 14 de diciembre").
+ * Etiqueta larga en español («martes, 14 de diciembre»).
  *
  * @param {string} iso - Fecha `YYYY-MM-DD`.
  * @returns {string} Fecha formateada con `Intl`.
@@ -106,10 +67,10 @@ function formatLongDate(iso) {
  * @returns {"free"|"mine"|"busy"} Estado del turno.
  */
 function resolveSlot(slot, occupied, ownBookingIds) {
-  const from = toMinutes(slot.start);
-  const to = toMinutes(slot.end);
+  const from = timeToMinutes(slot.start);
+  const to = timeToMinutes(slot.end);
   const clash = occupied.find(
-    (item) => from < toMinutes(item.end_time) && toMinutes(item.start_time) < to,
+    (item) => from < timeToMinutes(item.end_time) && timeToMinutes(item.start_time) < to,
   );
   if (!clash) return "free";
   return ownBookingIds.includes(clash.id_booking) ? "mine" : "busy";
@@ -129,11 +90,22 @@ const STATE_LABELS = Object.freeze({
  * por delante), consulta `GET /bookings/availability` y pinta la rejilla
  * de turnos del día marcando cada uno como libre, ocupado o como la
  * reserva propia. Un turno libre se puede elegir: la selección se
- * comunica al contenedor mediante `onSelect` (el alta llega con el
- * formulario de reserva).
+ * comunica al contenedor mediante `onSelect`.
+ *
+ * Espacio y día pueden venir controlados desde el contenedor (el
+ * formulario de reserva comparte el mismo estado); si no se pasan, la
+ * rejilla gestiona los suyos.
  *
  * @param {Object} props
  * @param {number|string} props.communityId - Comunidad activa.
+ * @param {string} [props.space] - Espacio controlado.
+ * @param {string} [props.date] - Fecha controlada `YYYY-MM-DD`.
+ * @param {(space: string) => void} [props.onSpaceChange] - Cambio de espacio.
+ * @param {(date: string) => void} [props.onDateChange] - Cambio de fecha.
+ * @param {number} [props.refreshToken] - Contador que fuerza una nueva
+ *   consulta sin tocar espacio ni fecha (p. ej. tras un `409`): la rejilla
+ *   se queda desactualizada si alguien reserva mientras se rellena el
+ *   formulario.
  * @param {number[]} [props.ownBookingIds] - Reservas propias (para resaltarlas).
  * @param {{space_name: string, booking_date: string, start_time: string, end_time: string}|null} [props.selected] - Turno elegido.
  * @param {(slot: object) => void} [props.onSelect] - Callback de selección.
@@ -141,12 +113,32 @@ const STATE_LABELS = Object.freeze({
  */
 export default function AvailabilityGrid({
   communityId,
+  space: controlledSpace,
+  date: controlledDate,
+  onSpaceChange,
+  onDateChange,
+  refreshToken = 0,
   ownBookingIds = [],
   selected = null,
   onSelect,
 }) {
-  const [space, setSpace] = useState(BOOKING_SPACES[0].name);
-  const [date, setDate] = useState(todayIso);
+  const [internalSpace, setInternalSpace] = useState(BOOKING_SPACES[0].name);
+  const [internalDate, setInternalDate] = useState(todayIso);
+
+  const space = controlledSpace ?? internalSpace;
+  const date = controlledDate ?? internalDate;
+
+  /** Aplica un cambio de espacio (controlado o interno). */
+  const changeSpace = (value) => {
+    if (controlledSpace === undefined) setInternalSpace(value);
+    onSpaceChange?.(value);
+  };
+
+  /** Aplica un cambio de fecha (controlado o interno). */
+  const changeDate = (value) => {
+    if (controlledDate === undefined) setInternalDate(value);
+    onDateChange?.(value);
+  };
 
   const fetchAvailability = useCallback(
     (options) =>
@@ -162,15 +154,15 @@ export default function AvailabilityGrid({
   });
 
   // La consulta sigue a la selección de espacio o de día: `execute` tiene
-  // identidad estable, así que `space` y `date` deben figurar en las
-  // dependencias (useApi cancela la petición anterior).
+  // identidad estable, así que `space`, `date` y `refreshToken` deben
+  // figurar en las dependencias (useApi cancela la petición anterior).
   useEffect(() => {
     if (!communityId) return;
     execute();
-  }, [communityId, space, date, execute]);
+  }, [communityId, space, date, refreshToken, execute]);
 
   const minDate = todayIso();
-  const maxDate = addDays(minDate, BOOKING_MAX_ADVANCE_DAYS);
+  const maxDate = addDaysIso(minDate, BOOKING_MAX_ADVANCE_DAYS);
   const canGoPrev = date > minDate;
   const canGoNext = date < maxDate;
 
@@ -184,14 +176,14 @@ export default function AvailabilityGrid({
           </h2>
         </div>
 
-        {/* Navegación de días: de hoy a hoy + 30. */}
+        {/* Navegación de días: de hoy a hoy + 30 (límite del servidor). */}
         <div className={styles.stepper}>
           <button
             type="button"
             className={styles["step-button"]}
             aria-label="Día anterior"
             disabled={!canGoPrev}
-            onClick={() => setDate((current) => addDays(current, -1))}
+            onClick={() => changeDate(addDaysIso(date, -1))}
           >
             <ChevronRightIcon className={styles["step-icon--prev"]} />
           </button>
@@ -203,7 +195,7 @@ export default function AvailabilityGrid({
             className={styles["step-button"]}
             aria-label="Día siguiente"
             disabled={!canGoNext}
-            onClick={() => setDate((current) => addDays(current, 1))}
+            onClick={() => changeDate(addDaysIso(date, 1))}
           >
             <ChevronRightIcon className={styles["step-icon"]} />
           </button>
@@ -220,7 +212,7 @@ export default function AvailabilityGrid({
               type="button"
               className={`${styles.space} ${isActive ? styles["space--active"] : ""}`}
               aria-pressed={isActive}
-              onClick={() => setSpace(item.name)}
+              onClick={() => changeSpace(item.name)}
             >
               <span className={styles["space-name"]}>{item.name}</span>
               <span className={styles["space-detail"]}>{item.detail}</span>
@@ -230,7 +222,7 @@ export default function AvailabilityGrid({
       </div>
 
       {/* Rejilla de turnos: carga, error y contenido con el patrón único.
-          Nunca hay "lista vacía": sin franjas ocupadas todo está libre. */}
+          Nunca hay «lista vacía»: sin franjas ocupadas todo está libre. */}
       <AsyncState
         loading={loading}
         error={error}
