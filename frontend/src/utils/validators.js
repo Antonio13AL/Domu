@@ -239,16 +239,6 @@ export function validateProfileUpdate({ name, surname, email, phone } = {}) {
   return errors;
 }
 
-export default {
-  sanitizeInternalPath,
-  validateIssueForm,
-  validateMeetingForm,
-  validateProfileUpdate,
-  validateBookingForm,
-  overlapsInterval,
-  timeToMinutes,
-};
-
 /**
  * Convierte `HH:mm[:ss]` a minutos desde medianoche para comparar.
  *
@@ -311,6 +301,92 @@ export function validateBookingForm({ booking_date, start_time, end_time } = {})
       errors.end_time = `La duración máxima es de ${BOOKING_MAX_DURATION_MINUTES} minutos (4 horas).`;
     }
   }
+}
+
+/** Longitud mínima de contraseña (espejo de `UserModel.isValidPassword`). */
+const PASSWORD_MIN_LENGTH = 8;
+
+/** Longitud máxima en bytes para que bcrypt no trunque (72). */
+const PASSWORD_MAX_BYTES = 72;
+
+/**
+ * Valida el cambio de contraseña con las mismas reglas y mensajes
+ * que el backend (`UserModel.validatePasswordChange` +
+ * `authService.changePassword`): la actual obligatoria, la nueva con
+ * ≥ 8 caracteres, letra y número (≤ 72 bytes) y distinta de la
+ * actual. `confirm` es solo cliente: el contrato
+ * `PasswordChangeRequest` tiene `additionalProperties: false` y no
+ * admite ese campo en el cuerpo.
+ *
+ * @param {{current_password?: string, new_password?: string, confirm?: string}} values
+ *   Valores del formulario.
+ * @returns {Record<string, string>} Errores por campo (vacío si es válido).
+ */
+export function validatePasswordChange({
+  current_password,
+  new_password,
+  confirm,
+} = {}) {
+  const errors = {};
+
+  if (typeof current_password !== 'string' || current_password.length === 0) {
+    errors.current_password = 'La contraseña actual es obligatoria.';
+  }
+
+  const policyOk =
+    typeof new_password === 'string' &&
+    new_password.length >= PASSWORD_MIN_LENGTH &&
+    new TextEncoder().encode(new_password).length <= PASSWORD_MAX_BYTES &&
+    /[A-Za-z]/.test(new_password) &&
+    /\d/.test(new_password);
+
+  if (!policyOk) {
+    errors.new_password =
+      'La nueva contraseña debe tener al menos 8 caracteres e incluir una letra y un número.';
+  } else if (new_password === current_password) {
+    // Espejo del orden del servicio: primero la política, luego la
+    // comprobación de distinta (el backend solo llega a ella si la
+    // política pasa).
+    errors.new_password = 'La nueva contraseña no puede coincidir con la actual.';
+  }
+
+  if (confirm !== new_password) {
+    errors.confirm = 'Las contraseñas no coinciden.';
+  }
+
+  return errors;
+}
+
+/** Longitud máxima de vivienda (espejo de `CommunityModel.MAX_LENGTHS.housing`). */
+const MEMBER_HOUSING_MAX_LENGTH = 50;
+
+/**
+ * Valida el alta de un miembro con las mismas reglas y mensajes que
+ * `CommunityModel.validateMemberLink` (`POST /communities/:id/members`):
+ * `id_user` obligatorio entero positivo y `housing` opcional de hasta
+ * 50 caracteres (`null` o vacío lo limpian).
+ *
+ * @param {{id_user?: string|number, housing?: string|null}} values
+ *   Valores del formulario (`id_user` llega como texto del input).
+ * @returns {Record<string, string>} Errores por campo (vacío si es válido).
+ */
+export function validateMemberLink({ id_user, housing } = {}) {
+  const errors = {};
+
+  const numericId =
+    typeof id_user === 'string' ? Number(id_user.trim()) : id_user;
+  if (!Number.isSafeInteger(numericId) || numericId < 1) {
+    errors.id_user =
+      'El identificador de usuario es obligatorio y debe ser un número positivo.';
+  }
+
+  if (housing !== undefined && housing !== null && housing !== '') {
+    if (typeof housing !== 'string') {
+      errors.housing = 'La vivienda debe ser texto o null.';
+    } else if (housing.length > MEMBER_HOUSING_MAX_LENGTH) {
+      errors.housing = `La vivienda no puede superar los ${MEMBER_HOUSING_MAX_LENGTH} caracteres.`;
+    }
+  }
 
   return errors;
 }
@@ -339,3 +415,28 @@ export function overlapsInterval(start_time, end_time, occupied = []) {
     return from < itemTo && itemFrom < to;
   });
 }
+
+/**
+ * Valida la edición de vivienda de un miembro con las mismas reglas
+ * y mensajes que `CommunityModel.validateMemberUpdate`
+ * (`PATCH /communities/:id/members/:userId`): solo se valida la
+ * longitud del texto no vacío (el backend acepta `null`/vacío para
+ * limpiar y coopera con `String()` en el servicio).
+ *
+ * @param {{housing?: string|null}} values - Valor del formulario.
+ * @returns {Record<string, string>} Errores por campo (vacío si es válido).
+ */
+export function validateMemberUpdate({ housing } = {}) {
+  const errors = {};
+  if (
+    typeof housing === 'string' &&
+    housing !== '' &&
+    housing.length > MEMBER_HOUSING_MAX_LENGTH
+  ) {
+    errors.housing = `La vivienda no puede superar los ${MEMBER_HOUSING_MAX_LENGTH} caracteres.`;
+  }
+  return errors;
+}
+
+export default { sanitizeInternalPath, validateIssueForm, validateMeetingForm, validateProfileUpdate, validatePasswordChange, validateMemberLink, validateMemberUpdate, overlapsInterval,
+  timeToMinutes, validateBookingForm };
