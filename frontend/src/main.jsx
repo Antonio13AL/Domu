@@ -23,6 +23,13 @@ registerAuthContext({
   onUnauthorized: () => useAuthStore.getState().logout(),
 })
 
+// Restauración de sesión en cargas directas (URL escrita a mano, F5,
+// pestaña nueva): el `authStore` recupera token/user del
+// `localStorage` (persist síncrono), pero la membresía de comunidad
+// vive solo en memoria — `hydrate()` la reconstruye con `GET
+// /auth/me` y revalida el token (401 → purga de sesión).
+void useAuthStore.getState().hydrate()
+
 // Límite de errores en la raíz: captura cualquier fallo de render del
 // árbol (vistas, layouts, guards) y muestra un fallback accesible con
 // reintento en lugar de una pantalla en blanco. El host de toasts vive

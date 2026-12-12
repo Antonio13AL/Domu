@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react';
-import { Outlet, useLocation, useNavigationType } from 'react-router-dom';
-import { useMediaQuery } from '../../hooks/useMediaQuery.jsx';
-import { selectSidebarOpen, useUiStore } from '../../stores/uiStore.js';
-import Sidebar from './Sidebar.jsx';
-import SkipLink from './SkipLink.jsx';
-import Topbar from './Topbar.jsx';
+import { useEffect, useRef } from "react";
+import { Outlet, useLocation, useNavigationType } from "react-router-dom";
+import { useAuth } from "../../hooks/useAuth.jsx";
+import { useMediaQuery } from "../../hooks/useMediaQuery.jsx";
+import { selectSidebarOpen, useUiStore } from "../../stores/uiStore.js";
+import Sidebar from "./Sidebar.jsx";
+import SkipLink from "./SkipLink.jsx";
+import Topbar from "./Topbar.jsx";
 
 /**
  * Posiciones de scroll por clave de historial.
@@ -28,6 +29,12 @@ const scrollPositions = new Map();
  * aquí se pliega al cambiar de ruta, al pasar a escritorio (`useMediaQuery`)
  * y con la tecla `Escape`.
  *
+ * Espera de hidratación: mientras `authStore.isHydrating` (lanzado por
+ * `main.jsx` al arrancar) el `main` muestra el fallback de carga en
+ * lugar de `<Outlet />`. Así, en una carga directa de URL, las vistas
+ * que dependen de la membresía montan con el estado ya restaurado y
+ * nunca llegan a pintar "Sin comunidad asignada".
+ *
  * @param {Object} [props]
  * @param {import('react').ReactNode} [props.children] - Contenido alternativo al `Outlet`.
  * @returns {JSX.Element} Estructura `skip-link` + lateral + barra + `main`.
@@ -37,14 +44,15 @@ export default function AppLayout({ children }) {
   const navigationType = useNavigationType();
   const sidebarOpen = useUiStore(selectSidebarOpen);
   const closeSidebar = useUiStore((state) => state.closeSidebar);
-  const isDesktop = useMediaQuery('(min-width: 1024px)');
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
+  const { isHydrating } = useAuth();
   const previousKeyRef = useRef(location.key);
 
   useEffect(() => {
     const key = location.key;
     const saved = scrollPositions.get(key);
-    const target = navigationType === 'POP' && saved !== undefined ? saved : 0;
-    if (typeof window.scrollTo === 'function') {
+    const target = navigationType === "POP" && saved !== undefined ? saved : 0;
+    if (typeof window.scrollTo === "function") {
       window.scrollTo(0, target);
     }
     return () => {
@@ -68,10 +76,10 @@ export default function AppLayout({ children }) {
   useEffect(() => {
     if (!sidebarOpen) return undefined;
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') closeSidebar();
+      if (event.key === "Escape") closeSidebar();
     };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
   }, [sidebarOpen, closeSidebar]);
 
   return (
@@ -81,7 +89,18 @@ export default function AppLayout({ children }) {
         <Sidebar open={sidebarOpen} />
         <Topbar />
         <main id="main-content" tabIndex={-1} className="app-main">
-          <div className="app-main__container">{children ?? <Outlet />}</div>
+          <div className="app-main__container">
+            {/* Mientras hidrata la sesión (solo en cargas directas):
+                la vista aún no monta, así que no puede mostrar el
+                estado vacío "Sin comunidad asignada". */}
+            {isHydrating ? (
+              <div className="route-fallback" role="status" aria-live="polite">
+                <p className="route-fallback__text">Cargando…</p>
+              </div>
+            ) : (
+              (children ?? <Outlet />)
+            )}
+          </div>
         </main>
       </div>
     </>
