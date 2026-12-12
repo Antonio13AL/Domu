@@ -10,9 +10,6 @@
  * Todas las funciones devuelven el contenido de `data` (el cliente ya
  * entrega el sobre `{ status, data }`), y aceptan `options` para propagar
  * `AbortSignal` y timeout.
- *
- * Regla del proyecto: ninguna vista ni componente llama a `fetch`
- * directamente; toda petición pasa por `client.js`.
  */
 import { get, patch, post } from './client.js';
 
@@ -99,7 +96,9 @@ export async function changeVoteStatus(voteId, status, options = {}) {
  * por votación).
  *
  * @param {number|string} voteId - Identificador de la votación.
- * @param {'AGREE'|'DISAGREE'|'NULL'} voteOption - Opción elegida.
+ * @param {'AGREE'|'DISAGREE'|'NULL'} voteOption - Opción elegida;
+ *   `NULL` (cadena) es el voto en blanco según el enum del backend
+ *   (`VoteOption`: `AGREE`/`DISAGREE`/`NULL`).
  * @param {{signal?: AbortSignal, timeout?: number}} [options] - Cancelación externa y timeout.
  * @returns {Promise<{response: object}>} Respuesta registrada.
  * @throws {import('./client.js').ApiError} `VALIDATION_ERROR` (400), `FORBIDDEN` (403), `NOT_FOUND` (404) o `CONFLICT` (409) si ya votó o la votación no está `OPEN`.
@@ -117,7 +116,7 @@ export async function castVote(voteId, voteOption, options = {}) {
  *
  * @param {number|string} voteId - Identificador de la votación.
  * @param {{signal?: AbortSignal, timeout?: number}} [options] - Cancelación externa y timeout.
- * @returns {Promise<{vote: object, results: {AGREE: number, DISAGREE: number, NULL: number}, total_responses: number}>} Recuento por opción.
+ * @returns {Promise<{vote: object, results: {AGREE: number, DISAGREE: number, NULL: number}, census: number, abstentions: number, total_responses: number, passed: boolean}>} Recuento por opción con censo, abstenciones y resultado (`passed`: a favor por encima del 50 % del censo).
  * @throws {import('./client.js').ApiError} `UNAUTHORIZED` (401), `FORBIDDEN` (403) o `NOT_FOUND` (404).
  */
 export async function getVoteResults(voteId, options = {}) {

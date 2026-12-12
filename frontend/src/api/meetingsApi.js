@@ -37,10 +37,11 @@ export async function getMeetings(communityId, params = {}, options = {}) {
  * Crea una reunión (solo `PRESIDENT`; estado inicial `SCHEDULED`).
  *
  * @param {number|string} communityId - Identificador de la comunidad.
- * @param {{date: string, start_time: string, end_time: string, title: string, agenda?: string|null}} body
+ * @param {{date: string, start_time: string, end_time: string, title: string, agenda?: string|null, type?: 'ORDINARY'|'EXTRAORDINARY'}} body
  *   Cuerpo `MeetingCreateRequest`: `date` en `YYYY-MM-DD`, horas en
  *   `HH:mm` (o `HH:mm:ss`) con `end_time > start_time`, `title`
- *   obligatorio y `agenda` opcional (el acta se redacta después).
+ *   obligatorio, `agenda` opcional (el acta se redacta después) y
+ *   `type` opcional (convocatoria ordinaria por defecto).
  * @param {{signal?: AbortSignal, timeout?: number}} [options] - Cancelación externa y timeout.
  * @returns {Promise<{meeting: object}>} Reunión creada.
  * @throws {import('./client.js').ApiError} `VALIDATION_ERROR` (400), `UNAUTHORIZED` (401) o `FORBIDDEN` (403).
@@ -67,8 +68,10 @@ export async function getMeeting(meetingId, options = {}) {
  * Edita una reunión (solo `PRESIDENT`).
  *
  * @param {number|string} meetingId - Identificador de la reunión.
- * @param {{date?: string, start_time?: string, end_time?: string, title?: string, agenda?: string|null, minutes?: string|null}} body
- *   Cuerpo `MeetingUpdateRequest`: al menos un campo y ninguno desconocido; `minutes` es el acta.
+ * @param {{date?: string, start_time?: string, end_time?: string, title?: string, agenda?: string|null, type?: 'ORDINARY'|'EXTRAORDINARY', minutes?: string|null}} body
+ *   Cuerpo `MeetingUpdateRequest`: al menos un campo y ninguno
+ *   desconocido; `minutes` es el acta y solo se admite con la reunión
+ *   `CLOSED`; `type` cambia el tipo de convocatoria.
  * @param {{signal?: AbortSignal, timeout?: number}} [options] - Cancelación externa y timeout.
  * @returns {Promise<{meeting: object}>} Reunión actualizada.
  * @throws {import('./client.js').ApiError} `VALIDATION_ERROR` (400), `FORBIDDEN` (403) o `NOT_FOUND` (404).
@@ -110,9 +113,12 @@ export async function getAttendance(meetingId, options = {}) {
 
 /**
  * Confirma la asistencia del usuario autenticado (solo `NEIGHBOR`).
+ * Asistencia binaria: `ATTENDING` ("Asistirá") o `NOT_ATTENDING`
+ * ("No asistirá"); `PENDING` es el estado por defecto y no se envía.
+ * Responde `409` si la reunión está `CANCELLED`.
  *
  * @param {number|string} meetingId - Identificador de la reunión.
- * @param {'ATTENDED'|'ABSENT'|'EXCUSED'} attendanceStatus - Confirmación; `PENDING` no se admite.
+ * @param {'ATTENDING'|'NOT_ATTENDING'} attendanceStatus - Confirmación.
  * @param {{signal?: AbortSignal, timeout?: number}} [options] - Cancelación externa y timeout.
  * @returns {Promise<{attendance: object}>} Asistencia confirmada.
  * @throws {import('./client.js').ApiError} `VALIDATION_ERROR` (400), `FORBIDDEN` (403) o `NOT_FOUND` (404).

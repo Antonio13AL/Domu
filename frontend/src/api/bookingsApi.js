@@ -8,12 +8,15 @@
  * su comunidad, por lo que los errores `FORBIDDEN` llegan normalizados
  * como `ApiError`.
  *
- * `DELETE` no borra la fila: cancela la reserva, de modo que siempre
- * devuelve el objeto `booking` en su nuevo estado.
+ * `DELETE` no borra la fila: cancela la reserva (es histórico), de
+ * modo que siempre devuelve el objeto `booking` en su nuevo estado.
  *
  * Todas las funciones devuelven el contenido de `data` (el cliente ya
  * entrega el sobre `{ status, data }`), y aceptan `options` para propagar
  * `AbortSignal` y timeout.
+ *
+ * Regla del proyecto: ninguna vista ni componente llama a `fetch`
+ * directamente; toda petición pasa por `client.js`.
  */
 import { del, get, patch, post } from './client.js';
 
@@ -22,11 +25,9 @@ import { del, get, patch, post } from './client.js';
  * filtros.
  *
  * @param {number|string} communityId - Identificador de la comunidad.
- * @param {{page?: number, limit?: number, order?: 'asc'|'desc', sort?: 'booking_date'|'start_time'|'created_at'|'space_name'|'status', search?: string, status?: 'PENDING'|'CONFIRMED'|'CANCELLED'|'REJECTED', booking_date?: string, date_from?: string, date_to?: string, space_name?: string, id_user?: number|string}} [params]
+ * @param {{page?: number, limit?: number, order?: 'asc'|'desc', sort?: 'booking_date'|'start_time'|'created_at'|'space_name'|'status', search?: string, status?: 'PENDING'|'CONFIRMED'|'CANCELLED'|'REJECTED', booking_date?: string, date_from?: string, date_to?: string, space_name?: string}} [params]
  *   Query params; el backend valida rangos (`page ≥ 1`, `limit 1–100`,
- *   `search ≤ 100`), el enum de estado, fechas en `YYYY-MM-DD` y
- *   `id_user` (filtro por propietario, que usan las vistas de vecino
- *   para mostrar solo sus reservas).
+ *   `search ≤ 100`), el enum de estado y fechas en `YYYY-MM-DD`.
  * @param {{signal?: AbortSignal, timeout?: number}} [options] - Cancelación externa y timeout.
  * @returns {Promise<{bookings: object[], page: number, limit: number, total: number, total_pages: number}>} Listado paginado.
  * @throws {import('./client.js').ApiError} `VALIDATION_ERROR` (400), `UNAUTHORIZED` (401) o `FORBIDDEN` (403).
@@ -37,9 +38,10 @@ export async function getBookings(communityId, params = {}, options = {}) {
 }
 
 /**
- * Franjas ocupadas de un espacio en una fecha (para pintar la rejilla
- * de disponibilidad). Solo bloquean la franja las reservas `PENDING` y
- * `CONFIRMED`.
+ * Turnos y franjas ocupadas de un espacio en una fecha (rejilla de
+ * disponibilidad). Los `slots` salen del catálogo del espacio
+ * (`slot_minutes`/horario); solo bloquean la franja las reservas
+ * `PENDING` y `CONFIRMED`.
  *
  * @param {number|string} communityId - Identificador de la comunidad.
  * @param {{space_name: string, booking_date: string, exclude_booking_id?: number|string}} params
@@ -47,7 +49,7 @@ export async function getBookings(communityId, params = {}, options = {}) {
  *   son obligatorios; `exclude_booking_id` omite una reserva propia al
  *   editarla.
  * @param {{signal?: AbortSignal, timeout?: number}} [options] - Cancelación externa y timeout.
- * @returns {Promise<{availability: {space_name: string, booking_date: string, occupied: {id_booking: number, start_time: string, end_time: string, status: string}[]}}}> Franjas ocupadas.
+ * @returns {Promise<{availability: {space_name: string, booking_date: string, slot_minutes: number, slots: {slot: number, start_time: string, end_time: string, status: 'FREE'|'OCCUPIED'}[], occupied: {id_booking: number, start_time: string, end_time: string, status: string}[]}}>} Turnos del catálogo y franjas ocupadas.
  * @throws {import('./client.js').ApiError} `VALIDATION_ERROR` (400), `UNAUTHORIZED` (401) o `FORBIDDEN` (403).
  */
 export async function getAvailability(communityId, params, options = {}) {
@@ -69,7 +71,7 @@ export async function getAvailability(communityId, params, options = {}) {
  *   minutos y 4 horas; `notes` opcional. `status` no se admite (anti
  *   mass-assignment).
  * @param {{signal?: AbortSignal, timeout?: number}} [options] - Cancelación externa y timeout.
- * @returns {Promise<{booking: object}>} Reserva creada.
+ * @returns {Promise<{booking: object, quota?: {used: number, limit: number}}>} Reserva creada; `quota` solo si el espacio tiene cupo semanal.
  * @throws {import('./client.js').ApiError} `VALIDATION_ERROR` (400), `UNAUTHORIZED` (401), `FORBIDDEN` (403) o `CONFLICT` (409) si la franja está ocupada.
  */
 export async function createBooking(communityId, body, options = {}) {
