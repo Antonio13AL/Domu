@@ -53,12 +53,12 @@ export const MeetingStatus = Object.freeze({
   CANCELLED: "CANCELLED",
 });
 
-/** Asistencia a una reunión (`meeting_attendees.attendance_status`). */
+/** Asistencia a una reunión (`meeting_attendees.attendance_status`).
+ * Binaria: "Asistirá" / "No asistirá". */
 export const AttendanceStatus = Object.freeze({
   PENDING: "PENDING",
-  ATTENDED: "ATTENDED",
-  ABSENT: "ABSENT",
-  EXCUSED: "EXCUSED",
+  ATTENDING: "ATTENDING",
+  NOT_ATTENDING: "NOT_ATTENDING",
 });
 
 /** Estado de una votación (`votes.status`). */

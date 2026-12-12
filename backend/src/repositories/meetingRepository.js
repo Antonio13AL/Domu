@@ -27,7 +27,7 @@ import { VoteRepository } from "./voteRepository.js";
 
 /** Columnas devueltas por el listado y el detalle de reuniones. */
 const MEETING_COLUMNS = `
-  id_meeting, id_community, \`date\`, start_time, end_time, title,
+  id_meeting, id_community, number, type, \`date\`, start_time, end_time, title,
   agenda, minutes, state, created_at, updated_at
 `;
 
@@ -47,6 +47,7 @@ const MEETING_UPDATABLE_COLUMNS = Object.freeze({
   title: "title",
   agenda: "agenda",
   minutes: "minutes",
+  type: "type",
 });
 
 /**
@@ -183,20 +184,40 @@ export class MeetingRepository {
    * @returns {Promise<number>} `meetings.id_meeting` generado.
    * -----------------------------------------------------------------
    */
-  async createMeeting({ idCommunity, date, startTime, endTime, title, agenda }) {
-    const query = `
-      INSERT INTO meetings (id_community, \`date\`, start_time, end_time, title, agenda)
-      VALUES (?, ?, ?, ?, ?, ?);
-    `;
-    const [result] = await pool.query(query, [
-      idCommunity,
-      date,
-      startTime,
-      endTime,
-      title,
-      agenda ?? null,
-    ]);
-    return Number(result.insertId);
+  async createMeeting({ idCommunity, date, startTime, endTime, title, agenda, type = "ORDINARY" }) {
+    // Número de junta correlativo por comunidad: se calcula
+    // en cada intento; una colisión simultánea (uq_meetings_
+    // community_number) es rarísima y se reintenta una vez.
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const [[{ next }]] = await pool.query(
+        "SELECT COALESCE(MAX(number), 0) + 1 AS next FROM meetings WHERE id_community = ?;",
+        [idCommunity],
+      );
+
+      try {
+        const query = `
+          INSERT INTO meetings (id_community, number, type, \`date\`, start_time, end_time, title, agenda)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+        `;
+        const [result] = await pool.query(query, [
+          idCommunity,
+          Number(next),
+          type,
+          date,
+          startTime,
+          endTime,
+          title,
+          agenda ?? null,
+        ]);
+        return Number(result.insertId);
+      } catch (error) {
+        const duplicatedNumber =
+          (error?.errno === 1062 || error?.code === "ER_DUP_ENTRY") && attempt === 0;
+        if (!duplicatedNumber) throw error;
+      }
+    }
+
+    throw new TypeError("createMeeting: no se pudo asignar el número de junta.");
   }
 
   /**
@@ -321,7 +342,7 @@ export class MeetingRepository {
    * upsert: la segunda vez se actualiza el estado y la fecha.
    * @param {number} meetingId - `meetings.id_meeting`.
    * @param {number} userId - `users.id_user`.
-   * @param {string} status - `ATTENDED` | `ABSENT` | `EXCUSED`.
+   * @param {string} status - `ATTENDING` | `NOT_ATTENDING` | `PENDING`.
    * @param {string} confirmedAt - Marca UTC `YYYY-MM-DD HH:mm:ss`.
    * @returns {Promise<number>} Filas insertadas o afectadas.
    * -----------------------------------------------------------------

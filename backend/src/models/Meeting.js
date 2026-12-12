@@ -61,6 +61,7 @@ export const MEETING_CREATE_FIELDS = Object.freeze([
   "end_time",
   "title",
   "agenda",
+  "type",
 ]);
 
 /**
@@ -79,7 +80,11 @@ export const MEETING_UPDATABLE_FIELDS = Object.freeze([
   "title",
   "agenda",
   "minutes",
+  "type",
 ]);
+
+/** Tipos de convocatoria. */
+export const MEETING_TYPES = Object.freeze(["ORDINARY", "EXTRAORDINARY"]);
 
 /**
  * -----------------------------------------------------------------
@@ -91,9 +96,8 @@ export const MEETING_UPDATABLE_FIELDS = Object.freeze([
  * -----------------------------------------------------------------
  */
 export const ATTENDANCE_CONFIRMATION_VALUES = Object.freeze([
-  AttendanceStatus.ATTENDED,
-  AttendanceStatus.ABSENT,
-  AttendanceStatus.EXCUSED,
+  AttendanceStatus.ATTENDING,
+  AttendanceStatus.NOT_ATTENDING,
 ]);
 
 /**
@@ -143,6 +147,21 @@ function validateOptionalText(value, label, errors) {
     errors.push(`El campo "${label}" debe ser texto.`);
   } else if (value.length > MAX_LENGTHS.text) {
     errors.push(`El campo "${label}" no puede superar los ${MAX_LENGTHS.text} caracteres.`);
+  }
+}
+
+/**
+ * -----------------------------------------------------------------
+ * La función es: validateMeetingType
+ * Su propósito: validar `meetings.type` si llega. Opcional:
+ * la BD aplica `ORDINARY` por defecto.
+ * @param {object} body - Cuerpo de la petición.
+ * @param {string[]} errors - Array de errores (se muta).
+ * -----------------------------------------------------------------
+ */
+function validateMeetingType(body, errors) {
+  if (body.type !== undefined && !MEETING_TYPES.includes(body.type)) {
+    errors.push("El tipo de reunión debe ser ORDINARY o EXTRAORDINARY.");
   }
 }
 
@@ -198,6 +217,7 @@ export class MeetingModel {
 
     validateTitle(body.title, "título", errors);
     validateOptionalText(body.agenda, "agenda", errors);
+    validateMeetingType(body, errors);
 
     return errors;
   }
@@ -221,6 +241,8 @@ export class MeetingModel {
       errors.push("Debe indicar al menos un campo a actualizar.");
       return errors;
     }
+
+    validateMeetingType(body, errors);
 
     if (body.date !== undefined && normalizeDate(body.date) === null) {
       errors.push("La fecha debe ser una fecha válida con formato YYYY-MM-DD.");
@@ -294,7 +316,7 @@ export class MeetingModel {
     pushUnknownFields(body, ["attendance_status"], errors);
 
     if (!ATTENDANCE_CONFIRMATION_VALUES.includes(body.attendance_status)) {
-      errors.push("El estado de asistencia debe ser ATTENDED, ABSENT o EXCUSED.");
+      errors.push("El estado de asistencia debe ser ATTENDING o NOT_ATTENDING.");
     }
 
     return errors;
@@ -316,6 +338,8 @@ export class MeetingModel {
     return {
       id_meeting: Number(row.id_meeting),
       id_community: Number(row.id_community),
+      number: row.number ?? null,
+      type: row.type ?? "ORDINARY",
       date: formatDate(row.date),
       start_time: formatTime(row.start_time),
       end_time: formatTime(row.end_time),

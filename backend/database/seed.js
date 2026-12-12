@@ -234,6 +234,8 @@ const MEETINGS = [
     agenda: "Aprobación del presupuesto de limpieza y revisión del contrato de mantenimiento.",
     minutes: "Se aprueba el presupuesto de limpieza por mayoría. Se revisará el contrato en la próxima asamblea.",
     state: "CLOSED",
+    number: 1,
+    type: "ORDINARY",
   },
   {
     id: "norte_meeting",
@@ -245,16 +247,18 @@ const MEETINGS = [
     agenda: "Presupuesto de limpieza y pintura del portal.",
     minutes: null,
     state: "SCHEDULED",
+    number: 1,
+    type: "ORDINARY",
   },
 ];
 
 // Estado de asistencia de los usuarios a las reuniones
 const ATTENDEES = [
-  { meeting: "acacias_assembly", user: "admin", status: "ATTENDED", confirmedAt: "2026-10-20 10:00:00" },
-  { meeting: "acacias_assembly", user: "vecino1", status: "ATTENDED", confirmedAt: "2026-10-20 10:05:00" },
-  { meeting: "acacias_assembly", user: "vecino2", status: "ATTENDED", confirmedAt: "2026-10-21 09:00:00" },
-  { meeting: "acacias_assembly", user: "vecino3", status: "ABSENT", confirmedAt: null },
-  { meeting: "acacias_assembly", user: "vecino4", status: "EXCUSED", confirmedAt: "2026-10-21 18:00:00" },
+  { meeting: "acacias_assembly", user: "admin", status: "ATTENDING", confirmedAt: "2026-10-20 10:00:00" },
+  { meeting: "acacias_assembly", user: "vecino1", status: "ATTENDING", confirmedAt: "2026-10-20 10:05:00" },
+  { meeting: "acacias_assembly", user: "vecino2", status: "ATTENDING", confirmedAt: "2026-10-21 09:00:00" },
+  { meeting: "acacias_assembly", user: "vecino3", status: "NOT_ATTENDING", confirmedAt: null },
+  { meeting: "acacias_assembly", user: "vecino4", status: "NOT_ATTENDING", confirmedAt: "2026-10-21 18:00:00" },
   { meeting: "norte_meeting", user: "vecino5", status: "PENDING", confirmedAt: null },
   { meeting: "norte_meeting", user: "vecino6", status: "PENDING", confirmedAt: null },
 ];
@@ -615,6 +619,8 @@ async function seedMeetings(connection, communityIds) {
       ["id_community", "date", "start_time"],
       {
         id_community: communityIds[meeting.community],
+        number: meeting.number,
+        type: meeting.type,
         date: meeting.date,
         start_time: meeting.startTime,
         end_time: meeting.endTime,

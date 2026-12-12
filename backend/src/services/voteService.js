@@ -468,7 +468,22 @@ export class VoteService {
       Number(vote.id_community),
     );
 
-    if (user.role !== Role.PRESIDENT && vote.status !== VoteStatus.CLOSED) {
+    // Cierre automático: pasado `closes_at` la votación se
+    // comporta como cerrada —resultados disponibles y sin más
+    // votos (ya lo garantiza `castVote`)— sin esperar a que el
+    // presidente la cierre a mano.
+    const now = currentTimestamp();
+    let currentVote = vote;
+    if (
+      currentVote.status === VoteStatus.OPEN &&
+      currentVote.closes_at !== null &&
+      now > toComparableDateTime(currentVote.closes_at)
+    ) {
+      await this.#voteRepository.changeVoteStatus(id, VoteStatus.CLOSED);
+      currentVote = { ...currentVote, status: VoteStatus.CLOSED };
+    }
+
+    if (user.role !== Role.PRESIDENT && currentVote.status !== VoteStatus.CLOSED) {
       throw AppError.forbidden("Los resultados solo están disponibles cuando la votación está cerrada.");
     }
 
@@ -484,10 +499,24 @@ export class VoteService {
       }
     }
 
+    // Recuento de todos: 1 vecino = 1 voto, sin ponderar.
+    // Las abstenciones son todo el censo que no votó a favor ni en
+    // contra —incluye las explícitas (`NULL`) y las no emitidas
+    // ("no vota en el límite = abstención"). `passed` exige
+    // mayoría absoluta del censo: a favor > 50 %.
+    const census = await this.#voteRepository.countCensus(
+      Number(currentVote.id_community),
+    );
+    const abstentions = Math.max(0, census - results.AGREE - results.DISAGREE);
+    const passed = results.AGREE * 2 > census;
+
     return {
-      vote: VoteModel.toSafeVote(vote),
+      vote: VoteModel.toSafeVote(currentVote),
       results,
+      census,
+      abstentions,
       total_responses: totalResponses,
+      passed,
     };
   }
 }

@@ -218,6 +218,8 @@ export class MeetingService {
       endTime: normalizeTime(body.end_time),
       title: body.title.trim(),
       agenda: typeof body.agenda === "string" && body.agenda.trim() !== "" ? body.agenda : null,
+      // Tipo de convocatoria: por defecto ordinaria.
+      type: typeof body.type === "string" ? body.type : "ORDINARY",
     });
 
     const created = await this.#loadMeeting(meetingId);
@@ -280,6 +282,10 @@ export class MeetingService {
     }
     if (body.minutes !== undefined) {
       fields.minutes = body.minutes === null || body.minutes === "" ? null : body.minutes;
+    }
+    if (body.type !== undefined) {
+      // Tipo de convocatoria; `number` no es editable.
+      fields.type = body.type;
     }
 
     // `chk_meetings_time` exige start_time < end_time sobre el par

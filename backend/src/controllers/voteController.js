@@ -141,14 +141,16 @@ export class VoteController {
    */
   getResults = async (req, res, next) => {
     try {
-      const { vote, results, total_responses } = await this.#voteService.getResults(
+      // El servicio devuelve el recuento completo:
+      // `census`, `abstentions` y `passed` además de los votos.
+      const data = await this.#voteService.getResults(
         req.params.voteId,
         req.user.id,
       );
 
       return res.status(200).json({
         status: "success",
-        data: { vote, results, total_responses },
+        data,
       });
     } catch (error) {
       next(error);

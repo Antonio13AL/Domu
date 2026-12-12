@@ -270,4 +270,24 @@ export class VoteRepository {
     const [rows] = await pool.query(query, [voteId]);
     return rows.map((row) => ({ ...row, total: Number(row.total) }));
   }
+
+  /**
+   * -----------------------------------------------------------------
+   * El método es: countCensus
+   * Su propósito: censo de la comunidad — miembros activos con
+   * derecho a voto.
+   * @param {number} communityId - Comunidad.
+   * @returns {Promise<number>} Miembros activos.
+   * -----------------------------------------------------------------
+   */
+  async countCensus(communityId) {
+    const query = `
+      SELECT COUNT(*) AS total
+      FROM users
+      WHERE id_community = ?
+        AND is_active = 1;
+    `;
+    const [rows] = await pool.query(query, [communityId]);
+    return Number(rows[0]?.total ?? 0);
+  }
 }
