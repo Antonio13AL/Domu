@@ -199,6 +199,35 @@
   outline-offset: 2px;
 }
 
+/* Enlace al perfil: mismo aspecto que el cierre de sesión pero
+   como enlace de navegación (`<a>`, no `<button>`). */
+.profile-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 40px;
+  padding-inline: var(--space-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-dark-slate);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.profile-link:hover {
+  background-color: var(--color-surface-dim);
+  border-color: var(--color-border-strong);
+}
+
+.profile-link:focus-visible {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+
 /* ------------------------------------------------------------
    Escritorio: la barra arranca tras el panel lateral
    ------------------------------------------------------------ */
@@ -219,14 +248,16 @@
 }
 
 @media (max-width: 479px) {
-  .logout__label {
+  .logout__label,
+  .profile-link__label {
     display: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .menu-toggle,
-  .logout {
+  .logout,
+  .profile-link {
     transition: none;
   }
 }
@@ -234,7 +265,8 @@
 /* Objetivos táctiles ≥ 44 px en móvil o puntero grueso; en
    escritorio con ratón se conserva la spec de 40 px. */
 @media (max-width: 767px), (pointer: coarse) {
-  .logout {
+  .logout,
+  .profile-link {
     min-height: 44px;
   }
 

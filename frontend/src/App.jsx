@@ -31,6 +31,7 @@ const MeetingDetailView = lazy(() =>
 const VoteDetailView = lazy(() =>
   import("./views/user/meetings/VoteDetailView.jsx")
 );
+const ProfileView = lazy(() => import("./views/user/profile/ProfileView.jsx"));
 const ForbiddenView = lazy(() => import("./views/common/ForbiddenView.jsx"));
 const NotFoundView = lazy(() => import("./views/common/NotFoundView.jsx"));
 const LoginView = lazy(() => import("./views/auth/LoginView.jsx"));
@@ -122,6 +123,8 @@ export default function App() {
                   path="/meetings/:meetingId/votes/:voteId"
                   element={<VoteDetailView />}
                 />
+                {/* Perfil: edición de datos personales y cuenta */}
+                <Route path="/profile" element={<ProfileView />} />
                 {/* Acceso denegado (AllowedRoles / CommunityGuard / OwnerGuard) */}
                 <Route path="/403" element={<ForbiddenView />} />
               </Route>

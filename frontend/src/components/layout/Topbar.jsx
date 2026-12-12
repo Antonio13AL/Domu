@@ -14,6 +14,7 @@ import styles from './Topbar.module.css';
 const ROUTE_LABELS = Object.freeze({
   '/': 'Inicio',
   '/403': 'Acceso denegado',
+  '/profile': 'Mi perfil',
 });
 
 /**
@@ -191,6 +192,14 @@ export default function Topbar() {
               ) : null}
             </span>
           </span>
+
+          <Link
+            className={styles['profile-link']}
+            to="/profile"
+            aria-label="Mi perfil"
+          >
+            <span className={styles['profile-link__label']}>Mi perfil</span>
+          </Link>
 
           <button
             type="button"

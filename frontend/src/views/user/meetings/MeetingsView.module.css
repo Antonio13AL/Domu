@@ -1,9 +1,13 @@
 /* ============================================================
    MeetingsView — listado de juntas y votaciones
    ------------------------------------------------------------
-   Cabecera con antetítulo/título/entrádilla (mockup
-   examples/juntas.html) y bloque de datos (tabla + paginación)
-   separados por el `gap` del contenedor.
+   Estructura del mockup examples/juntas.html: cabecera con
+   antetítulo (etiqueta esmeralda + punto + código en
+   monoespaciada), título con tracking ceñido, entradilla,
+   píldora de estado + píldora de identidad y CTA con icono;
+   rejilla de 12 columnas (8 + 4 en xl) con hero de la próxima
+   convocatoria, cabecera de sección con recuento sobre la
+   tabla y panel lateral (resumen + actas) con tarjetas del kit.
    ============================================================ */
 
 .view {
@@ -20,36 +24,154 @@
   gap: var(--space-md);
 }
 
+/* En escritorio la columna derecha (píldoras + CTA) se alinea al
+   pie de la cabecera, como en el mockup (`md:items-end`). */
+@media (min-width: 768px) {
+  .header {
+    align-items: flex-end;
+  }
+}
+
 .header-text {
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
 }
 
-/* Acceso a la convocatoria (solo PRESIDENT): chip con estilo de
-   botón primario; el foco de teclado usa el `:focus-visible` global. */
+/* Antetítulo: etiqueta esmeralda en mayúsculas + separador + código
+   de comunidad en monoespaciada (mockup: «Gobernanza… • HASH: …»). */
+.eyebrow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin: 0;
+}
+
+.eyebrow-label {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-success-hover);
+}
+
+.eyebrow-dot {
+  flex: none;
+  width: 4px;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-border-strong);
+}
+
+.eyebrow-code {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label);
+  color: var(--color-text-slate);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-text-main);
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.25;
+  letter-spacing: var(--tracking-tight);
+}
+
+.lead {
+  margin: 0;
+  max-width: 42rem;
+  color: var(--color-text-dark-slate);
+}
+
+/* Columna derecha: píldoras de estado/identidad y CTA. */
+.header-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-sm);
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+/* Píldora de estado: Badge con el padding generoso del mockup. */
+.status-pill {
+  padding: 0.375rem 0.875rem;
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Píldora de identidad blanca con icono (mockup: píldora de
+   censo con icono `groups`; aquí, la vivienda real del usuario). */
+.id-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-xs);
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-main);
+}
+
+.id-pill svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-secondary);
+}
+
+/* CTA estilo mockup: azul de superficie, radio medio, sombra
+   sutil e icono; es un enlace de navegación, por lo que se estila
+   aquí en vez de usar `Button` (un `<button>`). */
 .action {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
   min-height: 40px;
   padding-inline: var(--space-md);
-  border-radius: var(--radius-sm);
-  background-color: var(--color-primary);
+  border-radius: var(--radius-md);
+  background-color: var(--color-secondary);
   color: var(--color-surface);
   font-size: var(--font-size-body-sm);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-semibold);
+  box-shadow: var(--shadow-xs);
   text-decoration: none;
   transition: background-color 0.15s ease;
 }
 
 .action:hover {
-  background-color: var(--color-primary-hover);
+  background-color: var(--color-secondary-hover);
+}
+
+.action svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
 }
 
 /* Objetivo táctil ≥ 44 px en móvil o puntero grueso (como Button). */
 @media (max-width: 767px), (pointer: coarse) {
   .action {
     min-height: 44px;
+  }
+
+  /* En móvil la columna derecha se apila y se alinea a la izquierda
+     (mockup: `self-start`). */
+  .header-side {
+    align-items: flex-start;
   }
 }
 
@@ -65,26 +187,279 @@
   text-decoration: underline;
 }
 
-.eyebrow {
-  margin: 0;
-  font-family: var(--font-family-code);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
+/* ------------------------------------------------------------
+   Rejilla principal (mockup: `xl:grid-cols-12`, 8 + 4)
+   ------------------------------------------------------------ */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: start;
 }
 
-.title {
+@media (min-width: 1280px) {
+  .grid {
+    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+  }
+}
+
+.main-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  min-width: 0;
+}
+
+.aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+/* ------------------------------------------------------------
+   Hero «próxima convocatoria» (mockup: SECTION 1)
+   ------------------------------------------------------------ */
+.hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Decoración: blob degradado en la esquina superior derecha
+   (mockup: círculo desenfocado azul/índigo, `pointer-events-none`). */
+.hero::after {
+  content: "";
+  position: absolute;
+  top: -6rem;
+  right: -6rem;
+  width: 18rem;
+  height: 18rem;
+  border-radius: var(--radius-full);
+  background: linear-gradient(
+    135deg,
+    var(--color-info-bg) 0%,
+    transparent 70%
+  );
+  opacity: 0.6;
+  filter: blur(48px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* El contenido queda por encima del blob decorativo. */
+.hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+.hero-tags {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.hero-tag-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+/* Etiqueta azul de la convocatoria (mockup: «Convocatoria Oficial
+   Nº …» con fondo azul claro y borde). */
+.hero-tag {
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--color-info-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-info-bg);
+  color: var(--color-info-text);
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Código mono a la derecha (mockup: «Quórum Notarial Abierto»). */
+.hero-code {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label);
+  color: var(--color-text-slate);
+}
+
+.hero-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.hero-title {
   margin: 0;
   color: var(--color-text-main);
-  font-size: 1.75rem;
-  font-weight: 700;
-  line-height: 1.2;
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.25;
+  letter-spacing: var(--tracking-tight);
 }
 
-.lead {
+.hero-date {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
   margin: 0;
-  max-width: 60ch;
-  color: var(--color-text-muted);
+  font-size: var(--font-size-body);
+  color: var(--color-text-dark-slate);
+}
+
+.hero-date svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--color-secondary);
+}
+
+.hero-date strong {
+  color: var(--color-text-main);
+  font-weight: var(--font-weight-semibold);
+}
+
+.hero-agenda {
+  margin: 0;
+  font-size: var(--font-size-body-sm);
+  line-height: 1.5;
+  color: var(--color-text-dark-slate);
+}
+
+.hero-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 767px) {
+  .hero-footer .action {
+    width: 100%;
+  }
+}
+
+/* ------------------------------------------------------------
+   Cabecera de sección: título + píldora de recuento + matiz
+   ------------------------------------------------------------ */
+.list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.list-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.list-title {
+  margin: 0;
+  color: var(--color-text-main);
+  font-size: var(--font-size-headline-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  letter-spacing: var(--tracking-tight);
+}
+
+/* Matiz a la derecha (mockup: «Voto ponderado por coeficiente…»). */
+.list-hint {
+  font-size: var(--font-size-label-sm);
+  color: var(--color-text-slate);
+}
+
+/* ------------------------------------------------------------
+   Panel lateral: resumen (dl) y actas (lista de enlaces)
+   ------------------------------------------------------------ */
+.stats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin: 0;
+}
+
+.stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  font-size: var(--font-size-label);
+}
+
+.stat-row dt {
+  color: var(--color-text-slate);
+}
+
+.stat-row dd {
+  margin: 0;
+  font-family: var(--font-family-code);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-main);
+}
+
+.actas-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.acta-link {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-dim);
+  text-decoration: none;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.acta-link:hover {
+  background-color: var(--color-background);
+  border-color: var(--color-border-strong);
+}
+
+.acta-title {
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-main);
+}
+
+.acta-link:hover .acta-title {
+  color: var(--color-secondary);
+}
+
+.acta-date {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  color: var(--color-text-slate);
+}
+
+/* Texto secundario genérico dentro de las tarjetas del panel. */
+.muted {
+  margin: 0;
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-slate);
 }

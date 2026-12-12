@@ -171,4 +171,65 @@ export function validateIssueForm({ title, description }) {
   return errors;
 }
 
-export default { sanitizeInternalPath, validateIssueForm, validateMeetingForm };
+/** Longitudes de las columnas de perfil (espejo de `UserModel.MAX_LENGTHS`). */
+const PROFILE_MAX_LENGTHS = Object.freeze({
+  name: 100,
+  surname: 100,
+  email: 255,
+  phone: 20,
+});
+
+/** Patrón de correo (espejo de `UserModel.EMAIL_PATTERN`). */
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+/** Patrón de teléfono (espejo de `UserModel.PHONE_PATTERN`; la longitud va implícita). */
+const PHONE_PATTERN = /^\+?[\d\s-]{7,20}$/;
+
+/**
+ * Valida la edición de datos personales con las mismas reglas y
+ * mensajes que `UserModel.validateProfileUpdate` del backend
+ * (`PATCH /auth/me`): nombre y apellidos obligatorios, correo con
+ * formato válido y teléfono opcional (`null` o vacío lo limpian).
+ *
+ * @param {{name?: string, surname?: string, email?: string, phone?: string|null}} values
+ *   Valores del formulario.
+ * @returns {Record<string, string>} Errores por campo (vacío si es válido).
+ */
+export function validateProfileUpdate({ name, surname, email, phone } = {}) {
+  const errors = {};
+
+  if (typeof name !== 'string' || name.trim().length === 0) {
+    errors.name = 'El nombre es obligatorio.';
+  } else if (name.trim().length > PROFILE_MAX_LENGTHS.name) {
+    errors.name = `El nombre no puede superar los ${PROFILE_MAX_LENGTHS.name} caracteres.`;
+  }
+
+  if (typeof surname !== 'string' || surname.trim().length === 0) {
+    errors.surname = 'El apellidos es obligatorio.';
+  } else if (surname.trim().length > PROFILE_MAX_LENGTHS.surname) {
+    errors.surname = `El apellidos no puede superar los ${PROFILE_MAX_LENGTHS.surname} caracteres.`;
+  }
+
+  if (typeof email !== 'string' || email.trim().length === 0) {
+    errors.email = 'El correo electrónico es obligatorio.';
+  } else if (
+    email.trim().length > PROFILE_MAX_LENGTHS.email ||
+    !EMAIL_PATTERN.test(email.trim())
+  ) {
+    errors.email = 'El correo electrónico no tiene un formato válido.';
+  }
+
+  // Teléfono opcional: `null` o cadena vacío lo limpian (el backend
+  // los convierte en `NULL`), solo se valida si aporta contenido.
+  if (phone !== null && phone !== undefined && phone !== '') {
+    if (typeof phone !== 'string' || !PHONE_PATTERN.test(phone.trim())) {
+      errors.phone = 'El teléfono no tiene un formato válido.';
+    } else if (phone.trim().length > PROFILE_MAX_LENGTHS.phone) {
+      errors.phone = `El teléfono no puede superar los ${PROFILE_MAX_LENGTHS.phone} caracteres.`;
+    }
+  }
+
+  return errors;
+}
+
+export default { sanitizeInternalPath, validateIssueForm, validateMeetingForm, validateProfileUpdate };

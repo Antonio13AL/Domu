@@ -1,0 +1,122 @@
+/* ============================================================
+   ProfileView — perfil de usuario (/profile)
+   ------------------------------------------------------------
+   Cabecera (antetítulo + título + entradilla) y rejilla con la
+   tarjeta de edición de datos personales (formulario con
+   validación por campo) junto a la tarjeta de información de
+   cuenta (rol/vivienda de solo lectura). Tokens del design
+   system; sin colores literales.
+   ============================================================ */
+
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.eyebrow {
+  margin: 0;
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-success-hover);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-text-main);
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.25;
+  letter-spacing: var(--tracking-tight);
+}
+
+.lead {
+  margin: 0;
+  max-width: 42rem;
+  color: var(--color-text-dark-slate);
+}
+
+/* Rejilla: formulario a la izquierda, información de cuenta a la
+   derecha; en móvil se apila. */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  .grid {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+/* Nombre y apellidos juntos en pantallas anchas. */
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+}
+
+@media (min-width: 640px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ------------------------------------------------------------
+   Información de la cuenta (solo lectura)
+   ------------------------------------------------------------ */
+.account {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin: 0;
+}
+
+.account-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  font-size: var(--font-size-body-sm);
+}
+
+.account-row dt {
+  color: var(--color-text-slate);
+}
+
+.account-row dd {
+  margin: 0;
+  font-family: var(--font-family-code);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-main);
+}
+
+.note {
+  margin: var(--space-md) 0 0;
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-surface-dim);
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-slate);
+}

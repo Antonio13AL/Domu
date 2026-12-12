@@ -48,6 +48,17 @@ export const useAuthStore = create(
       },
 
       /**
+       * Actualiza el usuario en sesión sin tocar el token (p. ej.
+       * tras `PATCH /auth/me`); el `partialize` lo persiste igual
+       * que el resto de la sesión.
+       *
+       * @param {object} user - Usuario seguro actualizado.
+       */
+      setUser(user) {
+        set({ user });
+      },
+
+      /**
        * Inicia sesión contra `POST /auth/login`.
        *
        * @param {{email: string, password: string}} credentials - Credenciales de acceso.
