@@ -175,28 +175,29 @@ export function getMeetingStateLabel(state) {
   return MEETING_STATE_LABELS[state] ?? state;
 }
 
-/** Etiquetas de asistencia (enum del backend). */
+/** Etiquetas de asistencia. */
 const ATTENDANCE_LABELS = Object.freeze({
-  PENDING: 'Sin confirmar',
-  ATTENDED: 'Asistirá',
-  ABSENT: 'No asistirá',
-  EXCUSED: 'Justificada',
+  ATTENDING: 'Asistirá',
+  NOT_ATTENDING: 'No asistirá',
 });
 
 /**
  * Etiqueta en español de un estado de asistencia.
  *
  * Tiempo futuro porque la confirmación ocurre antes de la junta
- * (el acta posterior es texto libre, no un estado).
+ * (el acta posterior es texto libre, no un estado). El backend solo
+ * acepta `ATTENDING`/`NOT_ATTENDING`; quien no ha confirmado llega
+ * como `null` y se etiqueta "Sin confirmar".
  *
- * @param {string} status - Estado del enum del backend.
+ * @param {string|null} [status] - Estado del enum del backend.
  * @returns {string} Etiqueta (o el valor crudo si es desconocido).
  */
 export function getAttendanceStatusLabel(status) {
+  if (status === null || status === undefined) return 'Sin confirmar';
   return ATTENDANCE_LABELS[status] ?? status;
 }
 
-/** Etiquetas de estado de votación (enum del backend). */
+/** Etiquetas de estado de votación. */
 const VOTE_STATUS_LABELS = Object.freeze({
   DRAFT: 'Borrador',
   OPEN: 'Abierta',
@@ -213,7 +214,7 @@ export function getVoteStatusLabel(status) {
   return VOTE_STATUS_LABELS[status] ?? status;
 }
 
-/** Etiquetas de opción de voto (enum del backend). */
+/** Etiquetas de opción de voto. */
 const VOTE_OPTION_LABELS = Object.freeze({
   AGREE: 'A favor',
   DISAGREE: 'En contra',

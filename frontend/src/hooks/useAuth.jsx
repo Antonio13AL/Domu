@@ -25,6 +25,7 @@ import { useAuthStore } from '../stores/authStore.js';
  *   role: string|null,
  *   hasRole: (role: string|string[]) => boolean,
  *   login: (credentials: object) => Promise<object>,
+ *   register: (credentials: object) => Promise<object>,
  *   logout: () => void,
  *   hydrate: () => Promise<object|null>
  * }}
@@ -36,6 +37,7 @@ export function useAuth() {
   const error = useAuthStore((state) => state.error);
   const isHydrating = useAuthStore((state) => state.isHydrating);
   const login = useAuthStore((state) => state.login);
+  const register = useAuthStore((state) => state.register);
   const logout = useAuthStore((state) => state.logout);
   const hydrate = useAuthStore((state) => state.hydrate);
 
@@ -52,6 +54,7 @@ export function useAuth() {
     role: user?.role ?? null,
     hasRole,
     login,
+    register,
     logout,
     hydrate,
   };

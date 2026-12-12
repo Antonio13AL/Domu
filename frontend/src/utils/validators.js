@@ -12,12 +12,12 @@
  * validación viven aquí, no en las vistas).
  */
 
-import { addDaysIso, todayIso } from './formatters.js';
+import { addDaysIso, todayIso } from "./formatters.js";
 import {
   BOOKING_MAX_ADVANCE_DAYS,
   BOOKING_MAX_DURATION_MINUTES,
   BOOKING_MIN_DURATION_MINUTES,
-} from './constants.js';
+} from "./constants.js";
 
 /** Longitud máxima del título de una reunión (espejo de `MeetingModel`). */
 const MEETING_TITLE_MAX_LENGTH = 200;
@@ -32,7 +32,7 @@ const MEETING_TITLE_MAX_LENGTH = 200;
  * @returns {boolean} `true` si es una fecha válida.
  */
 function isCalendarDate(value) {
-  if (typeof value !== 'string') return false;
+  if (typeof value !== "string") return false;
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
   if (!match) return false;
   const [, year, month, day] = match.map(Number);
@@ -54,7 +54,7 @@ function isCalendarDate(value) {
  * @returns {boolean} `true` si es una hora válida.
  */
 function isClockTime(value) {
-  if (typeof value !== 'string') return false;
+  if (typeof value !== "string") return false;
   const match = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(value.trim());
   if (!match) return false;
   const hours = Number(match[1]);
@@ -72,7 +72,7 @@ function isClockTime(value) {
  * @returns {number} Segundos desde medianoche.
  */
 function toSeconds(value) {
-  const [hours, minutes, seconds = '0'] = value.trim().split(':');
+  const [hours, minutes, seconds = "0"] = value.trim().split(":");
   return Number(hours) * 3600 + Number(minutes) * 60 + Number(seconds);
 }
 
@@ -90,28 +90,39 @@ function toSeconds(value) {
  * @param {string} [form.end_time] - Hora de finalización `HH:mm[:ss]`.
  * @returns {Object<string, string>} Errores por campo (vacío si es válido).
  */
-export function validateMeetingForm({ title, date, start_time, end_time } = {}) {
+export function validateMeetingForm({
+  title,
+  date,
+  start_time,
+  end_time,
+} = {}) {
   const errors = {};
-  const trimmedTitle = typeof title === 'string' ? title.trim() : '';
+  const trimmedTitle = typeof title === "string" ? title.trim() : "";
 
-  if (trimmedTitle === '') {
-    errors.title = 'El título es obligatorio.';
+  if (trimmedTitle === "") {
+    errors.title = "El título es obligatorio.";
   } else if (trimmedTitle.length > MEETING_TITLE_MAX_LENGTH) {
     errors.title = `El título no puede superar los ${MEETING_TITLE_MAX_LENGTH} caracteres.`;
   }
 
   if (!isCalendarDate(date)) {
-    errors.date = 'La fecha debe ser una fecha válida con formato YYYY-MM-DD.';
+    errors.date = "La fecha debe ser una fecha válida con formato YYYY-MM-DD.";
   }
 
   if (!isClockTime(start_time)) {
-    errors.start_time = 'La hora de inicio debe tener formato HH:mm o HH:mm:ss.';
+    errors.start_time =
+      "La hora de inicio debe tener formato HH:mm o HH:mm:ss.";
   }
 
   if (!isClockTime(end_time)) {
-    errors.end_time = 'La hora de finalización debe tener formato HH:mm o HH:mm:ss.';
-  } else if (isClockTime(start_time) && toSeconds(end_time) <= toSeconds(start_time)) {
-    errors.end_time = 'La hora de finalización debe ser posterior a la de inicio.';
+    errors.end_time =
+      "La hora de finalización debe tener formato HH:mm o HH:mm:ss.";
+  } else if (
+    isClockTime(start_time) &&
+    toSeconds(end_time) <= toSeconds(start_time)
+  ) {
+    errors.end_time =
+      "La hora de finalización debe ser posterior a la de inicio.";
   }
 
   return errors;
@@ -141,15 +152,15 @@ export const ISSUE_MAX_DESCRIPTION = 5000;
  * sanitizeInternalPath('//evil.example');         // '/'
  */
 export function sanitizeInternalPath(value) {
-  if (typeof value !== 'string') return '/';
+  if (typeof value !== "string") return "/";
 
   const path = value.trim();
-  if (!path || path.length > MAX_REDIRECT_LENGTH) return '/';
-  if (!path.startsWith('/')) return '/';
+  if (!path || path.length > MAX_REDIRECT_LENGTH) return "/";
+  if (!path.startsWith("/")) return "/";
   // Rutas de protocolo relativo: `//host` y `/\host`.
-  if (path.startsWith('//') || path.startsWith('/\\')) return '/';
+  if (path.startsWith("//") || path.startsWith("/\\")) return "/";
   // Evita salir del árbol de rutas con segmentos de navegación.
-  if (path.split('/').some((segment) => segment === '..')) return '/';
+  if (path.split("/").some((segment) => segment === "..")) return "/";
 
   return path;
 }
@@ -166,12 +177,12 @@ export function sanitizeInternalPath(value) {
 export function validateIssueForm({ title, description }) {
   const errors = {};
   if (!title.trim()) {
-    errors.title = 'El título es obligatorio.';
+    errors.title = "El título es obligatorio.";
   } else if (title.trim().length > ISSUE_MAX_TITLE) {
     errors.title = `El título no puede superar los ${ISSUE_MAX_TITLE} caracteres.`;
   }
   if (!description.trim()) {
-    errors.description = 'La descripción es obligatoria.';
+    errors.description = "La descripción es obligatoria.";
   } else if (description.length > ISSUE_MAX_DESCRIPTION) {
     errors.description = `La descripción no puede superar los ${ISSUE_MAX_DESCRIPTION} caracteres.`;
   }
@@ -205,32 +216,32 @@ const PHONE_PATTERN = /^\+?[\d\s-]{7,20}$/;
 export function validateProfileUpdate({ name, surname, email, phone } = {}) {
   const errors = {};
 
-  if (typeof name !== 'string' || name.trim().length === 0) {
-    errors.name = 'El nombre es obligatorio.';
+  if (typeof name !== "string" || name.trim().length === 0) {
+    errors.name = "El nombre es obligatorio.";
   } else if (name.trim().length > PROFILE_MAX_LENGTHS.name) {
     errors.name = `El nombre no puede superar los ${PROFILE_MAX_LENGTHS.name} caracteres.`;
   }
 
-  if (typeof surname !== 'string' || surname.trim().length === 0) {
-    errors.surname = 'El apellidos es obligatorio.';
+  if (typeof surname !== "string" || surname.trim().length === 0) {
+    errors.surname = "El apellidos es obligatorio.";
   } else if (surname.trim().length > PROFILE_MAX_LENGTHS.surname) {
     errors.surname = `El apellidos no puede superar los ${PROFILE_MAX_LENGTHS.surname} caracteres.`;
   }
 
-  if (typeof email !== 'string' || email.trim().length === 0) {
-    errors.email = 'El correo electrónico es obligatorio.';
+  if (typeof email !== "string" || email.trim().length === 0) {
+    errors.email = "El correo electrónico es obligatorio.";
   } else if (
     email.trim().length > PROFILE_MAX_LENGTHS.email ||
     !EMAIL_PATTERN.test(email.trim())
   ) {
-    errors.email = 'El correo electrónico no tiene un formato válido.';
+    errors.email = "El correo electrónico no tiene un formato válido.";
   }
 
   // Teléfono opcional: `null` o cadena vacío lo limpian (el backend
   // los convierte en `NULL`), solo se valida si aporta contenido.
-  if (phone !== null && phone !== undefined && phone !== '') {
-    if (typeof phone !== 'string' || !PHONE_PATTERN.test(phone.trim())) {
-      errors.phone = 'El teléfono no tiene un formato válido.';
+  if (phone !== null && phone !== undefined && phone !== "") {
+    if (typeof phone !== "string" || !PHONE_PATTERN.test(phone.trim())) {
+      errors.phone = "El teléfono no tiene un formato válido.";
     } else if (phone.trim().length > PROFILE_MAX_LENGTHS.phone) {
       errors.phone = `El teléfono no puede superar los ${PROFILE_MAX_LENGTHS.phone} caracteres.`;
     }
@@ -246,7 +257,7 @@ export function validateProfileUpdate({ name, surname, email, phone } = {}) {
  * @returns {number} Minutos, o `NaN` si no es una hora reconocible.
  */
 export function timeToMinutes(value) {
-  if (typeof value !== 'string') return Number.NaN;
+  if (typeof value !== "string") return Number.NaN;
   const match = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(value.trim());
   if (!match) return Number.NaN;
   const hours = Number(match[1]);
@@ -271,36 +282,44 @@ export function timeToMinutes(value) {
  * @param {string} [form.end_time] - Hora de finalización `HH:mm[:ss]`.
  * @returns {Object<string, string>} Errores por campo (vacío si es válido).
  */
-export function validateBookingForm({ booking_date, start_time, end_time } = {}) {
+export function validateBookingForm({
+  booking_date,
+  start_time,
+  end_time,
+} = {}) {
   const errors = {};
 
   if (!isCalendarDate(booking_date)) {
-    errors.booking_date = 'La fecha debe ser una fecha válida con formato YYYY-MM-DD.';
+    errors.booking_date =
+      "La fecha debe ser una fecha válida con formato YYYY-MM-DD.";
   } else {
     const today = todayIso();
     if (booking_date < today) {
-      errors.booking_date = 'No se pueden reservar fechas pasadas.';
+      errors.booking_date = "No se pueden reservar fechas pasadas.";
     } else if (booking_date > addDaysIso(today, BOOKING_MAX_ADVANCE_DAYS)) {
       errors.booking_date = `Solo se aceptan reservas con hasta ${BOOKING_MAX_ADVANCE_DAYS} días de antelación.`;
     }
   }
 
   if (!isClockTime(start_time)) {
-    errors.start_time = 'La hora de inicio debe tener formato HH:mm o HH:mm:ss.';
+    errors.start_time =
+      "La hora de inicio debe tener formato HH:mm o HH:mm:ss.";
   }
 
   if (!isClockTime(end_time)) {
-    errors.end_time = 'La hora de fin debe tener formato HH:mm o HH:mm:ss.';
+    errors.end_time = "La hora de fin debe tener formato HH:mm o HH:mm:ss.";
   } else if (isClockTime(start_time)) {
     const duration = (toSeconds(end_time) - toSeconds(start_time)) / 60;
     if (duration <= 0) {
-      errors.end_time = 'La hora de fin debe ser posterior a la de inicio.';
+      errors.end_time = "La hora de fin debe ser posterior a la de inicio.";
     } else if (duration < BOOKING_MIN_DURATION_MINUTES) {
       errors.end_time = `La duración mínima es de ${BOOKING_MIN_DURATION_MINUTES} minutos.`;
     } else if (duration > BOOKING_MAX_DURATION_MINUTES) {
       errors.end_time = `La duración máxima es de ${BOOKING_MAX_DURATION_MINUTES} minutos (4 horas).`;
     }
   }
+
+  return errors;
 }
 
 /** Longitud mínima de contraseña (espejo de `UserModel.isValidPassword`). */
@@ -329,12 +348,12 @@ export function validatePasswordChange({
 } = {}) {
   const errors = {};
 
-  if (typeof current_password !== 'string' || current_password.length === 0) {
-    errors.current_password = 'La contraseña actual es obligatoria.';
+  if (typeof current_password !== "string" || current_password.length === 0) {
+    errors.current_password = "La contraseña actual es obligatoria.";
   }
 
   const policyOk =
-    typeof new_password === 'string' &&
+    typeof new_password === "string" &&
     new_password.length >= PASSWORD_MIN_LENGTH &&
     new TextEncoder().encode(new_password).length <= PASSWORD_MAX_BYTES &&
     /[A-Za-z]/.test(new_password) &&
@@ -342,16 +361,17 @@ export function validatePasswordChange({
 
   if (!policyOk) {
     errors.new_password =
-      'La nueva contraseña debe tener al menos 8 caracteres e incluir una letra y un número.';
+      "La nueva contraseña debe tener al menos 8 caracteres e incluir una letra y un número.";
   } else if (new_password === current_password) {
     // Espejo del orden del servicio: primero la política, luego la
     // comprobación de distinta (el backend solo llega a ella si la
     // política pasa).
-    errors.new_password = 'La nueva contraseña no puede coincidir con la actual.';
+    errors.new_password =
+      "La nueva contraseña no puede coincidir con la actual.";
   }
 
   if (confirm !== new_password) {
-    errors.confirm = 'Las contraseñas no coinciden.';
+    errors.confirm = "Las contraseñas no coinciden.";
   }
 
   return errors;
@@ -374,15 +394,15 @@ export function validateMemberLink({ id_user, housing } = {}) {
   const errors = {};
 
   const numericId =
-    typeof id_user === 'string' ? Number(id_user.trim()) : id_user;
+    typeof id_user === "string" ? Number(id_user.trim()) : id_user;
   if (!Number.isSafeInteger(numericId) || numericId < 1) {
     errors.id_user =
-      'El identificador de usuario es obligatorio y debe ser un número positivo.';
+      "El identificador de usuario es obligatorio y debe ser un número positivo.";
   }
 
-  if (housing !== undefined && housing !== null && housing !== '') {
-    if (typeof housing !== 'string') {
-      errors.housing = 'La vivienda debe ser texto o null.';
+  if (housing !== undefined && housing !== null && housing !== "") {
+    if (typeof housing !== "string") {
+      errors.housing = "La vivienda debe ser texto o null.";
     } else if (housing.length > MEMBER_HOUSING_MAX_LENGTH) {
       errors.housing = `La vivienda no puede superar los ${MEMBER_HOUSING_MAX_LENGTH} caracteres.`;
     }
@@ -429,8 +449,8 @@ export function overlapsInterval(start_time, end_time, occupied = []) {
 export function validateMemberUpdate({ housing } = {}) {
   const errors = {};
   if (
-    typeof housing === 'string' &&
-    housing !== '' &&
+    typeof housing === "string" &&
+    housing !== "" &&
     housing.length > MEMBER_HOUSING_MAX_LENGTH
   ) {
     errors.housing = `La vivienda no puede superar los ${MEMBER_HOUSING_MAX_LENGTH} caracteres.`;
@@ -438,5 +458,106 @@ export function validateMemberUpdate({ housing } = {}) {
   return errors;
 }
 
-export default { sanitizeInternalPath, validateIssueForm, validateMeetingForm, validateProfileUpdate, validatePasswordChange, validateMemberLink, validateMemberUpdate, overlapsInterval,
-  timeToMinutes, validateBookingForm };
+/** Longitud mínima de la contraseña. */
+const REGISTER_PASSWORD_MIN_LENGTH = 8;
+/** Tope en bytes de la contraseña. */
+const REGISTER_PASSWORD_MAX_BYTES = 72;
+/** Código de invitación alfanumérico 4–12. */
+const INVITE_CODE_PATTERN = /^[A-Za-z0-9]{4,12}$/;
+/**
+ * Valida el formulario de registro en cliente con las mismas reglas
+ * que `UserModel.validateRegister` del backend (`POST /auth/register`):
+ * nombre y apellidos obligatorios ≤100, correo obligatorio ≤255 con
+ * patrón, teléfono opcional con patrón, contraseña ≥8 con letra y
+ * número (≤72 bytes), confirmación idéntica, código de invitación
+ * opcional alfanumérico de 4 a 12 caracteres y términos aceptados.
+ * Sin estos últimos dos el backend no los recibe: la aceptación y la
+ * confirmación existen solo en cliente.
+ *
+ * @param {{name?: string, surname?: string, email?: string, phone?: string,
+ *   password?: string, confirmPassword?: string, inviteCode?: string,
+ *   terms?: boolean}} [values] - Valores crudos del formulario.
+ * @returns {Record<string, string>} Errores por campo (vacío si es válido).
+ */
+export function validateRegisterForm({
+  name,
+  surname,
+  email,
+  phone,
+  password,
+  confirmPassword,
+  inviteCode,
+  terms,
+} = {}) {
+  const errors = {};
+  if (typeof name !== "string" || name.trim().length === 0) {
+    errors.name = "El nombre es obligatorio.";
+  } else if (name.trim().length > PROFILE_MAX_LENGTHS.name) {
+    errors.name = `El nombre no puede superar los ${PROFILE_MAX_LENGTHS.name} caracteres.`;
+  }
+  if (typeof surname !== "string" || surname.trim().length === 0) {
+    errors.surname = "Los apellidos son obligatorios.";
+  } else if (surname.trim().length > PROFILE_MAX_LENGTHS.surname) {
+    errors.surname = `Los apellidos no pueden superar los ${PROFILE_MAX_LENGTHS.surname} caracteres.`;
+  }
+  if (typeof email !== "string" || email.trim().length === 0) {
+    errors.email = "El correo electrónico es obligatorio.";
+  } else if (
+    email.trim().length > PROFILE_MAX_LENGTHS.email ||
+    !EMAIL_PATTERN.test(email.trim())
+  ) {
+    errors.email = "El correo electrónico no tiene un formato válido.";
+  }
+  // Teléfono opcional: vacío lo omite; solo se valida si aporta contenido.
+  if (phone !== null && phone !== undefined && phone !== "") {
+    if (typeof phone !== "string" || !PHONE_PATTERN.test(phone.trim())) {
+      errors.phone = "El teléfono no tiene un formato válido.";
+    } else if (phone.trim().length > PROFILE_MAX_LENGTHS.phone) {
+      errors.phone = `El teléfono no puede superar los ${PROFILE_MAX_LENGTHS.phone} caracteres.`;
+    }
+  }
+  if (typeof password !== "string" || password.length === 0) {
+    errors.password = "La contraseña es obligatoria.";
+  } else if (
+    password.length < REGISTER_PASSWORD_MIN_LENGTH ||
+    !/[A-Za-z]/.test(password) ||
+    !/\d/.test(password) ||
+    new TextEncoder().encode(password).length > REGISTER_PASSWORD_MAX_BYTES
+  ) {
+    // Mismo mensaje que empuja el backend ante `isValidPassword` falso.
+    errors.password =
+      "La contraseña debe tener al menos 8 caracteres e incluir una letra y un número.";
+  }
+  if (typeof confirmPassword !== "string" || confirmPassword.length === 0) {
+    errors.confirmPassword = "Confirma tu contraseña.";
+  } else if (confirmPassword !== password) {
+    errors.confirmPassword = "Las contraseñas no coinciden.";
+  }
+  if (
+    typeof inviteCode === "string" &&
+    inviteCode.trim() !== "" &&
+    !INVITE_CODE_PATTERN.test(inviteCode.trim())
+  ) {
+    errors.inviteCode =
+      "El código de invitación debe tener entre 4 y 12 caracteres alfanuméricos.";
+  }
+  if (terms !== true) {
+    errors.terms =
+      "Debes aceptar la Política de Privacidad y el Reglamento de Uso Digital.";
+  }
+  return errors;
+}
+
+export default {
+  sanitizeInternalPath,
+  validateIssueForm,
+  validateMeetingForm,
+  validateProfileUpdate,
+  validatePasswordChange,
+  validateMemberLink,
+  validateMemberUpdate,
+  overlapsInterval,
+  timeToMinutes,
+  validateBookingForm,
+  validateRegisterForm,
+};

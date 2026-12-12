@@ -16,7 +16,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-import { getMe, login as apiLogin } from '../api/authApi.js';
+import { getMe, login as apiLogin, register as apiRegister } from '../api/authApi.js';
 import { useCommunityStore } from './communityStore.js';
 
 /**
@@ -79,6 +79,43 @@ export const useAuthStore = create(
           return session;
         } catch (error) {
           set({ status: 'error', error: error?.message || 'No se pudo iniciar sesión.' });
+          throw error;
+        }
+      },
+      /**
+       * Registra una cuenta nueva contra `POST /auth/register` y fija
+       * la sesión con el `201 { token, user }`.
+       *
+       * Compone la membresía desde el usuario recién creado —
+       * `id_community`/`housing` nulos cuando no hay invitación (el
+       * backend los vincula solo si viene `invite_code`).
+       *
+       * A diferencia de `login`, el store no retiene el mensaje de
+       * error: el alta pinta sus errores en la vista, que necesita
+       * `code`/`details` para mapear código y campo, y así un fallo de
+       * registro no se cuelga en `LoginView` vía el estado compartido.
+       * El store vuelve a `idle` (listo para reintentar) y relanza el
+       * `ApiError`.
+       *
+       * @param {{name: string, surname: string, email: string, password: string, phone?: string|null, invite_code?: string|null}} credentials
+       *   Cuerpo `RegisterRequest`.
+       * @returns {Promise<{token: string, user: object}>} Sesión creada.
+       * @throws {import('../api/client.js').ApiError} Error normalizado; el store queda en `status: 'idle'`.
+       */
+      async register(credentials) {
+        set({ status: 'loading', error: null });
+        try {
+          const session = await apiRegister(credentials);
+          set({ ...session, status: 'authenticated', error: null });
+          // Contexto de membresía/rol de la nueva sesión (espejo de login).
+          useCommunityStore.getState().setMembership({
+            id_community: session.user?.id_community ?? null,
+            housing: session.user?.housing ?? null,
+            role: session.user?.role ?? null,
+          });
+          return session;
+        } catch (error) {
+          set({ status: 'idle', error: null });
           throw error;
         }
       },

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth.jsx";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle.jsx";
 import { resolveHomePath } from "../../utils/permissions.js";
@@ -131,6 +131,14 @@ export default function LoginView() {
           </span>
         </button>
       </form>
+
+      {/* Enlace recíproco al alta. */}
+      <p className={styles["signup-note"]}>
+        ¿Aún no tienes cuenta?{" "}
+        <Link className={styles["signup-link"]} to="/register">
+          Regístrate
+        </Link>
+      </p>
     </div>
   );
 }

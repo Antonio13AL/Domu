@@ -191,6 +191,22 @@
   font-size: var(--font-size-title);
   line-height: 1;
 }
+/* ------------------------------------------------------------
+   Enlace recíproco al registro
+   ------------------------------------------------------------ */
+.signup-note {
+  margin: var(--space-lg) 0 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-slate);
+}
+.signup-link {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-primary);
+}
+.signup-link:hover {
+  color: var(--color-primary-hover);
+}
 
 /* ------------------------------------------------------------
    Móvil estrecho: el formulario ocupa todo el ancho

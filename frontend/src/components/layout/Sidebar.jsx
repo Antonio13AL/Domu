@@ -6,7 +6,8 @@ import styles from "./Sidebar.module.css";
 
 import HomeIcon from "../../assets/home.svg?react";
 import IssuesIcon from "../../assets/issues.svg?react";
-import MeetingsIcon from "../../assets/calendar.svg?react";
+import MeetingsIcon from "../../assets/vote.svg?react";
+import BookingsIcon from "../../assets/calendar.svg?react";
 
 /**
  * Destinos del panel lateral.
@@ -29,6 +30,12 @@ const NAV_ITEMS = Object.freeze([
     label: "Incidencias",
     end: true,
     icon: <IssuesIcon />,
+  },
+  {
+    to: "/bookings",
+    label: "Reservas",
+    end: true,
+    icon: <BookingsIcon />,
   },
   {
     to: "/meetings",

@@ -1,0 +1,236 @@
+/* ============================================================
+   Vista de alta — RegisterView
+   ------------------------------------------------------------
+   Columna izquierda de la tarjeta de `AuthLayout` (el cromado y el
+   panel lateral lo aporta el armazón): badge, título, entrádilla y
+   formulario sobre los componentes del kit (FormField, Input,
+   Checkbox). Réplica del mockup `examples/registro.html` adaptada
+   al contrato `RegisterRequest`.
+   ============================================================ */
+.register-view {
+  display: flex;
+  flex-direction: column;
+}
+.badge {
+  align-self: flex-start;
+  margin-bottom: var(--space-md);
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+}
+.title {
+  margin: 0 0 var(--space-xs);
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-text-main);
+}
+.subtitle {
+  margin: 0 0 var(--space-lg);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-slate);
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+/* ------------------------------------------------------------
+   Código de invitación: bloque destacado con el chip "Finca
+   verificable" en la fila de la etiqueta
+   ------------------------------------------------------------ */
+.invite {
+  padding: var(--space-md);
+  border: 1px solid var(--color-secondary);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-left: var(--space-sm);
+  padding: 2px var(--space-sm);
+  border-radius: var(--radius-full);
+  background-color: var(--color-info-bg);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-primary);
+  vertical-align: middle;
+}
+.chip svg {
+  width: 14px;
+  height: 14px;
+}
+/* ------------------------------------------------------------
+   Rejilla de campos:2 columnas en escritorio, 1 en móvil (≤639 px)
+   ------------------------------------------------------------ */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+/* ------------------------------------------------------------
+   Campo con botón de visibilidad de la contraseña
+   ------------------------------------------------------------ */
+.password-field {
+  position: relative;
+}
+/* El selector descendiente (clase + elemento) gana a la clase del kit. */
+.password-field input {
+  padding-right: 2.75rem;
+}
+.password-toggle {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background-color: transparent;
+  color: var(--color-text-slate);
+  cursor: pointer;
+  transition: color var(--transition-fast), background-color var(--transition-fast);
+}
+.password-toggle:hover {
+  background-color: var(--color-surface-dim);
+  color: var(--color-text-main);
+}
+.password-toggle:focus-visible {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: -2px;
+}
+/* ------------------------------------------------------------
+   Aceptación de términos con los dos enlaces legales (botones,
+   nunca `href="#"`) y su nota honesta desplegable
+   ------------------------------------------------------------ */
+.terms {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+.terms-error {
+  margin: 0;
+  font-size: var(--font-size-body-sm);
+  line-height: var(--line-height-body);
+  color: var(--color-danger-text);
+}
+.legal-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-primary);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.legal-link:hover {
+  color: var(--color-primary-hover);
+}
+.legal-link:focus-visible {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.legal-note {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-dim);
+  font-size: var(--font-size-body-sm);
+  line-height: var(--line-height-body);
+  color: var(--color-text-slate);
+}
+.legal-note[hidden] {
+  display: none;
+}
+/* ------------------------------------------------------------
+   Botón principal (espejo del de LoginView)
+   ------------------------------------------------------------ */
+.submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  min-height: 40px;
+  margin-top: var(--space-xs);
+  padding-inline: var(--space-md);
+  border: 0;
+  border-radius: var(--radius-md);
+  background-color: var(--color-primary);
+  font-family: inherit;
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-surface);
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+.submit:hover:not(:disabled) {
+  background-color: var(--color-primary-hover);
+}
+.submit:active:not(:disabled) {
+  background-color: var(--color-primary-hover);
+}
+.submit:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+.submit:focus-visible {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+.submit__arrow {
+  font-size: var(--font-size-title);
+  line-height: 1;
+}
+/* ------------------------------------------------------------
+   Enlace recíproco al acceso
+   ------------------------------------------------------------ */
+.switch {
+  margin: var(--space-lg) 0 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-slate);
+}
+.switch__link {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-primary);
+}
+.switch__link:hover {
+  color: var(--color-primary-hover);
+}
+/* ------------------------------------------------------------
+   Móvil estrecho: título compacto y rejilla a una columna
+   ------------------------------------------------------------ */
+@media (max-width: 479px) {
+  .title {
+    font-size: var(--font-size-h2);
+  }
+}
+@media (max-width: 639px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+/* Objetivo táctil ≥ 44 px en móvil o puntero grueso. */
+@media (max-width: 767px), (pointer: coarse) {
+  .submit,
+  .password-field input {
+    min-height: 44px;
+  }
+}

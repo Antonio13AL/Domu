@@ -38,6 +38,8 @@ const ProfileView = lazy(() => import("./views/user/profile/ProfileView.jsx"));
 const ForbiddenView = lazy(() => import("./views/common/ForbiddenView.jsx"));
 const NotFoundView = lazy(() => import("./views/common/NotFoundView.jsx"));
 const LoginView = lazy(() => import("./views/auth/LoginView.jsx"));
+const RegisterView = lazy(() => import("./views/auth/RegisterView.jsx"));
+const RegisterPanel = lazy(() => import("./views/auth/RegisterPanel.jsx"));
 
 /**
  * Fallback accesible mientras la vista de la ruta termina de cargar.
@@ -60,7 +62,7 @@ function RouteFallback() {
  *
  * - `BrowserRouter` envuelve la aplicación y cada vista se importa con
  *   `React.lazy` dentro de un `Suspense` común (bundle partido por ruta).
- * - Público (`GuestRoute`): `/login`; con sesión redirige a `/`.
+ * - Público (`GuestRoute`): `/login` y `/register`; con sesión redirige a `/`.
  * - Protegido (`ProtectedRoute`): sin sesión redirige a `/login`
  *   conservando el destino original sanitizado en `location.state.from`.
  * - Roles (`AllowedRoles`): solo `NEIGHBOR` y `PRESIDENT` entran al área;
@@ -78,11 +80,22 @@ export default function App() {
     <BrowserRouter>
       <Suspense fallback={<RouteFallback />}>
         <Routes>
-          {/* Rutas públicas de acceso: sin sesión. `/register` se añadirá
-              cuando exista su vista. */}
+          {/* Rutas públicas de acceso: sin sesión. El registro comparte
+              armazón con el acceso e inyecta su panel lateral (guía en
+              tres pasos) en lugar de llevar su propio cromado. */}
           <Route element={<GuestRoute />}>
             <Route element={<AuthLayout />}>
               <Route path="/login" element={<LoginView />} />
+            </Route>
+            <Route
+              element={
+                <AuthLayout
+                  asideTitle="Alta segura en 3 pasos"
+                  aside={<RegisterPanel />}
+                />
+              }
+            >
+              <Route path="/register" element={<RegisterView />} />
             </Route>
           </Route>
 

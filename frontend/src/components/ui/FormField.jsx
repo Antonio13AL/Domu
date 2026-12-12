@@ -23,7 +23,8 @@ import styles from './FormField.module.css';
  * `LoginView`).
  *
  * @param {Object} props
- * @param {string} props.label - Texto visible de la etiqueta.
+ * @param {string | import('react').ReactNode} props.label - Texto visible de la etiqueta
+ *   (admite nodos JSX, p. ej. un chip junto al rótulo).
  * @param {(field: {id: string, 'aria-describedby'?: string, 'aria-invalid'?: 'true', required?: true}) => import('react').ReactNode}
  *   props.children - Función que renderiza el control con los atributos ya cableados.
  * @param {string} [props.hint] - Texto de ayuda opcional.

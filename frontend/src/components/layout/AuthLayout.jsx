@@ -7,15 +7,24 @@ import styles from "./AuthLayout.module.css";
  *
  * Estructura de landmarks: `SkipLink` (primer elemento enfocable),
  * `<header>` con la marca, `<main id="main-content">` con la tarjeta de dos
- * columnas —izquierda: la vista vía `<Outlet />`; derecha: el panel de
- * confianza— y `<footer>`.
+ * columnas —izquierda: la vista vía `<Outlet />`; derecha: el panel
+ * lateral— y `<footer>`.
+ *
+ * Panel lateral opcional: por defecto muestra el bloque de confianza
+ * (titular + lista de tres ventajas); una ruta puede inyectar el suyo con
+ * `asideTitle` + `aside` (p. ej. el registro con su guía en tres pasos)
+ * sin que la vista lleve su propio cromado. El titular sigue siendo el
+ * `h2` asociado al `aside` mediante `aria-labelledby`.
  *
  * @param {Object} [props]
  * @param {import('react').ReactNode} [props.children] - Contenido alternativo al `Outlet`.
  * @param {{to: string, label: string}} [props.backLink] - Enlace de vuelta opcional.
+ * @param {string} [props.asideTitle] - Titular del panel lateral (por defecto, el de confianza).
+ * @param {import('react').ReactNode} [props.aside] - Contenido del panel lateral bajo el
+ *   titular (por defecto, la lista de confianza).
  * @returns {JSX.Element} Estructura completa de las pantallas de acceso.
  */
-export default function AuthLayout({ children, backLink }) {
+export default function AuthLayout({ children, backLink, asideTitle, aside }) {
   return (
     <div className={styles["auth-shell"]}>
       <SkipLink />
@@ -42,12 +51,13 @@ export default function AuthLayout({ children, backLink }) {
 
           <aside
             className={styles["auth-aside"]}
-            aria-labelledby="auth-trust-title"
+            aria-labelledby="auth-aside-title"
           >
             <div>
-              <h2 id="auth-trust-title" className={styles["auth-aside__title"]}>
-                Tu comunidad, conectada y transparente
+              <h2 id="auth-aside-title" className={styles["auth-aside__title"]}>
+                {asideTitle ?? "Tu comunidad, conectada y transparente"}
               </h2>
+              {aside ?? (
               <ul className={styles["trust-list"]}>
                 <li className={styles["trust-item"]}>
                   <span className={styles["trust-item__icon"]}>
@@ -122,6 +132,7 @@ export default function AuthLayout({ children, backLink }) {
                   </div>
                 </li>
               </ul>
+              )}
             </div>
 
             <p className={styles.seal}>

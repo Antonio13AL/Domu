@@ -34,12 +34,12 @@ const STATE_VARIANTS = Object.freeze({
   CANCELLED: "danger",
 });
 
-/** Variante semántica del `Badge` por estado de asistencia. */
+/** Variante semántica del `Badge` por estado de asistencia (binario
+ *  del backend; `null` = sin confirmar). */
 const ATTENDANCE_VARIANTS = Object.freeze({
-  PENDING: "warning",
-  ATTENDED: "success",
-  ABSENT: "danger",
-  EXCUSED: "info",
+  null: "warning",
+  ATTENDING: "success",
+  NOT_ATTENDING: "danger",
 });
 
 /** Variante semántica del `Badge` por estado de votación. */
@@ -291,23 +291,16 @@ export default function MeetingDetailView() {
                         <Button
                           variant="success"
                           disabled={confirm.loading}
-                          onClick={() => handleConfirm("ATTENDED")}
+                          onClick={() => handleConfirm("ATTENDING")}
                         >
                           Asistiré
                         </Button>
                         <Button
                           variant="secondary"
                           disabled={confirm.loading}
-                          onClick={() => handleConfirm("ABSENT")}
+                          onClick={() => handleConfirm("NOT_ATTENDING")}
                         >
                           No asistiré
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          disabled={confirm.loading}
-                          onClick={() => handleConfirm("EXCUSED")}
-                        >
-                          Justificar ausencia
                         </Button>
                       </div>
                     </div>

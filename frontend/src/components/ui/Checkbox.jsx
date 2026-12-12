@@ -15,7 +15,8 @@ import styles from './Checkbox.module.css';
  *    llegan `id`, `aria-describedby` y `aria-invalid`.
  *
  * @param {Object} props
- * @param {string} [props.label] - Texto de la etiqueta junto a la casilla.
+ * @param {string | import('react').ReactNode} [props.label] - Texto de la etiqueta junto a
+ *   la casilla (admite nodos JSX, p. ej. enlaces dentro de la frase).
  * @param {string} [props.id] - Id del control (lo aporta `FormField`).
  * @param {string} [props.name] - Nombre del campo en el formulario.
  * @param {boolean} [props.checked] - Valor controlado.
