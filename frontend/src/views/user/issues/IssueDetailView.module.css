@@ -1,5 +1,10 @@
 /* ============================================================
-   IssueDetailView — ficha de incidencia
+   IssueDetailView — ficha de incidencia (maestro-detalles)
+   ------------------------------------------------------------
+   Mismo lenguaje visual que la cola/ficha del listado y el alta
+   de la referencia: enlace de vuelta con flecha, cabecera técnica
+   con id en mono, rejilla de metadatos, traza de etapas, bitácora
+   y bandeja de acciones. La edición inline conserva su bloque.
    ============================================================ */
 
 .view {
@@ -8,34 +13,24 @@
   gap: var(--space-lg);
 }
 
+/* ------------------------------------------------------------
+   Cabecera de la página
+   ------------------------------------------------------------ */
 .header {
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
 }
 
-.headerTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-md);
-}
-
-/* Etiqueta de sección en mono, mayúsculas y azul de marca. */
-.eyebrow {
-  margin: 0;
-  font-family: var(--font-family-code);
-  font-size: var(--font-size-label-sm);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-secondary);
-}
-
 .back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  align-self: flex-start;
+  margin-bottom: var(--space-xs);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-secondary);
-  font-size: var(--font-size-body-sm);
-  font-weight: var(--font-weight-medium);
   text-decoration: none;
 }
 
@@ -52,44 +47,147 @@
   line-height: var(--line-height-tight);
 }
 
-/* ------------------------------------------------------------
-   Cabecera de la ficha (id + insignias + título + estado)
-   ------------------------------------------------------------ */
-
-/* Fila superior: ficha a la izquierda, selector de estado a la
-   derecha (se envuelve en pantallas estrechas). */
-.dossierTop {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-md);
+.lead {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--color-text-slate);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
 }
 
-.dossierHead {
+/* ------------------------------------------------------------
+   Panel de la ficha
+   ------------------------------------------------------------ */
+.panel {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
-  flex: 1 1 16rem;
+  gap: var(--space-lg);
+  min-width: 0;
+  padding: var(--space-lg);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-sm);
+}
+
+.techHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  background-color: var(--color-surface-dim);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+@media (min-width: 640px) {
+  .techHead {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.headText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
   min-width: 0;
 }
 
-/* Control de estado (presidente): etiqueta + selector + aviso. */
-.statusControl {
+.idRow {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-sm);
-  flex: 0 1 16rem;
-  min-width: 13rem;
 }
 
+.idPrefix {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-dark-slate);
+}
+
+/* Id en mono azul, como «ID INCIDENCIA #INC-204» de la referencia. */
+.idMono {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.04em;
+  color: var(--color-secondary);
+}
+
+.tier {
+  padding: 0.125rem 0.5rem;
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-dark-slate);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.dossierTitle {
+  margin: 0;
+  font-size: var(--font-size-headline-md);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-text-main);
+}
+
+.headActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex: 0 0 auto;
+}
+
+.statusPill {
+  padding: 0.375rem var(--space-md);
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-info-text);
+  background-color: var(--color-info-bg);
+  border: 1px solid var(--color-info-border);
+  border-radius: var(--radius-md);
+}
+
+.iconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--color-text-slate);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.iconBtn:hover {
+  color: var(--color-text-main);
+  background-color: var(--color-surface-dim);
+}
+
+/* Control de estado (presidente): rótulo + selector + aviso. */
 .statusField {
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
 }
 
-/* Rótulo mono en mayúsculas, igual que los de la rejilla. */
 .statusLabel {
   font-family: var(--font-family-code);
   font-size: var(--font-size-label-sm);
@@ -107,44 +205,19 @@
   font-size: var(--font-size-body-sm);
 }
 
-.idRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-sm);
-}
-
-/* Id en mono azul, como «ID INCIDENCIA #INC-204» de la referencia. */
-.idMono {
-  font-family: var(--font-family-code);
-  font-size: var(--font-size-label);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.04em;
-  color: var(--color-secondary);
-}
-
-.issueTitle {
-  margin: 0;
-  color: var(--color-text-main);
-  font-size: var(--font-size-h3);
-  font-weight: var(--font-weight-semibold);
-  line-height: var(--line-height-tight);
-}
-
 /* ------------------------------------------------------------
-   Rejilla de metadatos (2 columnas → 4 en pantallas anchas)
+   Rejilla de metadatos (2 columnas → 3 en pantallas anchas)
    ------------------------------------------------------------ */
-
 .metaGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-sm);
-  margin: var(--space-md) 0 0;
+  margin: 0;
 }
 
 @media (min-width: 960px) {
   .metaGrid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -152,11 +225,11 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
   padding: var(--space-sm);
   background-color: var(--color-surface-dim);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-md);
-  min-width: 0;
 }
 
 /* Rótulo mono en mayúsculas (etiqueta de la referencia). `dark-slate`
@@ -186,33 +259,394 @@
 }
 
 /* ------------------------------------------------------------
-   Descripción e historial
+   Bloques de contenido
    ------------------------------------------------------------ */
-
-.description {
+.block {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
-  margin-top: var(--space-lg);
-  padding-top: var(--space-md);
-  border-top: 1px solid var(--color-border-subtle);
 }
 
-.sectionTitle {
-  margin: 0;
+.blockLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--color-text-main);
-  font-size: var(--font-size-title);
-  font-weight: var(--font-weight-semibold);
+}
+
+.blockLabel svg {
+  color: var(--color-secondary);
 }
 
 .descriptionText {
   margin: 0;
-  color: var(--color-text-dark-slate);
+  padding: var(--space-sm) var(--space-md);
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
   white-space: pre-wrap;
+  color: var(--color-text-dark-slate);
+  background-color: var(--color-surface-dim);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
 }
 
+.mutedNote {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-dark-slate);
+  background-color: var(--color-surface-dim);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+/* ------------------------------------------------------------
+   Traza horizontal
+   ------------------------------------------------------------ */
+.stepper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  background-color: var(--color-surface-dim);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.stepperHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.stepperNote {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-success-text);
+}
+
+.steps {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  flex: 1 0 auto;
+  min-width: 4.25rem;
+  text-align: center;
+}
+
+.stepDot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  background-color: var(--color-surface);
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  color: var(--color-text-muted);
+}
+
+.stepLabel {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-dark-slate);
+}
+
+.stepTime {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  color: var(--color-text-dark-slate);
+}
+
+.step--done .stepDot {
+  background-color: var(--color-success-bg);
+  border-color: var(--color-success);
+  color: var(--color-success-text);
+}
+
+.step--done .stepLabel {
+  color: var(--color-text-main);
+}
+
+.step--current .stepDot {
+  background-color: var(--color-info-bg);
+  border-color: var(--color-secondary);
+  color: var(--color-secondary);
+  box-shadow: var(--shadow-sm);
+}
+
+.step--current .stepLabel {
+  color: var(--color-info-text);
+  font-weight: var(--font-weight-bold);
+}
+
+.step--current .stepTime {
+  color: var(--color-secondary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.step--pending .stepDot {
+  background-color: var(--color-surface);
+  border-color: var(--color-border-strong);
+  color: var(--color-text-muted);
+}
+
+.step--stopped .stepDot {
+  background-color: var(--color-danger-bg);
+  border-color: var(--color-danger);
+  color: var(--color-danger-text);
+}
+
+.step--stopped .stepLabel {
+  color: var(--color-danger-text);
+  font-weight: var(--font-weight-bold);
+}
+
+/* ------------------------------------------------------------
+   Bitácora de comunicaciones
+   ------------------------------------------------------------ */
+.logBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.logHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.logLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-main);
+}
+
+.logLabel svg {
+  color: var(--color-secondary);
+}
+
+.note {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  color: var(--color-text-slate);
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-md);
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-dark-slate);
+  background-color: var(--color-surface-dim);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  max-height: 14rem;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.logItem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
+  background-color: var(--color-surface-dim);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.logItemTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.author {
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-main);
+}
+
+.logTime {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  color: var(--color-text-dark-slate);
+  white-space: nowrap;
+}
+
+.text {
+  margin: 0;
+  font-size: var(--font-size-body-sm);
+  line-height: var(--line-height-body);
+  color: var(--color-text-dark-slate);
+}
+
+.form {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 0.375rem;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.form:focus-within {
+  border-color: var(--color-secondary);
+}
+
+.input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.25rem var(--space-sm);
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-main);
+  background-color: transparent;
+  border: 0;
+}
+
+.input:focus {
+  outline: none;
+}
+
+.input::placeholder {
+  color: var(--color-text-slate);
+}
+
+.input:disabled {
+  cursor: not-allowed;
+  color: var(--color-text-dark-slate);
+}
+
+.send {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  flex: 0 0 auto;
+  padding: 0.375rem var(--space-md);
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-semibold);
+  color: #ffffff;
+  background-color: var(--color-secondary);
+  border: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.send:hover:not(:disabled) {
+  background-color: var(--color-secondary-hover);
+}
+
+.send:disabled {
+  color: var(--color-text-dark-slate);
+  background-color: var(--color-surface-dim);
+  border: 1px solid var(--color-border);
+  cursor: not-allowed;
+}
+
+/* ------------------------------------------------------------
+   Bandeja de acciones
+   ------------------------------------------------------------ */
+.tray {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  background-color: var(--color-surface-dim);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+@media (min-width: 640px) {
+  .tray {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.auth {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.authLabel {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-dark-slate);
+}
+
+.authChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 0.125rem 0.5rem;
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-success-text);
+  background-color: var(--color-success-bg);
+  border: 1px solid var(--color-success-border);
+  border-radius: var(--radius-full);
+}
+
+.trayActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+/* ------------------------------------------------------------
+   Historial de hitos
+   ------------------------------------------------------------ */
 .history {
   display: flex;
   flex-direction: column;
@@ -223,25 +657,12 @@
 }
 
 /* ------------------------------------------------------------
-   Edición inline (bandeja de acciones + formulario)
+   Edición inline (formulario dentro del panel)
    ------------------------------------------------------------ */
-
-/* Bandeja inferior de acciones (referencia: admin control tray). */
-.tray {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-sm);
-  margin-top: var(--space-md);
-  padding-top: var(--space-md);
-  border-top: 1px solid var(--color-border-subtle);
-}
-
 .editForm {
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
-  margin-top: var(--space-lg);
   padding-top: var(--space-md);
   border-top: 1px solid var(--color-border-subtle);
 }
