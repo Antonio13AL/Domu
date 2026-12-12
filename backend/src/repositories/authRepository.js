@@ -39,20 +39,24 @@ export class AuthRepository {
    * -----------------------------------------------------------------
    * Método: findByEmail
    * Propósito: recuperar un usuario por correo (login, comprobación
-   * de duplicado en registro y cambio de contraseña).
+   * de duplicado en registro, cambio de contraseña y edición de
+   * perfil — excluyendo la propia cuenta).
    * @param {string} email - Correo normalizado en minúsculas.
+   * @param {null | number} excludeId - Cuenta a excluir para no
+   *   detectarse a sí misma como duplicado.
    * @returns {Promise<null | object>} Fila completa o `null`.
    * -----------------------------------------------------------------
    */
-  async findByEmail(email) {
+  async findByEmail(email, excludeId = null) {
     const query = `
       SELECT id_user, name, surname, email, password, phone, role,
              id_community, housing, is_active
       FROM users
       WHERE email = ?
+        AND id_user <> ?
       LIMIT 1;
     `;
-    const [rows] = await pool.query(query, [email]);
+    const [rows] = await pool.query(query, [email, excludeId ?? 0]);
     return rows[0] ?? null;
   }
 
@@ -60,7 +64,7 @@ export class AuthRepository {
    * -----------------------------------------------------------------
    * Método: findProfile
    * Propósito: perfil del usuario autenticado junto con su
-   * comunidad (`GET /auth/me` → «Perfil y comunidades»).
+   * comunidad (`GET /auth/me` -> "Perfil y comunidades").
    * @param {number} userId - `users.id_user`.
    * @returns {Promise<null | object>} Fila con `user_*`/`community_*`.
    * -----------------------------------------------------------------
@@ -179,5 +183,40 @@ export class AuthRepository {
     `;
     const [result] = await pool.query(query, [passwordHash, userId]);
     return result.affectedRows > 0;
+  }
+
+  /**
+   * -----------------------------------------------------------------
+   * Método: updateProfile
+   * Propósito: guardar los datos personales del propio usuario
+   * (`PATCH /auth/me`).
+   * @param {number} userId - `users.id_user`.
+   * @param {object} fields - Campos ya validados y normalizados;
+   *   lista blanca `name`, `surname`, `email`, `phone`.
+   * @returns {Promise<number>} Filas afectadas.
+   * @throws {TypeError} Si aparece un campo fuera de la lista blanca.
+   * -----------------------------------------------------------------
+   */
+  async updateProfile(userId, fields) {
+    const allowed = new Set(["name", "surname", "email", "phone"]);
+    const entries = Object.entries(fields).filter(([key]) => allowed.has(key));
+
+    if (entries.length === 0 || Object.keys(fields).length !== entries.length) {
+      throw new TypeError("AuthRepository.updateProfile: campo fuera de la lista blanca.");
+    }
+
+    // Los nombres de columna salen de un conjunto cerrado, nunca
+    // del cliente; los valores se pasan como parámetros `?`.
+    const sets = entries.map(([key]) => `${key} = ?`);
+    const values = entries.map(([, value]) => value);
+
+    const query = `
+      UPDATE users
+      SET ${sets.join(", ")}
+      WHERE id_user = ?
+      LIMIT 1;
+    `;
+    const [result] = await pool.query(query, [...values, userId]);
+    return result.affectedRows;
   }
 }

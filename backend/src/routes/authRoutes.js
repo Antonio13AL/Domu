@@ -7,6 +7,7 @@
 // | POST   | /auth/register      | Público     | Registro; `invite_code` opc. |
 // | POST   | /auth/login         | Público     | Login; devuelve JWT y usuario|
 // | GET    | /auth/me            | Autenticado | Perfil y comunidades         |
+// | PATCH  | /auth/me            | Autenticado | Edición de datos personales  |
 // | PATCH  | /auth/me/password   | Autenticado | Cambio de contraseña         |
 //
 // Sin lógica de negocio: solo middlewares (rate limit y
@@ -29,6 +30,7 @@ router.post("/login", loginRateLimit, controller.login);
 
 // Autenticados.
 router.get("/me", authenticateToken, controller.me);
+router.patch("/me", authenticateToken, controller.updateMe);
 router.patch("/me/password", authenticateToken, controller.changePassword);
 
 export default router;

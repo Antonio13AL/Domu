@@ -39,4 +39,3 @@ UPDATE meeting_attendees
 ALTER TABLE meeting_attendees
   ADD CONSTRAINT chk_meeting_attendees_status
     CHECK (attendance_status IN ('PENDING', 'ATTENDING', 'NOT_ATTENDING'));
-G

@@ -126,6 +126,24 @@ const USER_PASSWORD_CHANGE_FIELDS = Object.freeze(["current_password", "new_pass
 
 /**
  * -----------------------------------------------------------------
+ * Constante: USER_PROFILE_FIELDS
+ * Propósito: campos que `PATCH /auth/me` acepta modificar (datos
+ * personales del propio usuario). `role`, `housing`,
+ * `id_community` e `is_active` son de administración y se
+ * rechazan en el origen; `password` tiene su endpoint aparte
+ * (`PATCH /auth/me/password`).
+ * @type {Readonly<string[]>}
+ * -----------------------------------------------------------------
+ */
+export const USER_PROFILE_FIELDS = Object.freeze([
+  "name",
+  "surname",
+  "email",
+  "phone",
+]);
+
+/**
+ * -----------------------------------------------------------------
  * Función: isPlainObject
  * Propósito: comprobar que el cuerpo es un objeto JSON simple.
  * @param {unknown} value - Valor a comprobar.
@@ -300,6 +318,65 @@ export class UserModel {
       errors.push(
         "La nueva contraseña debe tener al menos 8 caracteres e incluir una letra y un número.",
       );
+    }
+
+    return errors;
+  }
+
+  /**
+   * -----------------------------------------------------------------
+   * Función: validateProfileUpdate
+   * Propósito: validar `PATCH /auth/me` (datos personales del
+   * propio usuario). Solo admite `name`, `surname`, `email` y
+   * `phone`: cualquier otro campo (`role`, `housing`,
+   * `id_community`, `password`…) se rechaza en el origen. Debe
+   * venir al menos un campo.
+   * @param {object} data - Cuerpo de la petición.
+   * @returns {string[]} Errores en español (vacío si es válido).
+   * -----------------------------------------------------------------
+   */
+  static validateProfileUpdate(data) {
+    const body = isPlainObject(data) ? data : {};
+    const errors = [];
+
+    if (Object.keys(body).length === 0) {
+      errors.push("Debe indicar al menos un campo para actualizar.");
+      return errors;
+    }
+
+    pushUnknownFields(body, USER_PROFILE_FIELDS, errors);
+
+    const hasText = (field, label) => {
+      if (!(field in body)) {
+        return;
+      }
+      const value = body[field];
+      if (typeof value !== "string" || value.trim().length === 0) {
+        errors.push(`El ${label} es obligatorio.`);
+      } else if (value.trim().length > MAX_LENGTHS[field]) {
+        errors.push(`El ${label} no puede superar los ${MAX_LENGTHS[field]} caracteres.`);
+      }
+    };
+
+    hasText("name", "nombre");
+    hasText("surname", "apellidos");
+
+    if ("email" in body) {
+      const value = body.email;
+      if (typeof value !== "string" || value.trim().length === 0) {
+        errors.push("El correo electrónico es obligatorio.");
+      } else if (value.trim().length > MAX_LENGTHS.email || !EMAIL_PATTERN.test(value.trim())) {
+        errors.push("El correo electrónico no tiene un formato válido.");
+      }
+    }
+
+    // Teléfono opcional: `null` o cadena vacía lo limpian.
+    if ("phone" in body && body.phone !== null && body.phone !== "") {
+      if (typeof body.phone !== "string" || !PHONE_PATTERN.test(body.phone.trim())) {
+        errors.push("El teléfono no tiene un formato válido.");
+      } else if (body.phone.trim().length > MAX_LENGTHS.phone) {
+        errors.push(`El teléfono no puede superar los ${MAX_LENGTHS.phone} caracteres.`);
+      }
     }
 
     return errors;

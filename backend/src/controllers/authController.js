@@ -66,4 +66,17 @@ export class AuthController {
       next(error);
     }
   };
+
+  updateMe = async (req, res, next) => {
+    try {
+      const profile = await this.#authService.updateProfile(req.user.id, req.body);
+
+      return res.status(200).json({
+        status: "success",
+        data: profile,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
 }

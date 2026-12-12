@@ -14,7 +14,7 @@
 // =============================================================
 
 import { AppError } from "../utils/AppError.js";
-import { UserModel } from "../models/User.js";
+import { UserModel, USER_PROFILE_FIELDS } from "../models/User.js";
 import { AuthRepository } from "../repositories/authRepository.js";
 import { Role } from "../enums/Role.js";
 import { hashPassword, verifyPassword } from "../security/encryption.js";
@@ -286,5 +286,76 @@ export class AuthService {
     }
 
     return { message: "La contraseña se ha actualizado correctamente." };
+  }
+
+  /**
+   * -----------------------------------------------------------------
+   * Método: updateProfile
+   * Propósito: editar los datos personales del usuario
+   * autenticado (`PATCH /auth/me`).
+   * @param {number} userId - `req.user.id`.
+   * @param {object} input - Cuerpo de `PATCH /auth/me`.
+   * @returns {Promise<{ user: object, communities: object[] }>}
+   *   Perfil completo, con la misma forma que `GET /auth/me`.
+   * @throws {AppError} 400 si los datos o los campos no son
+   *   válidos; 401 si la cuenta dejó de existir; 409 si el correo
+   *   ya pertenece a otra cuenta.
+   * -----------------------------------------------------------------
+   */
+  async updateProfile(userId, input) {
+    const errors = UserModel.validateProfileUpdate(input);
+    if (errors.length > 0) {
+      throw AppError.validation("Los datos del perfil no son válidos.", { errors });
+    }
+
+    const body = typeof input === "object" && input !== null ? input : {};
+    const fields = {};
+
+    for (const key of USER_PROFILE_FIELDS) {
+      if (Object.hasOwn(body, key)) {
+        fields[key] = body[key];
+      }
+    }
+
+    // Normalización (mismo patrón que `userService.update`).
+    if (Object.hasOwn(fields, "name")) fields.name = fields.name.trim();
+    if (Object.hasOwn(fields, "surname")) fields.surname = fields.surname.trim();
+    if (Object.hasOwn(fields, "email")) fields.email = fields.email.trim().toLowerCase();
+    if (Object.hasOwn(fields, "phone") && fields.phone !== null) {
+      fields.phone = fields.phone.trim() === "" ? null : fields.phone.trim();
+    }
+
+    const user = await this.#authRepository.findProfile(userId);
+    if (!user) {
+      throw AppError.unauthorized("La cuenta asociada al token no existe o no está activa.");
+    }
+
+    // Correo en uso por otra cuenta → 409 con mensaje genérico
+    // (no se revela a quién pertenece).
+    if (fields.email && fields.email !== user.email) {
+      const duplicate = await this.#authRepository.findByEmail(fields.email, userId);
+      if (duplicate) {
+        throw AppError.conflict(
+          "No se pudo completar la operación con los datos proporcionados.",
+        );
+      }
+    }
+
+    try {
+      await this.#authRepository.updateProfile(userId, fields);
+    } catch (error) {
+      // Carrera entre la comprobación y el UPDATE: la restricción
+      // `uq_users_email` es la fuente de verdad.
+      if (error?.errno === 1062 || error?.code === "ER_DUP_ENTRY") {
+        throw AppError.conflict(
+          "No se pudo completar la operación con los datos proporcionados.",
+        );
+      }
+      throw error;
+    }
+
+    // Respuesta idéntica a `GET /auth/me`: el cliente puede
+    // refrescar su sesión sin una segunda llamada.
+    return this.getProfile(userId);
   }
 }
