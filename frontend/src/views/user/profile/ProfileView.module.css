@@ -57,6 +57,27 @@
 @media (min-width: 1024px) {
   .grid {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    /* Columna izquierda: datos + contraseña; derecha: cuenta +
+       comunidad. En móvil se apilan en orden de DOM. */
+    grid-template-areas:
+      "profile account"
+      "password community";
+  }
+
+  .card-profile {
+    grid-area: profile;
+  }
+
+  .card-password {
+    grid-area: password;
+  }
+
+  .card-account {
+    grid-area: account;
+  }
+
+  .card-community {
+    grid-area: community;
   }
 }
 
@@ -85,16 +106,16 @@
 }
 
 /* ------------------------------------------------------------
-   Información de la cuenta (solo lectura)
+   Listas de datos (cuenta y comunidad): etiqueta + valor
    ------------------------------------------------------------ */
-.account {
+.info-list {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
   margin: 0;
 }
 
-.account-row {
+.info-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -102,11 +123,11 @@
   font-size: var(--font-size-body-sm);
 }
 
-.account-row dt {
+.info-row dt {
   color: var(--color-text-slate);
 }
 
-.account-row dd {
+.info-row dd {
   margin: 0;
   font-family: var(--font-family-code);
   font-weight: var(--font-weight-semibold);

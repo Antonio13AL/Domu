@@ -1,0 +1,19 @@
+/* ============================================================
+   AddMemberModal — diálogo «Vincular miembro»
+   ------------------------------------------------------------
+   Formulario del modal: campos apilados, alerta de error y fila
+   de acciones alineada a la derecha (patrón de los formularios
+   del proyecto: `noValidate` + validación en cliente).
+   ============================================================ */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+}

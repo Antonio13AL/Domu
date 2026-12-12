@@ -147,6 +147,16 @@ describe('árbol de rutas', () => {
     ).toBeInTheDocument();
   });
 
+  // El perfil resuelve con la sesión: los datos salen del store, sin fetch.
+  it('/profile renderiza el perfil', async () => {
+    authenticate();
+    renderAt('/profile');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Mi perfil' }),
+    ).toBeInTheDocument();
+  });
+
   // El comodín * absorbe cualquier dirección desconocida y muestra el 404.
   it('una dirección desconocida cae en el comodín * y muestra el 404', async () => {
     // Dirección no registrada: la absorbe el comodín `*`.
