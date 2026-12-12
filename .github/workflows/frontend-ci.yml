@@ -27,7 +27,7 @@
 # la ejecución local de los comandos que declara.
 # =============================================================
 
-name: CI y despliegue frontend
+name: Frontend CI/CD
 
 # Solo se despliega cuando cambia algo del frontend (o el propio
 # workflow); `workflow_dispatch` permite lanzarlo a mano.
