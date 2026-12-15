@@ -24,6 +24,9 @@ const BookingsView = lazy(() =>
 const BookingCreateView = lazy(() =>
   import("./views/user/bookings/BookingCreateView.jsx")
 );
+const BookingEditView = lazy(() =>
+  import("./views/user/bookings/BookingEditView.jsx")
+);
 const MeetingsView = lazy(() => import("./views/user/meetings/MeetingsView.jsx"));
 const VotesView = lazy(() => import("./views/user/meetings/VotesView.jsx"));
 const MeetingCreateView = lazy(() =>
@@ -122,6 +125,11 @@ export default function App() {
                 <Route path="/bookings" element={<BookingsView />} />
                 {/* Alta de reserva (formulario con validación en cliente) */}
                 <Route path="/bookings/new" element={<BookingCreateView />} />
+                {/* Edición de una reserva pendiente (autor o presidente) */}
+                <Route
+                  path="/bookings/:bookingId/edit"
+                  element={<BookingEditView />}
+                />
                 {/* Juntas y votaciones de la comunidad (listado paginado) */}
                 <Route path="/meetings" element={<MeetingsView />} />
                 {/* Todas las votaciones de la comunidad (agregado) */}
