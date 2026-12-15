@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { createMeeting } from "../../../api/meetingsApi.js";
+import ListIcon from "../../../assets/list.svg?react";
 import Alert from "../../../components/ui/Alert.jsx";
 import Button from "../../../components/ui/Button.jsx";
 import EmptyState from "../../../components/ui/EmptyState.jsx";
@@ -14,6 +15,7 @@ import {
   useCommunityStore,
 } from "../../../stores/communityStore.js";
 import { useUiStore } from "../../../stores/uiStore.js";
+import { formatDate, formatTime } from "../../../utils/formatters.js";
 import { validateMeetingForm } from "../../../utils/validators.js";
 import styles from "./MeetingCreateView.module.css";
 
@@ -26,6 +28,15 @@ const AGENDA_MAX_LENGTH = 65535;
  * Ruta reservada a `PRESIDENT` por `AllowedRoles` en el árbol de rutas;
  * la vista no vuelve a comprobar el rol (la guarda es la autoridad) pero
  * sí exige comunidad activa: sin ella no se pide nada al backend.
+ *
+ * Estructura del mockup `examples/juntanueva.html`: enlace de vuelta,
+ * cabecera con antetítulo azul, tarjeta de formulario con secciones
+ * separadas (título · fecha y horario · orden del día) y pie de
+ * acciones sobre fondo slate; columna lateral con la tarjeta
+ * «Resumen de la convocatoria» que refleja en vivo lo que se está
+ * redactando (título, fecha, horario y estado local «Borrador») —
+ * son datos del propio formulario, no del backend, que aún no ha
+ * recibido nada.
  *
  * Validación en dos capas con el mismo texto que el backend:
  *
@@ -111,6 +122,15 @@ export default function MeetingCreateView() {
       : null;
   const requestError = error && !serverErrors ? error.message : null;
 
+  // Resumen en vivo (mockup: tarjeta lateral): datos del propio
+  // formulario, con guiones mientras siguen vacíos.
+  const summaryTitle = form.title.trim() || "Sin título";
+  const summaryDate = formatDate(form.date) || "—";
+  const summarySchedule =
+    form.start_time && form.end_time
+      ? `${formatTime(form.start_time)} – ${formatTime(form.end_time)}`
+      : "—";
+
   if (!communityId) {
     return (
       <section className={styles.view}>
@@ -125,7 +145,15 @@ export default function MeetingCreateView() {
 
   return (
     <section className={styles.view} aria-labelledby="meeting-create-title">
+      {/* Vuelta al listado (mockup: "← Volver a Juntas y Votos"). */}
+      <div>
+        <Link className={styles["back-link"]} to="/meetings">
+          ← Volver a Juntas y Votos
+        </Link>
+      </div>
+
       <header className={styles.header}>
+        <p className={styles.kicker}>Gobernanza y participación</p>
         <h1 id="meeting-create-title" className={styles.title}>
           Convocar junta
         </h1>
@@ -150,91 +178,169 @@ export default function MeetingCreateView() {
         </Alert>
       ) : null}
 
-      <form className={styles.form} onSubmit={handleSubmit} noValidate>
-        <FormField
-          label="Título"
-          hint="Orden del día resumido (máximo 200 caracteres)"
-          error={fieldErrors.title}
-          required
+      {/* Rejilla del mockup (xl: 8 + 4): formulario + resumen. */}
+      <div className={styles.grid}>
+        <form className={styles["form-card"]} onSubmit={handleSubmit} noValidate>
+          {/* Título de la reunión (mockup: sección con label). */}
+          <div className={styles.section}>
+            <FormField
+              label="Título de la junta"
+              error={fieldErrors.title}
+              required
+            >
+              {(field) => (
+                <Input
+                  {...field}
+                  value={form.title}
+                  maxLength={200}
+                  placeholder="Ej: Junta General Ordinaria 2025"
+                  onChange={(event) => setField("title", event.target.value)}
+                />
+              )}
+            </FormField>
+          </div>
+
+          {/* Fecha y Horario (mockup: h2 + rejilla de3 columnas). */}
+          <div className={styles.section}>
+            <div className={styles["section-head"]}>
+              <h2 className={styles["section-title"]}>Fecha y Horario</h2>
+            </div>
+            <div className={styles["date-grid"]}>
+              <FormField label="Fecha" error={fieldErrors.date} required>
+                {(field) => (
+                  <Input
+                    {...field}
+                    type="date"
+                    value={form.date}
+                    onChange={(event) => setField("date", event.target.value)}
+                  />
+                )}
+              </FormField>
+              <FormField
+                label="Hora de inicio"
+                error={fieldErrors.start_time}
+                required
+              >
+                {(field) => (
+                  <Input
+                    {...field}
+                    type="time"
+                    value={form.start_time}
+                    onChange={(event) =>
+                      setField("start_time", event.target.value)
+                    }
+                  />
+                )}
+              </FormField>
+              <FormField
+                label="Hora de finalización"
+                error={fieldErrors.end_time}
+                required
+              >
+                {(field) => (
+                  <Input
+                    {...field}
+                    type="time"
+                    value={form.end_time}
+                    onChange={(event) => setField("end_time", event.target.value)}
+                  />
+                )}
+              </FormField>
+            </div>
+          </div>
+
+          {/* Orden del Día (mockup: bloque con texto de ayuda). */}
+          <div className={styles.section}>
+            <FormField
+              label="Orden del día"
+              hint="Redacta los puntos que se tratarán durante la junta."
+              error={fieldErrors.agenda}
+            >
+              {(field) => (
+                <Textarea
+                  {...field}
+                  rows={7}
+                  value={form.agenda}
+                  maxLength={AGENDA_MAX_LENGTH}
+                  placeholder={
+                    "1. Lectura y aprobación del acta anterior...\n2. Aprobación de cuentas anuales y presupuesto..."
+                  }
+                  onChange={(event) => setField("agenda", event.target.value)}
+                />
+              )}
+            </FormField>
+          </div>
+
+          {/* Pie de acciones (mockup: fondo slate, botones a la
+              derecha: Cancelar outline + publicación azul). */}
+          <div className={styles["form-footer"]}>
+            <Button variant="secondary" onClick={() => navigate("/meetings")}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={loading}>
+              {loading ? "Convocando…" : "Convocar junta"}
+            </Button>
+          </div>
+        </form>
+
+        {/* Resumen de la convocatoria (mockup: tarjeta lateral con
+            datos en vivo del formulario). */}
+        <aside
+          className={styles.summary}
+          aria-labelledby="meeting-summary-title"
         >
-          {(field) => (
-            <Input
-              {...field}
-              value={form.title}
-              maxLength={200}
-              placeholder="Junta General Ordinaria"
-              onChange={(event) => setField("title", event.target.value)}
-            />
-          )}
-        </FormField>
-
-        <div className={styles.row}>
-          <FormField label="Fecha" error={fieldErrors.date} required>
-            {(field) => (
-              <Input
-                {...field}
-                type="date"
-                value={form.date}
-                onChange={(event) => setField("date", event.target.value)}
-              />
-            )}
-          </FormField>
-          <FormField
-            label="Hora de inicio"
-            error={fieldErrors.start_time}
-            required
-          >
-            {(field) => (
-              <Input
-                {...field}
-                type="time"
-                value={form.start_time}
-                onChange={(event) => setField("start_time", event.target.value)}
-              />
-            )}
-          </FormField>
-          <FormField
-            label="Hora de finalización"
-            error={fieldErrors.end_time}
-            required
-          >
-            {(field) => (
-              <Input
-                {...field}
-                type="time"
-                value={form.end_time}
-                onChange={(event) => setField("end_time", event.target.value)}
-              />
-            )}
-          </FormField>
-        </div>
-
-        <FormField
-          label="Orden del día"
-          hint="Puntos a tratar en la junta (opcional)"
-          error={fieldErrors.agenda}
-        >
-          {(field) => (
-            <Textarea
-              {...field}
-              rows={5}
-              value={form.agenda}
-              maxLength={AGENDA_MAX_LENGTH}
-              placeholder={"1. Aprobación de cuentas del ejercicio\n2. Mantenimiento del ascensor"}
-              onChange={(event) => setField("agenda", event.target.value)}
-            />
-          )}
-        </FormField>
-
-        <div className={styles.actions}>
-          <Button type="submit" disabled={loading}>
-            {loading ? "Convocando…" : "Convocar junta"}
-          </Button>
-          <Button variant="ghost" onClick={() => navigate("/meetings")}>
-            Cancelar
-          </Button>
-        </div>
-      </form>
+          <div className={styles["summary-head"]}>
+            <span className={styles["summary-icon"]} aria-hidden="true">
+              <ListIcon />
+            </span>
+            <h2 id="meeting-summary-title" className={styles["summary-title"]}>
+              Resumen de la convocatoria
+            </h2>
+          </div>
+          <div className={styles["summary-stack"]}>
+            <div className={styles["summary-box"]}>
+              <span className={styles["summary-label"]}>Título</span>
+              <span
+                className={`${styles["summary-value"]} ${
+                  form.title.trim() ? "" : styles["summary-value--empty"]
+                }`}
+              >
+                {summaryTitle}
+              </span>
+            </div>
+            <div className={styles["summary-grid"]}>
+              <div className={styles["summary-box"]}>
+                <span className={styles["summary-label"]}>Fecha</span>
+                <span
+                  className={`${styles["summary-value"]} ${
+                    form.date ? "" : styles["summary-value--empty"]
+                  }`}
+                >
+                  {summaryDate}
+                </span>
+              </div>
+              <div className={styles["summary-box"]}>
+                <span className={styles["summary-label"]}>Horario</span>
+                <span
+                  className={`${styles["summary-value"]} ${
+                    form.start_time && form.end_time
+                      ? ""
+                      : styles["summary-value--empty"]
+                  }`}
+                >
+                  {summarySchedule}
+                </span>
+              </div>
+            </div>
+            {/* Estado local del formulario: la junta todavía no se ha
+                creado en el backend (tras publicar, será «Programada»). */}
+            <div className={styles["summary-state"]}>
+              <span className={styles["summary-state-label"]}>Estado</span>
+              <span className={styles["summary-badge"]}>Borrador</span>
+            </div>
+          </div>
+        </aside>
+      </div>
     </section>
   );
 }

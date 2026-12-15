@@ -179,6 +179,10 @@ export function getMeetingStateLabel(state) {
 const ATTENDANCE_LABELS = Object.freeze({
   ATTENDING: 'Asistirá',
   NOT_ATTENDING: 'No asistirá',
+  // El listado del backend devuelve `COALESCE(…, 'PENDING')` para
+  // quien aún no tiene fila: sin etiqueta quedaría el crudo en
+  // inglés «PENDING» en la tabla del presidente.
+  PENDING: 'Sin confirmar',
 });
 
 /**

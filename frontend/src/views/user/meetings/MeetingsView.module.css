@@ -1,21 +1,35 @@
 /* ============================================================
-   MeetingsView — listado de juntas y votaciones
+   MeetingsView — listado de juntas y votaciones (archivo único)
    ------------------------------------------------------------
-   Estructura del mockup examples/juntas.html: cabecera con
-   antetítulo (etiqueta esmeralda + punto + código en
-   monoespaciada), título con tracking ceñido, entradilla,
-   píldora de estado + píldora de identidad y CTA con icono;
-   rejilla de 12 columnas (8 + 4 en xl) con hero de la próxima
-   convocatoria, cabecera de sección con recuento sobre la
-   tabla y panel lateral (resumen + actas) con tarjetas del kit.
+   Estilo completo de la vista y sus subcomponentes internos
+   (MeetingsHeader, MeetingsTabs, MeetingsList, ConvocatoriaHero,
+   MeetingCard, MeetingsAside), replica del mockup examples/
+   juntas.html con tokens de DESIGN.md.
+
+   Índice:
+     1. Marco general
+     2. MeetingsHeader — cabecera (antetítulo, píldoras, CTA)
+     3. MeetingsTabs — tabs de vidrio
+     4. MeetingsList — rejilla 8+4 y cabecera de sección
+     5. ConvocatoriaHero — hero de la próxima convocatoria
+     6. MeetingCard — tarjetas numeradas
+     7. MeetingsAside — panel lateral (resumen, actas, cuenta)
    ============================================================ */
 
+/* ------------------------------------------------------------
+   1. Marco general
+   ------------------------------------------------------------ */
 .view {
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);
 }
 
+/* ------------------------------------------------------------
+   2. MeetingsHeader — cabecera del mockup: antetítulo (etiqueta
+   esmeralda + punto + código en monoespaciada), título,
+   entradilla y columna derecha con píldoras + CTA
+   ------------------------------------------------------------ */
 .header {
   display: flex;
   align-items: flex-start;
@@ -38,8 +52,6 @@
   gap: var(--space-xs);
 }
 
-/* Antetítulo: etiqueta esmeralda en mayúsculas + separador + código
-   de comunidad en monoespaciada (mockup: "Gobernanza… • HASH: …"). */
 .eyebrow {
   display: flex;
   align-items: center;
@@ -86,7 +98,6 @@
   color: var(--color-text-dark-slate);
 }
 
-/* Columna derecha: píldoras de estado/identidad y CTA. */
 .header-side {
   display: flex;
   flex-direction: column;
@@ -101,15 +112,57 @@
   gap: var(--space-sm);
 }
 
-/* Píldora de estado: Badge con el padding generoso del mockup. */
+/* Píldora de estado (mockup: píldora esmeralda con punto
+   pulsante `animate-ping`; aquí con `prefers-reduced-motion`
+   para cumplir WCAG 2.2.2). */
 .status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
   padding: 0.375rem 0.875rem;
+  border: 1px solid var(--color-success-border);
+  border-radius: var(--radius-full);
+  background-color: var(--color-success-bg);
+  font-family: var(--font-family-code);
   font-size: var(--font-size-label);
   font-weight: var(--font-weight-semibold);
+  color: var(--color-success-hover);
+}
+
+.status-dot {
+  position: relative;
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  background-color: var(--color-success);
+}
+
+.status-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-full);
+  background-color: var(--color-success);
+  animation: status-ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes status-ping {
+  75%,
+  100% {
+    transform: scale(2.75);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-dot::after {
+    animation: none;
+  }
 }
 
 /* Píldora de identidad blanca con icono (mockup: píldora de
-   censo con icono `groups`; aquí, la vivienda real del usuario). */
+   censo con icono `groups`; aquí, la vivienda real). */
 .id-pill {
   display: inline-flex;
   align-items: center;
@@ -132,22 +185,23 @@
   color: var(--color-secondary);
 }
 
-/* CTA estilo mockup: azul de superficie, radio medio, sombra
-   sutil e icono; es un enlace de navegación, por lo que se estila
-   aquí en vez de usar `Button` (un `<button>`). */
+/* CTA azul compartido (cabecera "Convocar junta" y hero "Ver
+   convocatoria"): estilo del mockup, superficie azul, radio
+   medio, sombra sutil e icono. Es un enlace de navegación, por
+   lo que se estila aquí en vez de usar `Button` (un `<button>`). */
 .action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-sm);
-  min-height: 40px;
-  padding-inline: var(--space-md);
+  min-height: 42px;
+  padding-inline: 1.25rem;
   border-radius: var(--radius-md);
   background-color: var(--color-secondary);
   color: var(--color-surface);
   font-size: var(--font-size-body-sm);
   font-weight: var(--font-weight-semibold);
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--shadow-sm);
   text-decoration: none;
   transition: background-color 0.15s ease;
 }
@@ -168,27 +222,99 @@
     min-height: 44px;
   }
 
-  /* En móvil la columna derecha se apila y se alinea a la izquierda
-     (mockup: `self-start`). */
+  /* El CTA del hero pasa a todo el ancho en móvil (mockup:
+     `w-full md:w-auto`). */
+  .hero .action {
+    width: 100%;
+  }
+
+  /* En móvil la columna derecha de la cabecera se apila y se
+     alinea a la izquierda (mockup: `self-start`). */
   .header-side {
     align-items: flex-start;
   }
 }
 
-/* Título de fila como enlace al detalle (color de enlace de la
-   spec: `--color-secondary`; el foco usa el `:focus-visible` global). */
-.link {
-  color: var(--color-secondary);
-  font-weight: var(--font-weight-medium);
-  text-decoration: none;
+/* ------------------------------------------------------------
+   3. MeetingsTabs — tabs de vidrio (mockup: grupo slate con
+   pestaña activa blanca, borde, sombra y punto azul)
+   ------------------------------------------------------------ */
+.tab-bar {
+  overflow-x: auto;
+  padding-bottom: var(--space-xs);
 }
 
-.link:hover {
-  text-decoration: underline;
+.tabs {
+  display: inline-flex;
+  gap: 0.375rem;
+  padding: var(--space-xs);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface-dim);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 0.5rem var(--space-md);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background-color: transparent;
+  color: var(--color-text-slate);
+  font-family: inherit;
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.tab svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* El hover no debe pisar la pestaña activa: `.tab.tab--active`
+   (misma especificidad) va después en el fichero y gana. */
+.tab:hover {
+  background-color: var(--color-border);
+  color: var(--color-text-main);
+}
+
+.tab.tab--active {
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-info-text);
+  font-weight: var(--font-weight-semibold);
+  box-shadow: var(--shadow-xs);
+}
+
+.tab.tab--active svg {
+  color: var(--color-secondary);
+}
+
+/* Punto indicador de la pestaña activa (mockup: bg-blue-600). */
+.tab-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-secondary);
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .tab {
+    min-height: 44px;
+  }
 }
 
 /* ------------------------------------------------------------
-   Rejilla principal (mockup: `xl:grid-cols-12`, 8 + 4)
+   4. MeetingsList — rejilla del mockup (`xl:grid-cols-12`,
+   8 + 4) y cabecera de sección con píldora de recuento
    ------------------------------------------------------------ */
 .grid {
   display: grid;
@@ -210,150 +336,6 @@
   min-width: 0;
 }
 
-.aside {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-  min-width: 0;
-}
-
-/* ------------------------------------------------------------
-   Hero "próxima convocatoria" (mockup: SECTION 1)
-   ------------------------------------------------------------ */
-.hero {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-  padding: var(--space-lg);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background-color: var(--color-surface);
-  box-shadow: var(--shadow-sm);
-}
-
-/* Decoración: blob degradado en la esquina superior derecha
-   (mockup: círculo desenfocado azul/índigo, `pointer-events-none`). */
-.hero::after {
-  content: "";
-  position: absolute;
-  top: -6rem;
-  right: -6rem;
-  width: 18rem;
-  height: 18rem;
-  border-radius: var(--radius-full);
-  background: linear-gradient(
-    135deg,
-    var(--color-info-bg) 0%,
-    transparent 70%
-  );
-  opacity: 0.6;
-  filter: blur(48px);
-  pointer-events: none;
-  z-index: 0;
-}
-
-/* El contenido queda por encima del blob decorativo. */
-.hero > * {
-  position: relative;
-  z-index: 1;
-}
-
-.hero-tags {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-}
-
-.hero-tag-group {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-}
-
-/* Etiqueta azul de la convocatoria (mockup: "Convocatoria Oficial
-   Nº …" con fondo azul claro y borde). */
-.hero-tag {
-  padding: 0.25rem 0.625rem;
-  border: 1px solid var(--color-info-border);
-  border-radius: var(--radius-md);
-  background-color: var(--color-info-bg);
-  color: var(--color-info-text);
-  font-family: var(--font-family-code);
-  font-size: var(--font-size-label-sm);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-/* Código mono a la derecha (mockup: "Quórum Notarial Abierto"). */
-.hero-code {
-  font-family: var(--font-family-code);
-  font-size: var(--font-size-label);
-  color: var(--color-text-slate);
-}
-
-.hero-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-}
-
-.hero-title {
-  margin: 0;
-  color: var(--color-text-main);
-  font-size: var(--font-size-h1);
-  font-weight: var(--font-weight-bold);
-  line-height: 1.25;
-  letter-spacing: var(--tracking-tight);
-}
-
-.hero-date {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  margin: 0;
-  font-size: var(--font-size-body);
-  color: var(--color-text-dark-slate);
-}
-
-.hero-date svg {
-  flex: none;
-  width: 1.25rem;
-  height: 1.25rem;
-  color: var(--color-secondary);
-}
-
-.hero-date strong {
-  color: var(--color-text-main);
-  font-weight: var(--font-weight-semibold);
-}
-
-.hero-agenda {
-  margin: 0;
-  font-size: var(--font-size-body-sm);
-  line-height: 1.5;
-  color: var(--color-text-dark-slate);
-}
-
-.hero-footer {
-  display: flex;
-  justify-content: flex-end;
-}
-
-@media (max-width: 767px) {
-  .hero-footer .action {
-    width: 100%;
-  }
-}
-
-/* ------------------------------------------------------------
-   Cabecera de sección: título + píldora de recuento + matiz
-   ------------------------------------------------------------ */
 .list-header {
   display: flex;
   align-items: center;
@@ -373,25 +355,709 @@
   margin: 0;
   color: var(--color-text-main);
   font-size: var(--font-size-headline-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-bold);
   line-height: var(--line-height-tight);
   letter-spacing: var(--tracking-tight);
 }
 
+/* Píldora de recuento (mockup: chip slate "3 Acuerdos" en mono). */
+.chip {
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface-dim);
+  color: var(--color-text-dark-slate);
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+}
+
 /* Matiz a la derecha (mockup: "Voto ponderado por coeficiente…"). */
 .list-hint {
+  font-family: var(--font-family-code);
   font-size: var(--font-size-label-sm);
   color: var(--color-text-slate);
 }
 
+/* Pila de tarjetas de convocatoria (mockup: acuerdos apilados). */
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
 /* ------------------------------------------------------------
-   Panel lateral: resumen (dl) y actas (lista de enlaces)
+   5. ConvocatoriaHero — hero SECTION 1 del mockup: tarjeta
+   blanca con blob degradado, fila de etiquetas, especificaciones
+   con iconos y franja de acceso con CTA
    ------------------------------------------------------------ */
+.hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  padding: var(--space-lg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+@media (min-width: 1024px) {
+  .hero {
+    padding: var(--space-xl);
+  }
+}
+
+/* Decoración: blob degradado en la esquina superior derecha
+   (mockup: círculo desenfocado azul/índigo). */
+.blob {
+  position: absolute;
+  top: -6rem;
+  right: -6rem;
+  width: 18rem;
+  height: 18rem;
+  border-radius: var(--radius-full);
+  background: linear-gradient(
+    135deg,
+    var(--color-info-bg) 0%,
+    transparent 70%
+  );
+  opacity: 0.6;
+  filter: blur(48px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* El contenido queda por encima del blob decorativo. */
+.hero > *:not(.blob) {
+  position: relative;
+  z-index: 1;
+}
+
+.tags {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.tag-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+/* Chip azul del número de convocatoria (mockup: "Convocatoria
+   Oficial Nº …", label-sm mono uppercase). */
+.tag-blue {
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--color-info-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-info-bg);
+  color: var(--color-info-text);
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Chip de estado con color semántico (mockup: chip slate
+   "Híbrida Presencial / Online"). */
+.tag-chip {
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-dim);
+  color: var(--color-text-dark-slate);
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tag-chip--scheduled {
+  background-color: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
+  color: var(--color-warning-text);
+}
+
+.tag-chip--in_progress {
+  background-color: var(--color-info-bg);
+  border-color: var(--color-info-border);
+  color: var(--color-info-text);
+}
+
+.tag-chip--closed {
+  background-color: var(--color-success-bg);
+  border-color: var(--color-success-border);
+  color: var(--color-success-text);
+}
+
+.tag-chip--cancelled {
+  background-color: var(--color-danger-bg);
+  border-color: var(--color-danger-border);
+  color: var(--color-danger-text);
+}
+
+/* Código mono a la derecha con icono (mockup: "Quórum Notarial
+   Abierto" con icono verified_user). */
+.tag-code {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label);
+  color: var(--color-text-slate);
+}
+
+.tag-code svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-secondary);
+}
+
+.specs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.specs-main {
+  display: flex;
+  max-width: 36rem;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.hero-title {
+  margin: 0;
+  color: var(--color-text-main);
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.25;
+  letter-spacing: var(--tracking-tight);
+}
+
+.spec-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin-top: var(--space-xs);
+}
+
+.spec {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin: 0;
+  font-size: var(--font-size-body);
+  color: var(--color-text-dark-slate);
+}
+
+.spec svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--color-text-muted);
+}
+
+.spec--strong {
+  color: var(--color-text-main);
+}
+
+.spec--strong svg {
+  color: var(--color-secondary);
+}
+
+.spec--strong strong {
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Orden del día: se admite salto de línea larga (agenda real). */
+.agenda {
+  overflow-wrap: anywhere;
+}
+
+/* Franja de acceso (mockup: live broadcast strip). */
+.strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-background);
+}
+
+.strip-info {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+/* Caja de icono azul (mockup: bg-blue-100 + icono videocam). */
+.strip-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-md);
+  background-color: var(--color-info-bg);
+  color: var(--color-info-text);
+}
+
+.strip-icon svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.strip-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.strip-title {
+  color: var(--color-text-main);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+.strip-sub {
+  color: var(--color-text-slate);
+  font-size: var(--font-size-label-sm);
+}
+
+/* ------------------------------------------------------------
+   6. MeetingCard — tarjetas numeradas (mockup: orden del día)
+   ------------------------------------------------------------ */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.2s ease;
+}
+
+.card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.top {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+@media (min-width: 1024px) {
+  .top {
+    flex-direction: row;
+  }
+}
+
+.card-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+  min-width: 0;
+}
+
+/* Caja numerada (mockup: w-8 h-8 mono bold). */
+.num {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--color-info-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-info-bg);
+  color: var(--color-info-text);
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-bold);
+}
+
+/* Caja numerada verde para juntas celebradas (mockup: 03 emerald). */
+.num--closed {
+  background-color: var(--color-success-bg);
+  border-color: var(--color-success-border);
+  color: var(--color-success-hover);
+}
+
+.card-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.kickerRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+/* Kicker mono uppercase (compartido con el panel lateral). */
+.kicker {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-slate);
+}
+
+/* Kicker azul (mockup: "Garantía Jurídica" en azul). */
+.kicker--blue {
+  font-size: var(--font-size-label);
+  letter-spacing: 0.04em;
+  color: var(--color-secondary-hover);
+}
+
+.dot {
+  flex: none;
+  width: 4px;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-border-strong);
+}
+
+/* Estado con color semántico (mockup: texto azul "Mayoría
+   Simple" tras el punto). */
+.state {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.state--scheduled {
+  color: var(--color-warning-text);
+}
+
+.state--in_progress {
+  color: var(--color-info-text);
+}
+
+.state--closed {
+  color: var(--color-success-hover);
+}
+
+.state--cancelled {
+  color: var(--color-danger-text);
+}
+
+.card-title {
+  margin: 0;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.4;
+}
+
+/* El título es el enlace principal de la tarjeta (nombre de
+   enlace descriptivo; el foco usa el `:focus-visible` global). */
+.link {
+  color: var(--color-text-main);
+  text-decoration: none;
+}
+
+.link:hover {
+  color: var(--color-secondary);
+  text-decoration: underline;
+}
+
+.desc {
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: 1.5;
+  color: var(--color-text-dark-slate);
+  overflow-wrap: anywhere;
+}
+
+/* Cápsula lateral (mockup: cápsula de documento). */
+.capsule {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-background);
+  text-decoration: none;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.capsule:hover {
+  background-color: var(--color-info-bg);
+  border-color: var(--color-info-border);
+}
+
+.capsule > svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--color-text-muted);
+}
+
+.capsule > .capsule-icon--file {
+  color: var(--color-success);
+}
+
+.capsule-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.capsule-title {
+  color: var(--color-text-main);
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+}
+
+.capsule-sub {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  color: var(--color-text-slate);
+  white-space: nowrap;
+}
+
+.capsule-arrow {
+  color: var(--color-text-muted);
+  transition: color 0.15s ease;
+}
+
+.capsule:hover .capsule-arrow {
+  color: var(--color-text-main);
+}
+
+/* Bloque de métricas (mockup: mini-dashboard slate 3 columnas). */
+.metrics {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+  padding: 0.875rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-background);
+}
+
+@media (min-width: 640px) {
+  .metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.metric {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.metric-label {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-slate);
+}
+
+.metric-value {
+  color: var(--color-text-main);
+  font-size: var(--font-size-headline-sm);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.metric-value--ok {
+  color: var(--color-success-hover);
+}
+
+.metric-sub {
+  font-size: var(--font-size-label-sm);
+  color: var(--color-text-slate);
+}
+
+.metric-sub--ok {
+  color: var(--color-success-hover);
+  font-weight: var(--font-weight-medium);
+}
+
+/* Fila de acciones (mockup: nota + botones). */
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.note {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-slate);
+}
+
+.note svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-text-muted);
+}
+
+.note--ok {
+  color: var(--color-success-hover);
+}
+
+.note--ok svg {
+  color: var(--color-success);
+}
+
+/* Botón outline de la tarjeta (mockup: botón blanco con hover
+   azul). */
+.card-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  min-height: 40px;
+  padding-inline: 0.875rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-text-dark-slate);
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-semibold);
+  box-shadow: var(--shadow-xs);
+  text-decoration: none;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.card-action:hover {
+  background-color: var(--color-secondary);
+  border-color: var(--color-secondary);
+  color: var(--color-surface);
+}
+
+.card-action svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .card-action {
+    min-height: 44px;
+  }
+}
+
+/* ------------------------------------------------------------
+   7. MeetingsAside — panel lateral: Resumen (Garantía
+   Jurídica), Actas publicadas y Tu cuenta (Administración)
+   ------------------------------------------------------------ */
+.aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  min-width: 0;
+}
+
+/* Icono del `meta` del `Card` (mockup: shield a la derecha). */
+.kicker-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--color-secondary);
+}
+
+/* Heading con icono (mockup: folder_shared + "Actas & …"). */
+.card-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.card-heading svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--color-secondary);
+}
+
+.meta {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  color: var(--color-text-slate);
+}
+
+/* Código mono a la derecha (mockup: "COL. 3.491 MAD"). */
+.code {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-secondary-hover);
+}
+
+/* Título grande del bloque (mockup: "Voto Electrónico
+   Homologado", headline-sm bold). */
+.aside-title {
+  margin: 0;
+  color: var(--color-text-main);
+  font-size: var(--font-size-headline-sm);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.3;
+}
+
+.aside-lead {
+  margin: 0 0 var(--space-md);
+  font-size: var(--font-size-body-sm);
+  line-height: 1.6;
+  color: var(--color-text-dark-slate);
+}
+
+/* Caja de datos slate (mockup: filas label/valor). */
 .stats {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
   margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-background);
 }
 
 .stat-row {
@@ -399,7 +1065,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-sm);
-  font-size: var(--font-size-label);
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
 }
 
 .stat-row dt {
@@ -407,13 +1074,15 @@
 }
 
 .stat-row dd {
+  min-width: 0;
   margin: 0;
-  font-family: var(--font-family-code);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-main);
 }
 
-.actas-list {
+/* Filas de documento (mockup: filas slate con icono verified y
+   flecha; hover azul). */
+.doc-list {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
@@ -422,44 +1091,204 @@
   list-style: none;
 }
 
-.acta-link {
+.doc-link {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--space-sm) var(--space-md);
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background-color: var(--color-surface-dim);
+  background-color: var(--color-background);
   text-decoration: none;
   transition:
     background-color 0.15s ease,
     border-color 0.15s ease;
 }
 
-.acta-link:hover {
-  background-color: var(--color-background);
-  border-color: var(--color-border-strong);
+.doc-link:hover {
+  background-color: var(--color-info-bg);
+  border-color: var(--color-info-border);
 }
 
-.acta-title {
+.doc-icon {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--color-success);
+}
+
+.doc-text {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.doc-title {
+  overflow: hidden;
+  color: var(--color-text-main);
   font-size: var(--font-size-body-sm);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text-main);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.acta-link:hover .acta-title {
-  color: var(--color-secondary);
+.doc-link:hover .doc-title {
+  color: var(--color-info-text);
 }
 
-.acta-date {
+.doc-sub {
+  overflow: hidden;
   font-family: var(--font-family-code);
   font-size: var(--font-size-label-sm);
   color: var(--color-text-slate);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* Texto secundario genérico dentro de las tarjetas del panel. */
+.doc-arrow {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--color-text-muted);
+  transition: color 0.15s ease;
+}
+
+.doc-link:hover .doc-arrow {
+  color: var(--color-text-main);
+}
+
 .muted {
   margin: 0;
   font-size: var(--font-size-body-sm);
   color: var(--color-text-slate);
+}
+
+/* Cuenta: avatar de iniciales + filas de contacto. */
+.account-head {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  margin-bottom: var(--space-md);
+}
+
+/* Caja de avatar (mockup: caja azul rounded-xl con icono). */
+.avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid var(--color-info-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-info-bg);
+  color: var(--color-info-text);
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+}
+
+.account-id {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.account-name {
+  overflow: hidden;
+  color: var(--color-text-main);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-role {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-slate);
+}
+
+/* Filas con icono (mockup: person/call/mail). */
+.contact-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.contact-row {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin: 0;
+  min-width: 0;
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-dark-slate);
+}
+
+.contact-row > svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--color-text-slate);
+}
+
+.contact-row > span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.contact-label {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-slate);
+}
+
+.contact-value {
+  overflow: hidden;
+  color: var(--color-text-main);
+  font-weight: var(--font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Acción full-width a pie de tarjeta (mockup: botones slate). */
+.footer-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-dim);
+  color: var(--color-text-main);
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+  box-shadow: var(--shadow-xs);
+  transition: background-color 0.15s ease;
+}
+
+.footer-action:hover {
+  background-color: var(--color-border);
+}
+
+.footer-action svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .footer-action {
+    min-height: 44px;
+  }
 }

@@ -1,0 +1,466 @@
+/* ============================================================
+   MeetingEditView — edición de una junta
+   ------------------------------------------------------------
+   Réplica del mockup examples/juntaseditar.html: enlace de
+   vuelta, cabecera con antetítulo azul, secciones blancas con
+   cabecera (icono + h2 + código/contador) separadas por bordes,
+   rejilla de12 columnas para los campos y pie con Cancelar +
+   Guardar sobre línea divisoria. Tokens de DESIGN.md.
+   ============================================================ */
+
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  max-width: 75rem;
+  margin-inline: auto;
+}
+
+/* Vuelta al detalle (mockup: "← Volver a Detalles de Reunión"). */
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  align-self: flex-start;
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-slate);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.back-link:hover {
+  color: var(--color-info-text);
+}
+
+/* ------------------------------------------------------------
+   Cabecera: antetítulo azul + h1
+   ------------------------------------------------------------ */
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.kicker {
+  margin: 0;
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-secondary);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-text-main);
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.25;
+  letter-spacing: var(--tracking-tight);
+}
+
+/* ------------------------------------------------------------
+   Formulario y secciones blancas (mockup: `card-shadow`,
+   cabecera con `border-b`)
+   ------------------------------------------------------------ */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  padding: var(--space-lg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  padding-bottom: var(--space-md);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.card-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+}
+
+.card-heading > svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--color-secondary);
+}
+
+/* Título de sección (mockup: headline-sm; el look de la vista de
+   detalle lo aporta el kicker mono, aquí va en el peso del mockup). */
+.card-title {
+  margin: 0;
+  color: var(--color-text-main);
+  font-size: var(--font-size-headline-sm);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.card-code {
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-dim);
+  color: var(--color-text-slate);
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.04em;
+}
+
+.card-meta {
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-slate);
+}
+
+.meta-strong {
+  color: var(--color-text-main);
+  font-weight: var(--font-weight-bold);
+}
+
+/* ------------------------------------------------------------
+   Rejilla de campos (mockup: `md:grid-cols-12` con span 6/3/4)
+   ------------------------------------------------------------ */
+.field-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+}
+
+@media (min-width: 768px) {
+  .field-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .field--3 {
+    grid-column: span 3;
+  }
+
+  .field--4 {
+    grid-column: span 4;
+  }
+
+  .field--6 {
+    grid-column: span 6;
+  }
+}
+
+/* Nota de estado terminal (sin transiciones disponibles). */
+.state-note {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-background);
+}
+
+.state-note-label {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-slate);
+}
+
+.state-note-value {
+  color: var(--color-text-main);
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Chip de convocatoria/contador (mockup: badge slate). */
+.chip {
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface-dim);
+  color: var(--color-text-slate);
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-medium);
+}
+
+/* ------------------------------------------------------------
+   Votaciones: rejilla de tarjetas en solo lectura (mockup:
+   grid-cols-3 con badge, título y acción)
+   ------------------------------------------------------------ */
+.vote-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 768px) {
+  .vote-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.vote-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.2s ease;
+}
+
+.vote-card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+/* Badge de estado de votación con punto (estilo mockup). */
+.vote-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.125rem 0.625rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface-dim);
+  color: var(--color-text-slate);
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.vote-badge--open {
+  background-color: var(--color-info-bg);
+  border-color: var(--color-info-border);
+  color: var(--color-info-text);
+}
+
+.vote-badge--closed {
+  background-color: var(--color-success-bg);
+  border-color: var(--color-success-border);
+  color: var(--color-success-text);
+}
+
+.vote-dot {
+  position: relative;
+  flex: none;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: var(--radius-full);
+  background-color: currentColor;
+}
+
+.vote-badge--open .vote-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-full);
+  background-color: currentColor;
+  animation: edit-ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes edit-ping {
+  75%,
+  100% {
+    transform: scale(2.75);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vote-badge--open .vote-dot::after {
+    animation: none;
+  }
+}
+
+.vote-name {
+  margin: 0;
+  color: var(--color-text-main);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.vote-link {
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-slate);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.vote-link:hover {
+  color: var(--color-secondary);
+}
+
+/* ------------------------------------------------------------
+   Asistentes: fichas en solo lectura (mockup: grid de fichas
+   con avatar, vivienda y control a la derecha)
+   ------------------------------------------------------------ */
+.attendee-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 640px) {
+  .attendee-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .attendee-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.attendee-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-background);
+}
+
+.attendee-main {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.attendee-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-full);
+  background-color: var(--color-info-bg);
+  color: var(--color-info-text);
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.attendee-avatar--solid {
+  background-color: var(--color-secondary);
+  color: var(--color-surface);
+}
+
+.attendee-id {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.attendee-name {
+  overflow: hidden;
+  color: var(--color-text-main);
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attendee-sub {
+  overflow: hidden;
+  color: var(--color-text-slate);
+  font-size: var(--font-size-body-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attendee-badge {
+  flex: none;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-text-slate);
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.attendee-badge--attending {
+  background-color: var(--color-info-bg);
+  border-color: var(--color-info-border);
+  color: var(--color-info-text);
+}
+
+.attendee-badge--not_attending {
+  background-color: var(--color-danger-bg);
+  border-color: var(--color-danger-border);
+  color: var(--color-danger-text);
+}
+
+.attendee-badge--pending {
+  background-color: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
+  color: var(--color-warning-text);
+}
+
+/* ------------------------------------------------------------
+   Pie de acciones (mockup: Cancelar outline + Guardar azul
+   sobre `border-t`)
+   ------------------------------------------------------------ */
+.form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap-reverse;
+  gap: 0.75rem;
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-border);
+}
+
+/* Texto secundario genérico de las secciones. */
+.muted {
+  margin: 0;
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-slate);
+}
+
+/* Lista de errores que devuelve el backend en details.errors. */
+.errors {
+  margin: 0;
+  padding-inline-start: var(--space-md);
+}

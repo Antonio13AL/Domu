@@ -6,17 +6,16 @@ import {
   getMeeting,
 } from "../../../api/meetingsApi.js";
 import { getVotes } from "../../../api/votesApi.js";
+import ArrowIcon from "../../../assets/arrow.svg?react";
+import CalendarIcon from "../../../assets/calendar.svg?react";
+import ClockIcon from "../../../assets/clock.svg?react";
 import AsyncState from "../../../components/states/AsyncState.jsx";
 import Alert from "../../../components/ui/Alert.jsx";
-import Badge from "../../../components/ui/Badge.jsx";
 import Button from "../../../components/ui/Button.jsx";
-import Card from "../../../components/ui/Card.jsx";
-import DataTable from "../../../components/ui/DataTable.jsx";
 import { useApi } from "../../../hooks/useApi.jsx";
 import { useAuth } from "../../../hooks/useAuth.jsx";
 import { useDocumentTitle } from "../../../hooks/useDocumentTitle.jsx";
 import {
-  formatDate,
   formatDateTime,
   formatTime,
   getAttendanceStatusLabel,
@@ -26,54 +25,126 @@ import {
 import { ROLES } from "../../../utils/permissions.js";
 import styles from "./MeetingDetailView.module.css";
 
-/** Variante semántica del `Badge` por estado de junta (igual que el listado). */
-const STATE_VARIANTS = Object.freeze({
-  SCHEDULED: "warning",
-  IN_PROGRESS: "info",
-  CLOSED: "success",
-  CANCELLED: "danger",
+/** Estados de junta → clase de la píldora de cabecera. */
+const STATE_CLASS = Object.freeze({
+  SCHEDULED: "scheduled",
+  IN_PROGRESS: "in_progress",
+  CLOSED: "closed",
+  CANCELLED: "cancelled",
 });
 
-/** Variante semántica del `Badge` por estado de asistencia (binario
- *  del backend; `null` = sin confirmar). */
-const ATTENDANCE_VARIANTS = Object.freeze({
-  null: "warning",
-  ATTENDING: "success",
-  NOT_ATTENDING: "danger",
+/** Estados de votación → clase del badge de fila. */
+const VOTE_CLASS = Object.freeze({
+  DRAFT: "draft",
+  OPEN: "open",
+  CLOSED: "closed",
 });
 
-/** Variante semántica del `Badge` por estado de votación. */
-const VOTE_VARIANTS = Object.freeze({
-  DRAFT: "neutral",
-  OPEN: "info",
-  CLOSED: "success",
+/** Estados de asistencia → clase del badge de ficha. */
+const ATTENDANCE_CLASS = Object.freeze({
+  ATTENDING: "attending",
+  NOT_ATTENDING: "not_attending",
 });
 
-/** Columnas del listado de asistencia (compartidas por tabla y tarjetas). */
-const ATTENDEE_COLUMNS = [
-  {
-    key: "name",
-    header: "Miembro",
-    render: (row) => `${row.name ?? ""} ${row.surname ?? ""}`.trim() || "—",
-  },
-  {
-    key: "housing",
-    header: "Vivienda",
-    render: (row) => row.housing || "—",
-  },
-  {
-    key: "attendance_status",
-    header: "Estado",
-    render: (row) => (
-      <Badge variant={ATTENDANCE_VARIANTS[row.attendance_status] ?? "neutral"}>
-        {getAttendanceStatusLabel(row.attendance_status)}
-      </Badge>
-    ),
-  },
-];
+/** Días de la semana en español (formato largo del mockup). */
+const WEEKDAYS = Object.freeze([
+  "domingo",
+  "lunes",
+  "martes",
+  "miércoles",
+  "jueves",
+  "viernes",
+  "sábado",
+]);
+
+/** Meses en español (formato largo del mockup). */
+const MONTHS = Object.freeze([
+  "enero",
+  "febrero",
+  "marzo",
+  "abril",
+  "mayo",
+  "junio",
+  "julio",
+  "agosto",
+  "septiembre",
+  "octubre",
+  "noviembre",
+  "diciembre",
+]);
+
+/**
+ * Fecha larga en español estilo mockup («Viernes, 24 de Noviembre
+ * de 2023»): tablas propias en vez de `Intl.DateTimeFormat` para
+ * no depender del soporte ICU del entorno; componentes locales en
+ * `Date` para que el día nunca se desplace por la zona horaria.
+ *
+ * @param {string} [value] - Fecha `YYYY-MM-DD` del backend.
+ * @returns {string} Fecha legible o `—`.
+ */
+function formatLongDate(value) {
+  const iso = typeof value === "string" ? value.slice(0, 10) : "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "—";
+  const [year, month, day] = iso.split("-").map(Number);
+  const date = new Date(year, month - 1, day);
+  const weekday = WEEKDAYS[date.getDay()] ?? "";
+  const monthName = MONTHS[month - 1] ?? "";
+  const text = `${weekday}, ${day} de ${monthName} de ${year}`;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/**
+ * Puntos del orden del día: el backend guarda `agenda` como texto
+ * libre; cada línea no vacía es un punto numerado de la lista del
+ * mockup (se limpia la numeración manual inicial si existe).
+ *
+ * @param {string} [agenda] - Texto del orden del día.
+ * @returns {string[]} Líneas/puntos a mostrar.
+ */
+function splitAgenda(agenda) {
+  return String(agenda ?? "")
+    .split("\n")
+    .map((line) => line.replace(/^\s*\d+[.)-]\s*/, "").trim())
+    .filter(Boolean);
+}
+
+/**
+ * Subtítulo real de una votación del listado: descripción si la
+ * trae; si no, el cierre publicado según el estado.
+ *
+ * @param {object} item - Votación del payload.
+ * @returns {string} Subtítulo honesto para la fila.
+ */
+function voteSubtitle(item) {
+  if (item.description) return item.description;
+  if (item.status === "OPEN") {
+    return item.closes_at
+      ? `Cierra el ${formatDateTime(item.closes_at)}`
+      : "Votación abierta";
+  }
+  if (item.status === "CLOSED") {
+    return item.closes_at
+      ? `Cerrada el ${formatDateTime(item.closes_at)}`
+      : "Votación cerrada";
+  }
+  return "Borrador: aún sin abrir";
+}
+
+/** Iniciales de un asistente para el avatar (mockup: «ÁM»). */
+function attendeeInitials(name, surname) {
+  return `${(name ?? "").charAt(0)}${(surname ?? "").charAt(0)}`.toUpperCase() || "—";
+}
 
 /**
  * Detalle de una junta (`/meetings/:meetingId`).
+ *
+ * Estructura del mockup `examples/juntasdetalle.html`: enlace de
+ * vuelta, cabecera con antetítulo azul, `h1` + píldora de estado y
+ * secciones blancas con cabecera kicker/contador — Datos de la
+ * Reunión (título, fecha larga y horario en cajas slate), Orden
+ * del día (puntos numerados), Acta, Votaciones Asignadas (filas
+ * con badge y enlace al detalle), Tu asistencia (vecino) y
+ * Asistentes (presidente, fichas con avatar en vez de tabla).
  *
  * Tres bloques con permisos distintos, tal y como los expone la API:
  *
@@ -163,24 +234,36 @@ export default function MeetingDetailView() {
 
   const meeting = detail.data?.meeting ?? null;
   const isCancelled = meeting?.state === "CANCELLED";
+  const stateClass = meeting ? STATE_CLASS[meeting.state] ?? "scheduled" : "";
 
   return (
     <section className={styles.view} aria-labelledby="meeting-title">
+      {/* Vuelta al listado (mockup: "← Volver a Juntas y Votos"). */}
+      <div>
+        <Link className={styles["back-link"]} to="/meetings">
+          ← Volver a Juntas y Votos
+        </Link>
+      </div>
+
       <header className={styles.header}>
-        <h1 id="meeting-title" className={styles.title}>
-          {meeting?.title ?? "Detalle de junta"}
-        </h1>
-        {meeting ? (
-          <div className={styles.meta}>
-            <Badge variant={STATE_VARIANTS[meeting.state] ?? "neutral"}>
+        <p className={styles.kicker}>Gobernanza y participación</p>
+        <div className={styles["title-row"]}>
+          <h1 id="meeting-title" className={styles.title}>
+            {meeting?.title ?? "Detalle de junta"}
+          </h1>
+          {/* Píldora de estado real (mockup: píldora emerald con
+              punto; aquí, color semántico del estado). */}
+          {meeting ? (
+            <span
+              className={`${styles["state-pill"]} ${
+                styles[`state-pill--${stateClass}`]
+              }`}
+            >
+              <span className={styles["state-dot"]} aria-hidden="true" />
               {getMeetingStateLabel(meeting.state)}
-            </Badge>
-            <span className={styles.when}>
-              {formatDate(meeting.date)} · {formatTime(meeting.start_time)}
-              {meeting.end_time ? ` – ${formatTime(meeting.end_time)}` : ""}
             </span>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
       </header>
 
       <AsyncState
@@ -191,17 +274,97 @@ export default function MeetingDetailView() {
       >
         {(payload) => {
           const current = payload.meeting;
+          const schedule = current.end_time
+            ? `${formatTime(current.start_time)} – ${formatTime(current.end_time)}`
+            : formatTime(current.start_time);
+          const points = splitAgenda(current.agenda);
+
           return (
             <>
-              <Card title="Orden del día" titleAs="h2">
-                {current.agenda ? (
-                  <p className={styles.text}>{current.agenda}</p>
-                ) : (
-                  <p className={styles.muted}>Sin orden del día publicado.</p>
-                )}
-              </Card>
+              {/* Datos de la Reunión (mockup: h2 kicker + código de
+                  convocatoria y tres cajas slate). */}
+              <section className={styles.card}>
+                <div className={styles["card-head"]}>
+                  <h2 className={styles["card-title"]}>
+                    Datos de la Reunión
+                  </h2>
+                  <span className={styles["card-code"]}>
+                    {`CONVOCATORIA Nº ${current.id_meeting}`}
+                  </span>
+                </div>
+                <div className={styles["data-grid"]}>
+                  <div className={styles["data-box"]}>
+                    <span className={styles["data-label"]}>
+                      Título de la Junta
+                    </span>
+                    <span className={styles["data-value"]}>
+                      {current.title}
+                    </span>
+                  </div>
+                  <div className={styles["data-box"]}>
+                    <span className={styles["data-label"]}>Fecha</span>
+                    <span className={styles["data-value"]}>
+                      <CalendarIcon aria-hidden="true" />
+                      {formatLongDate(current.date)}
+                    </span>
+                  </div>
+                  <div className={styles["data-box"]}>
+                    <span className={styles["data-label"]}>
+                      Horario (Inicio / Finalización)
+                    </span>
+                    <span className={styles["data-value"]}>
+                      <ClockIcon aria-hidden="true" />
+                      {schedule}
+                    </span>
+                  </div>
+                </div>
+              </section>
 
-              <Card title="Acta" titleAs="h2">
+              {/* Orden del día: puntos numerados del mockup; el
+                  backend guarda texto libre, cada línea es un punto. */}
+              <section className={styles.card}>
+                <div className={styles["card-head"]}>
+                  <h2 className={styles["card-title"]}>Orden del día</h2>
+                  <span className={styles["card-meta"]}>
+                    {points.length
+                      ? `${points.length} ${
+                          points.length === 1 ? "punto programado" : "puntos programados"
+                        }`
+                      : ""}
+                  </span>
+                </div>
+                {points.length ? (
+                  <ol className={styles.points}>
+                    {points.map((point, index) => (
+                      <li key={point} className={styles.point}>
+                        <span
+                          className={`${styles["point-num"]} ${
+                            styles[
+                              `point-num--${["blue", "solid", "slate"][index % 3]}`
+                            ]
+                          }`}
+                          aria-hidden="true"
+                        >
+                          {String(index + 1).padStart(2, "0")}
+                        </span>
+                        <div className={styles["point-body"]}>
+                          <p className={styles["point-text"]}>{point}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className={styles.muted}>
+                    Sin orden del día publicado.
+                  </p>
+                )}
+              </section>
+
+              {/* Acta (texto libre del backend). */}
+              <section className={styles.card}>
+                <div className={styles["card-head"]}>
+                  <h2 className={styles["card-title"]}>Acta</h2>
+                </div>
                 {current.minutes ? (
                   <p className={styles.text}>{current.minutes}</p>
                 ) : (
@@ -210,10 +373,23 @@ export default function MeetingDetailView() {
                     junta.
                   </p>
                 )}
-              </Card>
+              </section>
 
-              {/* Punto de entrada a las votaciones de la junta. */}
-              <Card title="Votaciones" titleAs="h2">
+              {/* Votaciones asignadas (mockup: filas con badge y
+                  acción; sin resultados inventados). */}
+              <section className={styles.card}>
+                <div className={styles["card-head"]}>
+                  <h2 className={styles["card-title"]}>Votaciones</h2>
+                  <span className={styles["card-meta"]}>
+                    {votes.data?.votes?.length
+                      ? `${votes.data.votes.length} ${
+                          votes.data.votes.length === 1
+                            ? "votación vinculada"
+                            : "votaciones vinculadas"
+                        }`
+                      : ""}
+                  </span>
+                </div>
                 <AsyncState
                   loading={votes.loading}
                   error={votes.error}
@@ -228,31 +404,67 @@ export default function MeetingDetailView() {
                 >
                   {(value) => (
                     <ul className={styles["vote-list"]}>
-                      {value.votes.map((item) => (
-                        <li
-                          key={item.id_vote}
-                          className={styles["vote-item"]}
-                        >
-                          <Link
-                            className={styles["vote-link"]}
-                            to={`/meetings/${meetingId}/votes/${item.id_vote}`}
+                      {value.votes.map((item) => {
+                        const voteClass =
+                          VOTE_CLASS[item.status] ?? "draft";
+                        const isOpen = item.status === "OPEN";
+                        return (
+                          <li
+                            key={item.id_vote}
+                            className={`${styles["vote-row"]} ${
+                              isOpen ? styles["vote-row--open"] : ""
+                            }`}
                           >
-                            {item.title}
-                          </Link>
-                          <Badge
-                            variant={VOTE_VARIANTS[item.status] ?? "neutral"}
-                          >
-                            {getVoteStatusLabel(item.status)}
-                          </Badge>
-                        </li>
-                      ))}
+                            <div className={styles["vote-info"]}>
+                              <span className={styles["vote-title"]}>
+                                <Link
+                                  className={styles["vote-link"]}
+                                  to={`/meetings/${meetingId}/votes/${item.id_vote}`}
+                                >
+                                  {item.title}
+                                </Link>
+                              </span>
+                              <span className={styles["vote-sub"]}>
+                                {voteSubtitle(item)}
+                              </span>
+                            </div>
+                            <div className={styles["vote-side"]}>
+                              <span
+                                className={`${styles["vote-badge"]} ${
+                                  styles[`vote-badge--${voteClass}`]
+                                }`}
+                              >
+                                {isOpen ? (
+                                  <span
+                                    className={styles["vote-dot"]}
+                                    aria-hidden="true"
+                                  />
+                                ) : null}
+                                {getVoteStatusLabel(item.status)}
+                              </span>
+                              <Link
+                                className={`${styles["vote-action"]} ${
+                                  isOpen ? styles["vote-action--primary"] : ""
+                                }`}
+                                to={`/meetings/${meetingId}/votes/${item.id_vote}`}
+                              >
+                                {isOpen ? "Votar ahora" : "Ver detalle →"}
+                              </Link>
+                            </div>
+                          </li>
+                        );
+                      })}
                     </ul>
                   )}
                 </AsyncState>
-              </Card>
+              </section>
 
+              {/* Confirmación de asistencia (solo NEIGHBOR). */}
               {isNeighbor ? (
-                <Card title="Tu asistencia" titleAs="h2">
+                <section className={styles.card}>
+                  <div className={styles["card-head"]}>
+                    <h2 className={styles["card-title"]}>Tu asistencia</h2>
+                  </div>
                   {confirm.error ? (
                     <Alert variant="danger" title="No se pudo confirmar">
                       {confirm.error.message}
@@ -305,11 +517,17 @@ export default function MeetingDetailView() {
                       </div>
                     </div>
                   )}
-                </Card>
+                </section>
               ) : null}
 
+              {/* Asistentes (solo PRESIDENT): fichas con avatar en
+                  vez de tabla, como el mockup. */}
               {isPresident ? (
-                <Card title="Asistentes" titleAs="h2">
+                <section className={styles.card}>
+                  <div className={styles["card-head"]}>
+                    <h2 className={styles["card-title"]}>Asistentes</h2>
+                    <AttendeeMeta value={list.data} loading={list.loading} />
+                  </div>
                   <AsyncState
                     loading={list.loading}
                     error={list.error}
@@ -323,20 +541,109 @@ export default function MeetingDetailView() {
                     }
                   >
                     {(value) => (
-                      <DataTable
-                        columns={ATTENDEE_COLUMNS}
-                        rows={value.attendees}
-                        rowKey="id_user"
-                        caption="Asistencia a la junta"
-                      />
+                      <ul className={styles["attendee-grid"]}>
+                        {value.attendees.map((person, index) => {
+                          const attendanceClass =
+                            ATTENDANCE_CLASS[person.attendance_status] ??
+                            "pending";
+                          return (
+                            <li
+                              key={person.id_user}
+                              className={styles["attendee-card"]}
+                            >
+                              <div className={styles["attendee-main"]}>
+                                <span
+                                  className={`${styles["attendee-avatar"]} ${
+                                    index === 0
+                                      ? styles["attendee-avatar--solid"]
+                                      : ""
+                                  }`}
+                                  aria-hidden="true"
+                                >
+                                  {attendeeInitials(
+                                    person.name,
+                                    person.surname,
+                                  )}
+                                </span>
+                                <div className={styles["attendee-id"]}>
+                                  <span className={styles["attendee-name"]}>
+                                    {`${person.name ?? ""} ${
+                                      person.surname ?? ""
+                                    }`.trim() || "—"}
+                                  </span>
+                                  <span className={styles["attendee-sub"]}>
+                                    {person.housing || "—"}
+                                  </span>
+                                </div>
+                              </div>
+                              <span
+                                className={`${styles["attendee-badge"]} ${
+                                  styles[`attendee-badge--${attendanceClass}`]
+                                }`}
+                              >
+                                {getAttendanceStatusLabel(
+                                  person.attendance_status,
+                                )}
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ul>
                     )}
                   </AsyncState>
-                </Card>
+                </section>
               ) : null}
+
+              {/* Pie de navegación (mockup: botón «Volver» sobre
+                  línea divisoria; «Editar» abre el formulario de
+                  edición —PATCH real— solo para presidencia). */}
+              <div className={styles["footer-actions"]}>
+                <Link className={styles["back-btn"]} to="/meetings">
+                  <ArrowIcon aria-hidden="true" />
+                  Volver
+                </Link>
+                {isPresident ? (
+                  <Link
+                    className={styles["edit-btn"]}
+                    to={`/meetings/${meetingId}/edit`}
+                  >
+                    Editar
+                  </Link>
+                ) : null}
+              </div>
             </>
           );
         }}
       </AsyncState>
     </section>
+  );
+}
+
+/**
+ * Contador real de asistencia en la cabecera de la sección
+ * (mockup: «54 propietarios confirmados · …»): total de la lista
+ * y desglose por estados reales del backend.
+ *
+ * @param {Object} props
+ * @param {{attendees?: object[]}|null} props.value - Payload.
+ * @param {boolean} props.loading - ¿Consulta en vuelo?
+ * @returns {JSX.Element|null} Contador o `null` sin datos.
+ */
+function AttendeeMeta({ value, loading }) {
+  if (loading || !value?.attendees?.length) return null;
+  const attendees = value.attendees;
+  const attending = attendees.filter(
+    (person) => person.attendance_status === "ATTENDING",
+  ).length;
+  const notAttending = attendees.filter(
+    (person) => person.attendance_status === "NOT_ATTENDING",
+  ).length;
+  const pending = attendees.length - attending - notAttending;
+
+  return (
+    <span className={styles["card-meta"]}>
+      <strong className={styles["meta-strong"]}>{attendees.length}</strong>
+      {` en la lista · ${attending} asistirán · ${notAttending} no asistirán · ${pending} sin confirmar`}
+    </span>
   );
 }
