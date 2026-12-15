@@ -997,6 +997,14 @@ function IssueDossier({ issue, onChanged }) {
                 {getIssueStatusLabel(issue.status)}
               </span>
             )}
+            {/* La cola solo selecciona en el panel: desde aquí se
+                abre la ficha completa (visible para cualquier rol). */}
+            <Link
+              className={styles.openBtn}
+              to={`/issues/${issue.id_issue}`}
+            >
+              Ver ficha completa
+            </Link>
             <button
               type="button"
               className={styles.iconBtn}
