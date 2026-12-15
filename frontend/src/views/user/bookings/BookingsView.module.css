@@ -214,6 +214,13 @@
   gap: 0.25rem;
 }
 
+.action--edit {
+  color: var(--color-secondary);
+}
+.action--edit:hover:not(:disabled) {
+  background-color: var(--color-info-bg);
+  color: var(--color-info-text);
+}
 .action--approve {
   color: var(--color-success);
 }

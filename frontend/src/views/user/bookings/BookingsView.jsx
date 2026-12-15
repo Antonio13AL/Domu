@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { cancelBooking, changeBookingStatus, getBookings } from "../../../api/bookingsApi.js";
 import { isApiError } from "../../../api/client.js";
 import FileIcon from "../../../assets/file.svg?react";
@@ -110,18 +110,26 @@ function relativeDate(iso) {
 /**
  * Acciones disponibles en una fila según quién mira y su estado.
  *
- * Vecino: solo cancelar **su propia** reserva mientras `PENDING` (límite
- * del backend). Presidente: `PENDING → CONFIRMED | REJECTED | CANCELLED`
- * y `CONFIRMED → CANCELLED` (máquina de estados documentada en
+ * Vecino: editar o cancelar **su propia** reserva mientras `PENDING`
+ * (límite del backend). Presidente: editar cualquier `PENDING` y
+ * `PENDING → CONFIRMED | REJECTED | CANCELLED` o
+ * `CONFIRMED → CANCELLED` (máquina de estados documentada en
  * `changeBookingStatus`); `CANCELLED` y `REJECTED` son finales.
  *
  * @param {{id_user: number, status: string}} row - Fila de la reserva.
  * @param {Object} context
  * @param {number|null} context.currentUserId - Identificador de la sesión.
  * @param {boolean} context.isPresident - ¿La sesión es de presidente?
- * @returns {{key: "CONFIRMED"|"REJECTED"|"CANCELLED", label: string}[]} Acciones de la fila.
+ * @returns {{key: "EDIT"|"CONFIRMED"|"REJECTED"|"CANCELLED", label: string}[]} Acciones de la fila.
  */
 function getRowActions(row, { currentUserId, isPresident }) {
+  // Editar: mismo criterio que `PATCH /bookings/:id` (autor o
+  // presidente, mientras la reserva siga `PENDING`).
+  const isOwn = row.id_user === currentUserId;
+  const edit =
+    row.status === "PENDING" && (isOwn || isPresident)
+      ? [{ key: "EDIT", label: "Editar" }]
+      : [];
   if (isPresident) {
     const actions = [];
     if (row.status === "PENDING") {
@@ -131,11 +139,12 @@ function getRowActions(row, { currentUserId, isPresident }) {
     if (row.status === "PENDING" || row.status === "CONFIRMED") {
       actions.push({ key: "CANCELLED", label: "Cancelar" });
     }
-    return actions;
+    return [...edit, ...actions];
   }
 
-  const isOwnPending = row.id_user === currentUserId && row.status === "PENDING";
-  return isOwnPending ? [{ key: "CANCELLED", label: "Cancelar" }] : [];
+  return isOwn && row.status === "PENDING"
+    ? [...edit, { key: "CANCELLED", label: "Cancelar" }]
+    : [];
 }
 
 /** Texto del botón mientras la petición está en vuelo. */
@@ -147,6 +156,7 @@ const BUSY_LABELS = Object.freeze({
 
 /** Clase de CSS por acción (nombres en minúsculas, convención kebab-case). */
 const ACTION_STYLE = Object.freeze({
+  EDIT: "action--edit",
   CONFIRMED: "action--approve",
   REJECTED: "action--reject",
   CANCELLED: "action--cancel",
@@ -313,6 +323,7 @@ export default function BookingsView() {
   /** Diálogo de confirmación y aviso de resultado. */
   const { confirm, dialogProps } = useConfirm();
   const showToast = useUiStore((state) => state.showToast);
+  const navigate = useNavigate();
 
   const [searchParams, setSearchParams] = useSearchParams();
   const page = Math.max(1, Number(searchParams.get("page")) || 1);
@@ -379,9 +390,14 @@ export default function BookingsView() {
    * toast de error, sin bloquear el resto del listado.
    *
    * @param {{id_booking: number, space_name: string, booking_date: string}} booking - Reserva.
-   * @param {"CONFIRMED"|"REJECTED"|"CANCELLED"} nextStatus - Estado destino.
+   * @param {"EDIT"|"CONFIRMED"|"REJECTED"|"CANCELLED"} nextStatus - Acción elegida (`EDIT` navega al editable).
    */
   const handleAction = async (booking, nextStatus) => {
+    // Editar no pide confirmación: abre el formulario de la reserva.
+    if (nextStatus === "EDIT") {
+      navigate(`/bookings/${booking.id_booking}/edit`);
+      return;
+    }
     const copy = RESOLVE_COPY[nextStatus];
     const confirmed = await confirm(
       `¿${copy.verb} la reserva de ${booking.space_name} del ${formatDate(booking.booking_date)}?`,
