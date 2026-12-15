@@ -34,6 +34,7 @@ export default function DataTable({
   emptyMessage,
   maxHeight,
   className,
+  rowClassName,
 }) {
   if (columns.length === 0) return null;
 
@@ -98,7 +99,10 @@ export default function DataTable({
             ) : null
           ) : (
             rows.map((row, index) => (
-              <tr key={getKey(row, index)}>
+              <tr
+                key={getKey(row, index)}
+                className={rowClassName ? rowClassName(row) : undefined}
+              >
                 {columns.map((column) => (
                   <td
                     key={column.key}
@@ -120,7 +124,15 @@ export default function DataTable({
           <li className={styles.empty}>{emptyMessage}</li>
         ) : (
           rows.map((row, index) => (
-            <li key={getKey(row, index)} className={styles.card}>
+            <li
+              key={getKey(row, index)}
+              className={[
+                styles.card,
+                rowClassName ? rowClassName(row) : null,
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            >
               <div className={styles['card-title']}>
                 {getCell(primaryColumn, row, index)}
               </div>

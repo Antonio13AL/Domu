@@ -4,13 +4,14 @@ import CalendarIcon from "../../../assets/calendar.svg?react";
 import ChevronRightIcon from "../../../assets/chevron_right.svg?react";
 import { getAvailability } from "../../../api/bookingsApi.js";
 import AsyncState from "../../../components/states/AsyncState.jsx";
-import Badge from "../../../components/ui/Badge.jsx";
 import EmptyState from "../../../components/ui/EmptyState.jsx";
 import Skeleton from "../../../components/ui/Skeleton.jsx";
-import StatCard from "../../../components/ui/StatCard.jsx";
 import { BOOKING_MAX_ADVANCE_DAYS } from "../../../utils/constants.js";
 import { addDaysIso, todayIso } from "../../../utils/formatters.js";
 import styles from "./SpaceHoursBoard.module.css";
+
+/** Máximo de chips de hora por tarjeta (el resto se resume en «+n»). */
+const MAX_CHIPS = 8;
 
 /**
  * Etiqueta larga en español ("martes, 14 de diciembre").
@@ -31,20 +32,7 @@ function longDate(iso) {
 }
 
 /**
- * Tarjetas de disponibilidad por espacio (sección del listado `/bookings`).
- *
- * Sustituye a la rejilla de selección en el listado: aquí no se crea
- * la reserva (ese flujo vive en `/bookings/new`), se consulta. Una
- * tarjeta `StatCard` por espacio —al estilo de la fila de indicadores
- * del panel— con todas las horas del día elegido: libres en verde y
- * ocupadas en un gris apagado, el recuento de huecos en el badge y
- * un enlace "Reservar" que abre el alta.
- *
- * Una consulta de disponibilidad por espacio para la fecha elegida
- * (stepper de hoy a +30 días), cancelada con `AbortController` al
- * cambiar de día o desmontar. `setPayload` solo se llama en callbacks
- * asíncronos (regla `react-hooks/set-state-in-effect`); para mostrar
- * "cargando" se compara `payload.date` con la fecha pedida.
+ * «Espacios y Turnos Disponibles».
  *
  * @param {Object} props
  * @param {number|string} props.communityId - Comunidad activa.
@@ -96,58 +84,52 @@ export default function SpaceHoursBoard({ communityId, spaces }) {
 
   return (
     <section className={styles.board} aria-labelledby="space-hours-title">
+      {/* Cabecera: icono + título a la izquierda; fecha y contador a la derecha. */}
       <header className={styles.header}>
-        <div className={styles["header-text"]}>
-          <h2 id="space-hours-title" className={styles.title}>
-            Disponibilidad por espacio
-          </h2>
-          <p className={styles.lead}>
-            Horas libres y ocupadas de cada espacio. Para crear la reserva,
-            entra en "Reservar" de su tarjeta.
-          </p>
-        </div>
-        <div className={styles.stepper} role="group" aria-label="Día consultado">
-          <button
-            type="button"
-            className={styles["step-button"]}
-            aria-label="Día anterior"
-            disabled={date <= minDate}
-            onClick={() => setDate(addDaysIso(date, -1))}
-          >
-            <ChevronRightIcon className={styles["step-icon--prev"]} />
-          </button>
-          <span className={styles.date} aria-live="polite">
-            {date === minDate ? `Hoy · ${longDate(date)}` : longDate(date)}
+        <div className={styles["header-title"]}>
+          <span className={styles["header-icon"]} aria-hidden="true">
+            <CalendarIcon />
           </span>
-          <button
-            type="button"
-            className={styles["step-button"]}
-            aria-label="Día siguiente"
-            disabled={date >= maxDate}
-            onClick={() => setDate(addDaysIso(date, 1))}
-          >
-            <ChevronRightIcon className={styles["step-icon"]} />
-          </button>
+          <h2 id="space-hours-title" className={styles.title}>
+            Espacios y Turnos Disponibles
+          </h2>
+        </div>
+
+        <div className={styles["header-meta"]}>
+          <div className={styles.stepper} role="group" aria-label="Día consultado">
+            <button
+              type="button"
+              className={styles["step-button"]}
+              aria-label="Día anterior"
+              disabled={date <= minDate}
+              onClick={() => setDate(addDaysIso(date, -1))}
+            >
+              <ChevronRightIcon className={styles["step-icon--prev"]} />
+            </button>
+            <span className={styles.date} aria-live="polite">
+              {date === minDate ? `Hoy · ${longDate(date)}` : longDate(date)}
+            </span>
+            <button
+              type="button"
+              className={styles["step-button"]}
+              aria-label="Día siguiente"
+              disabled={date >= maxDate}
+              onClick={() => setDate(addDaysIso(date, 1))}
+            >
+              <ChevronRightIcon className={styles["step-icon"]} />
+            </button>
+          </div>
+
+          <span className={styles.zones}>
+            {spaces?.length ?? 0} ZONAS
+          </span>
         </div>
       </header>
 
-      {/* Leyenda: el color no comunica solo — el badge de cada tarjeta
-          y el texto oculto de cada hora refuerzan el estado. */}
-      <ul className={styles.legend} aria-label="Significado de las horas">
-        <li className={styles["legend-item"]}>
-          <span className={`${styles.dot} ${styles.dotFree}`} aria-hidden="true" />
-          Hora libre
-        </li>
-        <li className={styles["legend-item"]}>
-          <span className={`${styles.dot} ${styles.dotBusy}`} aria-hidden="true" />
-          Hora ocupada
-        </li>
-      </ul>
-
       {spaces == null ? (
         <div className={styles.grid}>
-          {[0, 1, 2, 3].map((n) => (
-            <Skeleton key={n} variant="rect" height="11rem" />
+          {[0, 1, 2].map((n) => (
+            <Skeleton key={n} variant="rect" height="13rem" />
           ))}
         </div>
       ) : (
@@ -174,60 +156,75 @@ export default function SpaceHoursBoard({ communityId, spaces }) {
             <div className={styles.grid}>
               {spaces.map((space) => {
                 const slots = value.bySpace[space.name] ?? [];
-                const free = slots.filter(
-                  (slot) => slot.status === "FREE",
-                ).length;
+                const freeSlots = slots.filter((slot) => slot.status === "FREE");
+                const free = freeSlots.length;
                 const detail = [
                   space.capacity ? `${space.capacity} plazas` : null,
                   space.equipment,
                 ]
                   .filter(Boolean)
                   .join(" · ");
+
                 return (
-                  <StatCard
-                    key={space.name}
-                    className={styles.card}
-                    icon={<CalendarIcon width={16} height={16} />}
-                    label={space.name}
-                    badge={
-                      <Badge variant={free > 0 ? "success" : "neutral"} dot>
-                        {free > 0 ? `${free} libres` : "Sin huecos"}
-                      </Badge>
-                    }
-                    value={free}
-                    unit={free === 1 ? "hueco" : "huecos"}
-                    context={detail || `${slots.length} turnos en el día`}
-                    footer={
+                  <article key={space.name} className={styles.card}>
+                    <div className={styles["card-top"]}>
+                      <span className={styles["card-heading"]}>
+                        <span className={styles["card-icon"]} aria-hidden="true">
+                          <CalendarIcon />
+                        </span>
+                        <span className={styles["card-name"]}>{space.name}</span>
+                      </span>
+                      <span
+                        className={`${styles.pill} ${
+                          free > 0 ? styles["pill--free"] : styles["pill--empty"]
+                        }`}
+                      >
+                        <span className={styles["pill-dot"]} aria-hidden="true" />
+                        {free > 0
+                          ? `${free} ${free === 1 ? "libre" : "libres"}`
+                          : "Sin huecos"}
+                      </span>
+                    </div>
+
+                    <p className={styles["card-count"]}>
+                      <strong>{free}</strong>
+                      <span>{free === 1 ? "hueco" : "huecos"}</span>
+                    </p>
+                    <p className={styles["card-detail"]}>
+                      {detail || `${slots.length} turnos en el día`}
+                    </p>
+
+                    {slots.length === 0 ? (
+                      <p className={styles.noSlots}>Sin turnos este día.</p>
+                    ) : free === 0 ? (
+                      <p className={styles.noSlots}>
+                        Sin huecos libres para este día.
+                      </p>
+                    ) : (
+                      <ul className={styles.chips}>
+                        {freeSlots.slice(0, MAX_CHIPS).map((slot, index) => (
+                          <li
+                            key={slot.slot ?? `${slot.start_time}-${index}`}
+                            className={styles.chip}
+                          >
+                            {String(slot.start_time).slice(0, 5)}
+                            <span className="sr-only">: libre</span>
+                          </li>
+                        ))}
+                        {freeSlots.length > MAX_CHIPS ? (
+                          <li className={styles["chip--more"]}>
+                            +{freeSlots.length - MAX_CHIPS}
+                          </li>
+                        ) : null}
+                      </ul>
+                    )}
+
+                    <div className={styles["card-foot"]}>
                       <Link className={styles.cta} to="/bookings/new">
                         Reservar
                       </Link>
-                    }
-                  >
-                    {slots.length === 0 ? (
-                      <p className={styles.noSlots}>Sin turnos este día.</p>
-                    ) : (
-                      <ul className={styles.hours}>
-                        {slots.map((slot) => {
-                          const isFree = slot.status === "FREE";
-                          return (
-                            <li
-                              key={slot.slot ?? slot.start_time}
-                              className={`${styles.hour} ${
-                                isFree
-                                  ? styles["hour--free"]
-                                  : styles["hour--busy"]
-                              }`}
-                            >
-                              {slot.start_time.slice(0, 5)}
-                              <span className="sr-only">
-                                {isFree ? ": libre" : ": ocupada"}
-                              </span>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
-                  </StatCard>
+                    </div>
+                  </article>
                 );
               })}
             </div>

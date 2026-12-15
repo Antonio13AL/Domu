@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { cancelBooking, changeBookingStatus, getBookings } from "../../../api/bookingsApi.js";
 import { isApiError } from "../../../api/client.js";
+import FileIcon from "../../../assets/file.svg?react";
 import AsyncState from "../../../components/states/AsyncState.jsx";
 import Badge from "../../../components/ui/Badge.jsx";
 import Button from "../../../components/ui/Button.jsx";
@@ -20,10 +21,17 @@ import {
   useCommunityStore,
 } from "../../../stores/communityStore.js";
 import { useUiStore } from "../../../stores/uiStore.js";
-import { formatDate, formatTime, getBookingStatusLabel } from "../../../utils/formatters.js";
+import {
+  addDaysIso,
+  formatDate,
+  formatTime,
+  getBookingStatusLabel,
+  todayIso,
+} from "../../../utils/formatters.js";
 import { ROLES } from "../../../utils/permissions.js";
 import SpaceHoursBoard from "./SpaceHoursBoard.jsx";
 import styles from "./BookingsView.module.css";
+import { getSpaceIcon } from "./spaceIcon.jsx";
 import { useSpacesQuery } from "./useSpacesQuery.jsx";
 
 /** Estado inicial de la paginación mientras la URL no lo indique. */
@@ -74,6 +82,30 @@ const LEGEND = STATUS_VALUES.map((value) => ({
   value,
   label: getBookingStatusLabel(value),
 }));
+
+/**
+ * Fecha de la fila en formato corto con relativo para hoy/mañana.
+ *
+ * @param {string} iso - Fecha `YYYY-MM-DD`.
+ * @returns {string} «Hoy, 14 Nov», «Mañana, 15 Nov» o «20 Dic» (vacío si no es fecha).
+ */
+function relativeDate(iso) {
+  if (typeof iso !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "";
+
+  const [year, month, day] = iso.split("-").map(Number);
+  const formatted = new Intl.DateTimeFormat("es-ES", {
+    day: "numeric",
+    month: "short",
+  }).format(new Date(year, month - 1, day));
+  // «14 nov» → «14 Nov» (el prototipo capitaliza el mes).
+  const [dayPart, monthPart] = formatted.split(" ");
+  const short = `${dayPart} ${monthPart.charAt(0).toUpperCase()}${monthPart.slice(1)}`;
+
+  const today = todayIso();
+  if (iso === today) return `Hoy, ${short}`;
+  if (iso === addDaysIso(today, 1)) return `Mañana, ${short}`;
+  return short;
+}
 
 /**
  * Acciones disponibles en una fila según quién mira y su estado.
@@ -146,31 +178,72 @@ const RESOLVE_COPY = Object.freeze({
 });
 
 /**
- * Define las columnas del listado, incluida la de acciones.
+ * Define las columnas del listado con el aspecto del prototipo:
+ * Instalación, Fecha y Turno, Residente / Vivienda, Estado y Acciones.
  *
  * @param {Object} context
  * @param {number|null} context.currentUserId - Identificador de la sesión.
+ * @param {string} [context.userName] - Nombre de la sesión (fila propia).
+ * @param {string|null} [context.housing] - Vivienda de la sesión.
  * @param {boolean} context.isPresident - ¿La sesión es de presidente?
  * @param {string|null} context.busyKey - Fila/acción en curso (`id:estado`).
  * @param {(booking: object, nextStatus: string) => void} context.onAction - Abre el diálogo.
  * @returns {object[]} Definición de columnas (compartida por tabla y tarjetas).
  */
-function buildColumns({ currentUserId, isPresident, busyKey, onAction }) {
+function buildColumns({
+  currentUserId,
+  userName,
+  housing,
+  isPresident,
+  busyKey,
+  onAction,
+}) {
   return [
-    { key: "space_name", header: "Espacio" },
     {
-      key: "booking_date",
-      header: "Fecha",
-      render: (row) => formatDate(row.booking_date),
+      key: "space_name",
+      header: "Instalación",
+      primary: true,
+      render: (row) => {
+        const Icon = getSpaceIcon(row.space_name);
+        return (
+          <span className={styles.install}>
+            <span className={styles["install-icon"]} aria-hidden="true">
+              <Icon />
+            </span>
+            <span className={styles["install-name"]}>{row.space_name}</span>
+          </span>
+        );
+      },
     },
     {
-      key: "horario",
-      header: "Horario",
+      key: "fecha",
+      header: "Fecha y Turno",
       render: (row) => (
-        <span className={styles.time}>
-          {formatTime(row.start_time)} — {formatTime(row.end_time)}
+        <span className={styles["date-cell"]}>
+          <span className={styles["date-relative"]}>
+            {relativeDate(row.booking_date)}
+          </span>
+          <span className={styles.time}>
+            {formatTime(row.start_time)} — {formatTime(row.end_time)}
+          </span>
         </span>
       ),
+    },
+    {
+      key: "residente",
+      header: "Residente / Vivienda",
+      render: (row) =>
+        row.id_user === currentUserId ? (
+          <span className={styles.resident}>
+            <span>
+              {userName || "Tu reserva"}
+              {housing ? ` · ${housing}` : ""}
+            </span>
+            <span className={styles["resident-tag"]}>Tú</span>
+          </span>
+        ) : (
+          <span className={styles.resident}>Vecino #{row.id_user}</span>
+        ),
     },
     {
       key: "status",
@@ -180,11 +253,6 @@ function buildColumns({ currentUserId, isPresident, busyKey, onAction }) {
           {getBookingStatusLabel(row.status)}
         </Badge>
       ),
-    },
-    {
-      key: "notes",
-      header: "Notas",
-      render: (row) => row.notes || "—",
     },
     {
       key: "actions",
@@ -226,14 +294,8 @@ function buildColumns({ currentUserId, isPresident, busyKey, onAction }) {
 }
 
 /**
- * Listado de reservas de los espacios comunes (`/bookings`).
- *
- * Listado role-aware: el vecino ve solo sus reservas (el filtro
- * `id_user` lo aplica el backend) y el presidente ve todas las de la
- * comunidad. Filtros, paginación y estado viven en la URL; la consulta
- * se deriva con `useApi` (cancelación incluida) y los estados de
- * carga/vacío/error los aporta `AsyncState`.
- *
+ * Listado de reservas de los espacios comunes.
+ 
  * @returns {JSX.Element} Sección del listado con un único `h1`.
  */
 export default function BookingsView() {
@@ -258,8 +320,7 @@ export default function BookingsView() {
   const status = searchParams.get("status") ?? "";
   const space = (searchParams.get("space") ?? "").trim();
 
-  // Alcance por rol: el vecino solo ve sus reservas (el backend filtra
-  // por `id_user`) y el presidente, todas las de la comunidad.
+  // Alcance por rol: el vecino solo ve sus reservas y el presidente, todas las de la comunidad.
   const userId = isPresident || user?.id_user == null ? null : user.id_user;
 
   const fetchBookings = useCallback(
@@ -282,7 +343,7 @@ export default function BookingsView() {
   });
 
   // La URL manda: cada cambio de página, límite o filtro reconsulta con
-  // cancelación de la petición anterior (useApi). `status` y `space` van
+  // cancelación de la petición anterior. `status` y `space` van
   // en las dependencias porque `execute` tiene identidad estable.
   useEffect(() => {
     if (!communityId) return;
@@ -313,7 +374,7 @@ export default function BookingsView() {
    * Reserva una acción sobre una fila (aprobar, rechazar o cancelar)
    * tras confirmarla en el diálogo.
    *
-   * El `ConfirmDialog` se cierra al aceptar (por diseño del hook), así que
+   * El `ConfirmDialog` se cierra al aceptar, así que
    * el progreso se muestra en el botón de la fila y los fallos llegan como
    * toast de error, sin bloquear el resto del listado.
    *
@@ -364,10 +425,22 @@ export default function BookingsView() {
   /** Columnas con las acciones según sesión, estado y progreso. */
   const columns = buildColumns({
     currentUserId: user?.id_user ?? null,
+    userName: user?.name,
+    housing: membership?.housing ?? null,
     isPresident,
     busyKey,
     onAction: handleAction,
   });
+
+  // Recuento de reservas aún activas (pendientes o confirmadas) de la
+  // página cargada: es lo que muestra la píldora de la cabecera.
+  const activeCount = (data?.bookings ?? []).filter(
+    (booking) => booking.status === "PENDING" || booking.status === "CONFIRMED"
+  ).length;
+
+  /** Fila propia resaltada en verde. */
+  const rowClassName = (row) =>
+    row.id_user === user?.id_user ? styles["row--own"] : undefined;
 
   const header = (
     <header className={styles.header}>
@@ -390,9 +463,17 @@ export default function BookingsView() {
           de aprobación.
         </p>
       </div>
-      <Link className={styles.action} to="/bookings/new">
-        Nueva reserva
-      </Link>
+
+      <div className={styles["header-actions"]}>
+        {/* Recuento real de la página cargada (según filtros y rol). */}
+        <span className={styles["count-pill"]}>
+          <span className={styles["count-dot"]} aria-hidden="true" />
+          Activas: <strong>{activeCount}</strong>
+        </span>
+        <Link className={styles.action} to="/bookings/new">
+          Nueva reserva
+        </Link>
+      </div>
     </header>
   );
 
@@ -412,6 +493,17 @@ export default function BookingsView() {
     <section className={styles.view} aria-labelledby="bookings-title">
       {header}
 
+      {/* Cabecera de la sección de listado (icono + título + contador). */}
+      <div className={styles["section-head"]}>
+        <div className={styles["section-title"]}>
+          <FileIcon className={styles["section-icon"]} aria-hidden="true" />
+          <h2 className={styles["section-heading"]}>Reservas de la Comunidad</h2>
+        </div>
+        <span className={styles["section-pill"]}>
+          {data?.total ?? 0} {data?.total === 1 ? "REGISTRO" : "REGISTROS"}
+        </span>
+      </div>
+
       {/* Leyenda de estados: refuerza lo que comunican los Badges. */}
       <ul className={styles.legend} aria-label="Significado de los estados">
         {LEGEND.map((item) => (
@@ -425,9 +517,7 @@ export default function BookingsView() {
         ))}
       </ul>
 
-      {/* Disponibilidad en tarjetas: horas libres/ocupadas por espacio.
-          La creación de la reserva vive en `/bookings/new` (enlace
-          "Reservar" de cada tarjeta). */}
+      {/* Disponibilidad en tarjetas: horas libres/ocupadas por espacio. */}
       <SpaceHoursBoard communityId={communityId} spaces={spaces} />
 
       {/* Filtros de espacio y estado (asociación explícita label/control). */}
@@ -489,6 +579,7 @@ export default function BookingsView() {
               rows={payload.bookings}
               rowKey="id_booking"
               caption="Reservas de los espacios comunes"
+              rowClassName={rowClassName}
             />
             <Pagination
               page={payload.page}
