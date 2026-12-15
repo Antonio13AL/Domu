@@ -384,6 +384,15 @@
   color: var(--color-success-text);
 }
 
+/* Estado real de la reserva (la API no expone PIN de acceso). */
+.pinStatus {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.04em;
+  color: var(--color-text-main);
+}
+
 .pinIcon {
   display: flex;
   align-items: center;
@@ -457,9 +466,17 @@
 }
 
 .attachment {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
   margin-top: var(--space-sm);
   padding: 0 var(--space-sm);
   color: var(--color-secondary);
+  text-decoration: none;
+}
+
+.attachment:hover {
+  text-decoration: underline;
 }
 
 .fileName {

@@ -52,14 +52,20 @@ export function useApi(fn, options = {}) {
   const fnRef = useRef(fn);
   /** Últimos argumentos de `execute`, para `refetch`. */
   const argsRef = useRef([]);
+  /** Marca si la ejecución inmediata ya salió en este montaje. */
+  const startedRef = useRef(false);
 
   useEffect(() => {
     fnRef.current = fn;
   }, [fn]);
 
-  // Cancelación al desmontar y marcado de no-montado.
+  // Cancelación al desmontar y marcado de no-montado. Cada montaje
+  // rearmará la ejecución inmediata: en `StrictMode` (desarrollo) el
+  // primer intento se cancela al remontar y, sin rearmarlo, la carga
+  // se quedaría eterna en el esqueleto.
   useEffect(() => {
     mountedRef.current = true;
+    startedRef.current = false;
     return () => {
       mountedRef.current = false;
       controllerRef.current?.abort();
@@ -129,8 +135,8 @@ export function useApi(fn, options = {}) {
     setError(null);
   }, [initialData]);
 
-  // Ejecución inmediata en el primer montaje (solo una vez).
-  const startedRef = useRef(false);
+  // Ejecución inmediata en el primer montaje (una por montaje: si el
+  // montaje se cancela —StrictMode— el siguiente vuelve a lanzarla).
   useEffect(() => {
     if (immediate && !startedRef.current) {
       startedRef.current = true;

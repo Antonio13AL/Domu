@@ -1,6 +1,10 @@
 import { useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { getSummary } from "../../api/dashboardApi.js";
+import { getIssues } from "../../api/issuesApi.js";
+import { getMeetings } from "../../api/meetingsApi.js";
+import { getBookings } from "../../api/bookingsApi.js";
+import { getVotes, getVoteResults } from "../../api/votesApi.js";
 import ArrowIcon from "../../assets/arrow.svg?react";
 import CalendarIcon from "../../assets/calendar.svg?react";
 import ChevronRightIcon from "../../assets/chevron_right.svg?react";
@@ -14,7 +18,6 @@ import LockIcon from "../../assets/lock.svg?react";
 import MeetingsIcon from "../../assets/meetings.svg?react";
 import PhoneIcon from "../../assets/phone.svg?react";
 import PlusIcon from "../../assets/plus.svg?react";
-import QrIcon from "../../assets/qr.svg?react";
 import ShieldIcon from "../../assets/shield.svg?react";
 import SyncIcon from "../../assets/sync.svg?react";
 import VoteIcon from "../../assets/vote.svg?react";
@@ -38,33 +41,28 @@ import {
 } from "../../stores/communityStore.js";
 import {
   formatDate,
+  formatDateTime,
   formatTime,
   getBookingStatusLabel,
   getIssueStatusLabel,
+  getRelativeTimeLabel,
   getRoleLabel,
+  getVoteStatusLabel,
+  todayIso,
 } from "../../utils/formatters.js";
 import styles from "./Dashboard.module.css";
 
 /* ============================================================
-   Datos hardcodeados
+   Contactos fijos (la API no expone contactos de la comunidad)
    ============================================================ */
 
 /**
- * Incidencias mockeadas del widget.
- * Desaparecen cuando el usuario no tiene incidencias abiertas.
+ * Contactos: conserjería, ascensores y seguros.
  *
- * @type {Array<{id: number, title: string, status: string,
- *   tone: 'blue'|'emerald'}>}
- */
-const MOCK_ISSUES = [
-  { id: 1, title: "Ascensor Portal 3", status: "Técnico en camino", tone: "blue" },
-  { id: 2, title: "Riego Jardín Norte", status: "Asignada", tone: "emerald" },
-];
-
-/**
- * Contactos: conserjería, ascensores y seguros
+ * Son datos fijos de configuración: no hay endpoint de contactos,
+ * así que se quedan en la vista.
  *
- * `icon` es el componente SVG importado de `src/assets/`
+ * `icon` es el componente SVG importado de `src/assets/`.
  *
  * @type {Array<{id: string, name: string, meta: string,
  *   phone: string,
@@ -94,50 +92,109 @@ const CONTACTS = [
   },
 ];
 
-/**
- * Calendario vecinal mock: próximos hitos de la comunidad.
- *
- * @type {Array<{id: string, dow: string, day: string, title: string,
- *   meta: string, highlight: boolean}>}
- */
-const EVENTS = [
-  {
-    id: "boiler",
-    dow: "VIE",
-    day: "11",
-    title: "Mantenimiento de Calderas",
-    meta: "09:00 - 14:00 • Todo el complejo",
-    highlight: false,
-  },
-  {
-    id: "meeting",
-    dow: "LUN",
-    day: "14",
-    title: "Junta General Ordinaria",
-    meta: "19:30h • Sala Social • Presencial + Zoom",
-    highlight: true,
-  },
-  {
-    id: "pruning",
-    dow: "VIE",
-    day: "18",
-    title: "Poda de Arbolado de Altura",
-    meta: "Zonas ajardinadas norte y perímetro piscina",
-    highlight: false,
-  },
-  {
-    id: "fee",
-    dow: "LUN",
-    day: "04",
-    title: "Cobro Cuota Mensual Enero",
-    meta: "Cargo bancario habitual (85,00 €)",
-    highlight: false,
-  },
+/** Días de la semana cortos (se leen del ISO sin desfase horario). */
+const WEEKDAYS = ["DOM", "LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB"];
+
+/** Meses en español (índice0 = enero). */
+const MONTHS = [
+  "Enero",
+  "Febrero",
+  "Marzo",
+  "Abril",
+  "Mayo",
+  "Junio",
+  "Julio",
+  "Agosto",
+  "Septiembre",
+  "Octubre",
+  "Noviembre",
+  "Diciembre",
 ];
 
 /* ============================================================
    Helpers de datos (no son componentes: devuelven datos)
    ============================================================ */
+
+/**
+ * Descompone un `YYYY-MM-DD` en día de semana, día del mes, mes y año.
+ *
+ * Se construye la fecha con el constructor local (año, mes-1, día)
+ * para que el navegador no aplique el desfase UTC.
+ *
+ * @param {string} iso - Fecha en formato ISO de fecha.
+ * @returns {{dow: string, day: string, month: number, year: number}} Partes.
+ */
+function dateParts(iso) {
+  const empty = { dow: "", day: "", month: -1, year: 0 };
+  if (typeof iso !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+    return empty;
+  }
+  const [year, month, day] = iso.split("-").map(Number);
+  return {
+    dow: WEEKDAYS[new Date(year, month - 1, day).getDay()],
+    day: String(day).padStart(2, "0"),
+    month: month - 1,
+    year,
+  };
+}
+
+/**
+ * Datos complementarios del panel: incidencias recientes y urgentes,
+ * juntas, reservas y la votación de la próxima junta.
+ *
+ * Se piden juntos para que las tarjetas, el aviso, el calendario y la
+ * bitácora compartan una única pasada de red; si alguno falla, la
+ * tarjeta correspondiente muestra su estado vacío (el resumen del
+ * panel, con su propio `AsyncState`, sigue siendo el que gestiona
+ * errores y reintento).
+ *
+ * @param {{signal?: AbortSignal}} options - Contexto de `useApi`.
+ * @param {number|string} communityId - Comunidad activa.
+ * @returns {Promise<object>} Bloque con listados y derivados.
+ */
+async function fetchPanel(options, communityId) {
+  const hoy = todayIso();
+  const [issues, urgent, meetings, bookings] = await Promise.all([
+    getIssues(communityId, { limit: 5, order: "desc" }, options),
+    getIssues(
+      communityId,
+      { priority: "URGENT", limit: 2, order: "desc" },
+      options,
+    ),
+    getMeetings(communityId, { sort: "date", order: "asc", limit: 10 }, options),
+    getBookings(
+      communityId,
+      { sort: "created_at", order: "desc", limit: 10 },
+      options,
+    ),
+  ]);
+
+  // Próxima junta real (la misma que consume el calendario y la
+  // votación): futura y no cancelada, ordenadas por fecha.
+  const upcoming = (meetings.meetings ?? []).filter(
+    (meeting) => meeting.date >= hoy && meeting.state !== "CANCELLED",
+  );
+  const meeting = upcoming[0] ?? null;
+
+  let vote = null;
+  let results = null;
+  if (meeting) {
+    const voteList = await getVotes(
+      meeting.id_meeting,
+      { limit: 5, order: "asc" },
+      options,
+    );
+    const votes = voteList.votes ?? [];
+    // Para un vecino los resultados solo se abren con la votación
+    // cerrada; el `PRESIDENT` también los pide cerrados (mismo dato).
+    vote = votes.find((item) => item.status === "OPEN") ?? votes[0] ?? null;
+    if (vote && vote.status === "CLOSED") {
+      results = await getVoteResults(vote.id_vote, options);
+    }
+  }
+
+  return { issues, urgent, meetings, bookings, meeting, vote, results };
+}
 
 /**
  * Extrae las métricas de comunidad si el bloque las trae.
@@ -183,12 +240,15 @@ function isEmptySummary(payload) {
  *
  * Estructura: HUD con el único `h1` → `AsyncState` sobre
  * `dashboardApi.getSummary` para la fila de indicadores → rejilla
- * 7/5 con las dos columnas fijas siempre visibles.
+ * 7/5 con las dos columnas fijas siempre visibles. Los datos
+ * complementarios (incidencias, juntas, reservas y votaciones) salen
+ * de `fetchPanel` en un segundo `useApi`.
  *
  * @returns {JSX.Element} Sección de inicio con un único `h1`.
  */
 export default function Dashboard() {
   useDocumentTitle("Inicio");
+  const navigate = useNavigate();
   const { user, role, hasRole } = useAuth();
   const { data, loading, error, refetch } = useApi(getSummary, {
     immediate: true,
@@ -208,17 +268,101 @@ export default function Dashboard() {
     });
   }, [communityId, community]);
 
+  // Datos complementarios del panel (una sola pasada de red).
+  const { data: panelData, execute: runPanel } = useApi(fetchPanel, {
+    immediate: false,
+  });
+  useEffect(() => {
+    if (communityId === null || communityId === undefined) return;
+    runPanel(communityId);
+  }, [communityId, runPanel]);
+
   // Derivados de sesión y resumen.
   const communityName = community?.name ?? membership?.name ?? null;
   const roleLabel = getRoleLabel(role);
+  const unitTag = [membership?.housing, community?.city]
+    .filter(Boolean)
+    .join(" • ");
   const kpis = data?.summary?.kpis ?? null;
   const metrics = selectMetrics(kpis, hasRole("PRESIDENT"));
-  const pendingVotes =
-    typeof kpis?.pending_votes === "number" ? kpis.pending_votes : null;
-  const hasPending = typeof pendingVotes === "number" && pendingVotes > 0;
   const members = metrics?.active_members ?? null;
   const issueCounts = metrics?.issues_by_status ?? null;
   const bookingCounts = metrics?.bookings_by_status ?? null;
+
+  // Derivados del bloque complementario.
+  const recentIssues = panelData?.issues?.issues ?? [];
+  const urgentTotal = panelData?.urgent?.total ?? 0;
+  const urgentIssues = panelData?.urgent?.issues ?? [];
+  const listMeeting = panelData?.meeting ?? null;
+  const vote = panelData?.vote ?? null;
+  const voteResults = panelData?.results ?? null;
+  const recentBookings = panelData?.bookings?.bookings ?? [];
+  const hoy = todayIso();
+
+  // Calendario: próximas juntas + próximas reservas, fusionadas y
+  // ordenadas por fecha (máximo cuatro hitos).
+  const upcomingMeetings = (panelData?.meetings?.meetings ?? [])
+    .filter((meeting) => meeting.date >= hoy && meeting.state !== "CANCELLED")
+    .slice(0, 2);
+  const upcomingBookings = recentBookings
+    .filter((booking) => booking.booking_date >= hoy)
+    .sort((a, b) =>
+      a.booking_date < b.booking_date ? -1 : a.booking_date > b.booking_date ? 1 : 0,
+    )
+    .slice(0, 2);
+  const firstMeetingId = upcomingMeetings[0]?.id_meeting ?? null;
+  const calendarEvents = panelData
+    ? [
+        ...upcomingMeetings.map((meeting) => ({
+          key: `m-${meeting.id_meeting}`,
+          date: meeting.date,
+          title: meeting.title,
+          meta: `${formatTime(meeting.start_time)} • ${
+            meeting.type === "EXTRAORDINARY" ? "Extraordinaria" : "Ordinaria"
+          }`,
+          highlight: meeting.id_meeting === firstMeetingId,
+          icon: MeetingsIcon,
+        })),
+        ...upcomingBookings.map((booking) => ({
+          key: `b-${booking.id_booking}`,
+          date: booking.booking_date,
+          title: `Reserva · ${booking.space_name}`,
+          meta: `${formatTime(booking.start_time)} – ${formatTime(
+            booking.end_time,
+          )} • ${getBookingStatusLabel(booking.status)}`,
+          highlight: false,
+          icon: CalendarIcon,
+        })),
+      ]
+        .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+        .slice(0, 4)
+    : [];
+
+  // Bitácora: incidencias y reservas recientes por fecha de alta.
+  const activityItems = panelData
+    ? [
+        ...recentIssues.map((issue) => ({
+          key: `i-${issue.id_issue}`,
+          at: issue.created_at,
+          title: issue.title,
+          meta: `Incidencia · ${getIssueStatusLabel(issue.status)}`,
+          icon: IssuesIcon,
+          alt: false,
+        })),
+        ...recentBookings.slice(0, 3).map((booking) => ({
+          key: `b-${booking.id_booking}`,
+          at: booking.created_at,
+          title: `Reserva · ${booking.space_name}`,
+          meta: `${getBookingStatusLabel(booking.status)} · ${formatDate(
+            booking.booking_date,
+          )}`,
+          icon: CalendarIcon,
+          alt: true,
+        })),
+      ]
+        .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
+        .slice(0, 3)
+    : [];
 
   return (
     <div className={styles.dashboard}>
@@ -232,7 +376,7 @@ export default function Dashboard() {
                 {roleLabel}
               </Badge>
             ) : null}
-            <span className={styles.unit}>Portal 3 • 3º B • Esc. Izq</span>
+            {unitTag ? <span className={styles.unit}>{unitTag}</span> : null}
           </div>
           <h1 id="dashboard-title" className={styles.title}>
             {user?.name ? (
@@ -288,15 +432,15 @@ export default function Dashboard() {
       >
         {(payload) => {
           const rowKpis = payload?.summary?.kpis ?? null;
-          const meeting = rowKpis?.next_meeting ?? null;
+          const summaryMeeting = rowKpis?.next_meeting ?? null;
           const booking = rowKpis?.next_booking ?? null;
-          const openIssues =
-            typeof rowKpis?.open_issues === "number"
-              ? rowKpis.open_issues
-              : null;
+          // La junta real viene de la lista (trae tipo y orden del día);
+          // si aún no ha llegado, se usa la del resumen.
+          const meeting = listMeeting ?? summaryMeeting;
+          const openIssues = rowKpis?.open_issues;
           const hasMeeting = Boolean(meeting);
           const hasBooking = Boolean(booking);
-          const count = typeof openIssues === "number" ? openIssues : 2;
+          const count = typeof openIssues === "number" ? openIssues : null;
           const isClear = count === 0;
           return (
             <section className={styles.row} aria-labelledby="kpi-row-title">
@@ -304,14 +448,14 @@ export default function Dashboard() {
                 Indicadores
               </h2>
               <div className={styles.kpiGrid}>
-                {/* Convocatoria: próxima junta real + quórum duros. */}
+                {/* Convocatoria: próxima junta real + datos de la lista. */}
                 <StatCard
                   className={styles.widget}
                   icon={<MeetingsIcon width={16} height={16} />}
                   label="Convocatoria Oficial"
                   badge={
                     <Badge variant={hasMeeting ? "success" : "neutral"} dot>
-                      {hasMeeting ? "Asistencia OK" : "Sin convocatoria"}
+                      {hasMeeting ? "Convocada" : "Sin convocatoria"}
                     </Badge>
                   }
                   value={hasMeeting ? formatDate(meeting.date) : "Próxima junta"}
@@ -323,33 +467,51 @@ export default function Dashboard() {
                       : "La próxima junta aparecerá aquí cuando se convocque."
                   }
                   footer={
-                    <Button variant="primary" fullWidth disabled={!hasMeeting}>
-                      Ver Convocatoria y Votar
-                      <ArrowIcon width={16} height={16} />
-                    </Button>
+                    hasMeeting ? (
+                      <Link
+                        className={styles.cta}
+                        to={`/meetings/${meeting.id_meeting}`}
+                      >
+                        Ver Convocatoria y Votar
+                        <ArrowIcon width={16} height={16} />
+                      </Link>
+                    ) : (
+                      <Button variant="primary" fullWidth disabled>
+                        Ver Convocatoria y Votar
+                        <ArrowIcon width={16} height={16} />
+                      </Button>
+                    )
                   }
                 >
-                  {hasMeeting ? (
+                  {listMeeting ? (
                     <dl className={styles.stats}>
                       <div className={styles.stat}>
-                        <dt>Orden del día</dt>
-                        <dd>5 puntos</dd>
+                        <dt>Convocatoria</dt>
+                        <dd>
+                          {listMeeting.type === "EXTRAORDINARY"
+                            ? "Extraordinaria"
+                            : "Ordinaria"}
+                        </dd>
                       </div>
                       <div className={styles.stat}>
-                        <dt>Quórum est.</dt>
-                        <dd className={styles.quorum}>78% legal</dd>
+                        <dt>Orden del día</dt>
+                        <dd className={styles.quorum}>
+                          {listMeeting.agenda ? "Publicado" : "Sin publicar"}
+                        </dd>
                       </div>
                     </dl>
                   ) : null}
                 </StatCard>
 
-                {/* Incidencias: conteo real + filas mock + CTA. */}
+                {/* Incidencias: conteo real + incidencias recientes. */}
                 <StatCard
                   className={styles.widget}
                   icon={<IssuesIcon width={16} height={16} />}
                   label="Tus Incidencias"
                   badge={
-                    isClear ? (
+                    count === null ? (
+                      <Badge variant="neutral">Sin recuento</Badge>
+                    ) : isClear ? (
                       <Badge variant="success" dot>
                         Sin abiertas
                       </Badge>
@@ -359,11 +521,15 @@ export default function Dashboard() {
                       </Badge>
                     )
                   }
-                  value={isClear ? "Todo al día" : "En resolución"}
+                  value={
+                    count === null ? "Sin datos" : isClear ? "Todo al día" : "En resolución"
+                  }
                   context={
-                    isClear
-                      ? "No tienes incidencias abiertas en este momento."
-                      : "Operativa técnica en marcha"
+                    count === null
+                      ? "El resumen no incluye incidencias abiertas."
+                      : isClear
+                        ? "No tienes incidencias abiertas en este momento."
+                        : "Operativa técnica en marcha"
                   }
                   footer={
                     <Link className={styles.cta} to="/issues">
@@ -372,21 +538,25 @@ export default function Dashboard() {
                     </Link>
                   }
                 >
-                  {isClear ? null : (
+                  {recentIssues.length === 0 ? null : (
                     <ul className={styles.list}>
-                      {MOCK_ISSUES.map((issue) => (
+                      {recentIssues.slice(0, 3).map((issue) => (
                         <ListRow
-                          key={issue.id}
+                          key={issue.id_issue}
                           lead={
                             <span
-                              className={`${styles.dot} ${issue.tone === "emerald" ? styles.dotEmerald : styles.dotBlue}`}
+                              className={`${styles.dot} ${
+                                issue.status === "RESOLVED"
+                                  ? styles.dotEmerald
+                                  : styles.dotBlue
+                              }`}
                               aria-hidden="true"
                             />
                           }
                           title={issue.title}
                           trailing={
                             <span className={styles.issueStatus}>
-                              {issue.status}
+                              {getIssueStatusLabel(issue.status)}
                             </span>
                           }
                         />
@@ -395,7 +565,7 @@ export default function Dashboard() {
                   )}
                 </StatCard>
 
-                {/* Reserva: próxima reserva real + PIN hardcodeado. */}
+                {/* Reserva: próxima reserva real del resumen. */}
                 <StatCard
                   className={`${styles.widget} ${styles.widgetEmerald}`}
                   icon={<KeyIcon width={16} height={16} />}
@@ -414,41 +584,30 @@ export default function Dashboard() {
                       : "Reserva un espacio comunitario cuando quieras."
                   }
                   footer={
-                    <>
-                      <Button
-                        variant="secondary"
-                        className={styles.action}
-                        disabled={!hasBooking}
-                      >
-                        <KeyIcon width={16} height={16} />
-                        Pase
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        className={styles.action}
-                        disabled={!hasBooking}
-                      >
-                        Cancelar
-                      </Button>
-                    </>
+                    <Link className={styles.cta} to="/bookings">
+                      <KeyIcon width={16} height={16} />
+                      Ver mis reservas
+                    </Link>
                   }
                 >
                   {hasBooking ? (
                     <div className={styles.pin}>
                       <span className={styles.pinInfo}>
                         <span className={styles.pinLabel}>
-                          PIN Acceso Domótico
+                          Estado de la reserva
                         </span>
-                        <span className={styles.pinValue}>#4891</span>
+                        <span className={styles.pinStatus}>
+                          {getBookingStatusLabel(booking.status)}
+                        </span>
                       </span>
                       <span className={styles.pinIcon} aria-hidden="true">
-                        <QrIcon width={20} height={20} />
+                        <ShieldIcon width={20} height={20} />
                       </span>
                     </div>
                   ) : null}
                 </StatCard>
 
-                {/* Finanzas: 100 % hardcodeado. */}
+                {/* Finanzas: sin endpoint en MVP (FE-09 pagos). */}
                 <StatCard
                   className={styles.widget}
                   icon={<LockIcon width={16} height={16} />}
@@ -493,32 +652,52 @@ export default function Dashboard() {
       <div className={styles.grid}>
         {/* Columna izquierda: aviso, votación, actividad y métricas. */}
         <div className={styles.column}>
-          <Alert
-            variant="danger"
-            role="none"
-            title="Aviso Urgente"
-            className={styles.notice}
-          >
-            <p className={styles.validity}>
-              Válido: Jueves 11 Dic • 08:00 - 14:00
-            </p>
-            <p className={styles.noticeTitle}>
-              Mantenimiento preventivo y limpieza de caldera comunitaria este
-              jueves
-            </p>
-            <p className={styles.noticeText}>
-              Se producirá un corte temporal del suministro de agua caliente
-              sanitaria entre las 09:30 y las 13:00. El servicio de calefacción
-              operará al 50% de su capacidad.
-            </p>
-            <Button variant="ghost" className={styles.attachment}>
-              <FileIcon width={16} height={16} />
-              <span className={styles.fileName}>
-                Circular_Calderas_Dic2026.pdf
-              </span>
-            </Button>
-          </Alert>
+          {/* Aviso: urgencias reales de la comunidad (o su ausencia). */}
+          {panelData ? (
+            urgentTotal > 0 ? (
+              <Alert
+                variant="danger"
+                role="none"
+                title={`Incidencias urgentes: ${urgentTotal}`}
+                className={styles.notice}
+              >
+                <p className={styles.validity}>
+                  Prioridad urgente · requieren atención
+                </p>
+                <p className={styles.noticeTitle}>
+                  {urgentIssues[0]?.title ?? "Incidencia urgente abierta"}
+                </p>
+                <p className={styles.noticeText}>
+                  {urgentTotal === 1
+                    ? "Hay una incidencia urgente abierta en tu comunidad."
+                    : `Hay ${urgentTotal} incidencias urgentes abiertas en tu comunidad.`}
+                </p>
+                <Link
+                  className={styles.attachment}
+                  to="/issues?priority=URGENT"
+                >
+                  <FileIcon width={16} height={16} />
+                  <span className={styles.fileName}>
+                    Ver incidencias urgentes
+                  </span>
+                </Link>
+              </Alert>
+            ) : (
+              <Alert
+                variant="success"
+                role="none"
+                title="Sin incidencias urgentes"
+                className={styles.notice}
+              >
+                <p className={styles.noticeText}>
+                  Ninguna incidencia con prioridad urgente abierta en tu
+                  comunidad.
+                </p>
+              </Alert>
+            )
+          ) : null}
 
+          {/* Votación: la votación real de la próxima junta. */}
           <Card
             className={styles.vote}
             titleAs="h2"
@@ -526,100 +705,183 @@ export default function Dashboard() {
             title={
               <>
                 <span className={styles.live} aria-hidden="true" />
-                Sondeo Previo Activo • Junta Extraordinaria
+                {vote
+                  ? `Votación • ${listMeeting?.title ?? "Próxima junta"}`
+                  : "Votaciones de la comunidad"}
               </>
             }
             meta={
-              <Badge variant="success" dot>
-                {hasPending
-                  ? `${pendingVotes} votaciones pendientes`
-                  : "Abierto hasta 15 Dic"}
-              </Badge>
+              vote ? (
+                <Badge
+                  variant={vote.status === "OPEN" ? "success" : "neutral"}
+                  dot
+                >
+                  {getVoteStatusLabel(vote.status)}
+                </Badge>
+              ) : (
+                <Badge variant="neutral">Sin votaciones</Badge>
+              )
             }
             divider
             footer={
-              <div className={styles.voteActions}>
-                <Button variant="primary" className={styles.action}>
-                  <VoteIcon width={16} height={16} />
-                  Emitir Intención de Voto
-                </Button>
-                <Button variant="secondary" className={styles.action}>
-                  <FileIcon width={16} height={16} />
-                  Ver Proyecto y Presupuestos
-                </Button>
-              </div>
+              vote && listMeeting ? (
+                <div className={styles.voteActions}>
+                  <Button
+                    variant="primary"
+                    className={styles.action}
+                    onClick={() => navigate(`/meetings/${listMeeting.id_meeting}`)}
+                  >
+                    <VoteIcon width={16} height={16} />
+                    Ver junta y votar
+                  </Button>
+                </div>
+              ) : null
             }
           >
-            <h3 className={styles.voteTitle}>
-              Instalación de paneles solares fotovoltaicos en azotea
-            </h3>
-            <p className={styles.text}>
-              Plan de amortización a 4 años con subvención NextGen aprobada. Se
-              proyecta un ahorro estimado del 42% en el gasto eléctrico de
-              zonas comunes, bombas de calor y ascensores.
-            </p>
-            <div className={styles.telemetry}>
-              <div className={styles.telemetryHead}>
-                <span className={styles.trendLabel}>
-                  Tendencia Vecinal Actual
-                  <span className={styles.trendVotes}>
-                    (94 de 128 propietarios han opinado)
-                  </span>
-                </span>
-                <span className={styles.trendValue}>88% a favor</span>
-              </div>
-              <ProgressBar
-                segments={[
-                  { value: 88, variant: "success" },
-                  { value: 12, variant: "danger" },
-                ]}
-                label="Tendencia vecinal: 88% a favor, 12% en contra o abstenciones"
-              />
-              <div className={styles.legend}>
-                <span className={styles.legendItem}>
-                  <span className={styles.dotFor} aria-hidden="true" />
-                  83 votos positivos
-                </span>
-                <span className={styles.legendItem}>
-                  <span className={styles.dotAgainst} aria-hidden="true" />
-                  11 abstenciones / en contra
-                </span>
-              </div>
-            </div>
+            {vote ? (
+              <>
+                <h3 className={styles.voteTitle}>{vote.title}</h3>
+                <p className={styles.text}>
+                  {vote.description ||
+                    "Sin descripción publicada para esta votación."}
+                </p>
+                {voteResults ? (
+                  <div className={styles.telemetry}>
+                    <div className={styles.telemetryHead}>
+                      <span className={styles.trendLabel}>
+                        Recuento oficial
+                        <span className={styles.trendVotes}>
+                          ({voteResults.total_responses} de{" "}
+                          {voteResults.census} votantes)
+                        </span>
+                      </span>
+                      <span className={styles.trendValue}>
+                        {voteResults.total_responses > 0
+                          ? `${Math.round(
+                              (voteResults.results.AGREE /
+                                voteResults.total_responses) *
+                                100,
+                            )}% a favor`
+                          : "Sin votos"}
+                      </span>
+                    </div>
+                    <ProgressBar
+                      segments={[
+                        {
+                          value:
+                            voteResults.total_responses > 0
+                              ? Math.round(
+                                  (voteResults.results.AGREE /
+                                    voteResults.total_responses) *
+                                    100,
+                                )
+                              : 0,
+                          variant: "success",
+                        },
+                        {
+                          value:
+                            voteResults.total_responses > 0
+                              ? 100 -
+                                Math.round(
+                                  (voteResults.results.AGREE /
+                                    voteResults.total_responses) *
+                                    100,
+                                )
+                              : 100,
+                          variant: "danger",
+                        },
+                      ]}
+                      label={`Recuento: ${voteResults.results.AGREE} a favor, ${
+                        voteResults.results.DISAGREE + voteResults.results.NULL
+                      } en contra o abstenciones`}
+                    />
+                    <div className={styles.legend}>
+                      <span className={styles.legendItem}>
+                        <span className={styles.dotFor} aria-hidden="true" />
+                        {voteResults.results.AGREE} votos positivos
+                      </span>
+                      <span className={styles.legendItem}>
+                        <span className={styles.dotAgainst} aria-hidden="true" />
+                        {voteResults.results.DISAGREE +
+                          voteResults.results.NULL}{" "}
+                        abstenciones / en contra
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className={styles.telemetry}>
+                    <div className={styles.telemetryHead}>
+                      <span className={styles.trendLabel}>
+                        Cierre de la votación
+                      </span>
+                      <span className={styles.trendValue}>
+                        {vote.closes_at
+                          ? formatDateTime(vote.closes_at)
+                          : "Sin fecha"}
+                      </span>
+                    </div>
+                    <p className={styles.text}>
+                      {vote.status === "OPEN"
+                        ? "El recuento se publicará cuando la votación se cierre."
+                        : "La votación está cerrada."}
+                    </p>
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className={styles.text}>
+                {panelData
+                  ? "No hay votaciones en las próximas juntas de tu comunidad."
+                  : "Cargando votaciones…"}
+              </p>
+            )}
           </Card>
 
+          {/* Bitácora: incidencias y reservas recientes. */}
           <Card
             className={styles.activity}
             titleAs="h2"
             title="Registro de Actividad Comunitaria"
-            meta="Actualizado hace 14 min"
+            meta={
+              panelData
+                ? activityItems.length > 0
+                  ? `${activityItems.length} novedades`
+                  : "Sin novedades"
+                : "Cargando…"
+            }
             divider
           >
-            <ul className={styles.activityList}>
-              <ListRow
-                lead={
-                  <span className={styles.icon} aria-hidden="true">
-                    <SyncIcon width={16} height={16} />
-                  </span>
-                }
-                title="Limpieza extraordinaria garaje - Planta -1"
-                meta="Empresa Limpiezas Sol • Completado"
-                trailing="Hoy 11:30"
-              />
-              <ListRow
-                lead={
-                  <span
-                    className={`${styles.icon} ${styles.iconAlt}`}
-                    aria-hidden="true"
-                  >
-                    <KeyIcon width={16} height={16} />
-                  </span>
-                }
-                title="Revisión mecánica de la puerta de carruajes"
-                meta="Cerrajería Central • En orden"
-                trailing="Ayer 17:45"
-              />
-            </ul>
+            {activityItems.length > 0 ? (
+              <ul className={styles.activityList}>
+                {activityItems.map((item) => {
+                  const ItemIcon = item.icon;
+                  return (
+                    <ListRow
+                      key={item.key}
+                      lead={
+                        <span
+                          className={`${styles.icon} ${
+                            item.alt ? styles.iconAlt : ""
+                          }`}
+                          aria-hidden="true"
+                        >
+                          <ItemIcon width={16} height={16} />
+                        </span>
+                      }
+                      title={item.title}
+                      meta={item.meta}
+                      trailing={getRelativeTimeLabel(item.at)}
+                    />
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className={styles.text}>
+                {panelData
+                  ? "Todavía no hay actividad reciente."
+                  : "Cargando actividad…"}
+              </p>
+            )}
           </Card>
 
           {metrics && (members || issueCounts || bookingCounts) ? (
@@ -666,6 +928,7 @@ export default function Dashboard() {
 
         {/* Columna derecha: contactos, calendario y eficiencia. */}
         <div className={styles.column}>
+          {/* Contactos: datos fijos (la API no expone contactos). */}
           <Card
             className={styles.contacts}
             titleAs="h2"
@@ -706,6 +969,7 @@ export default function Dashboard() {
             </ul>
           </Card>
 
+          {/* Calendario: próximas juntas + próximas reservas. */}
           <Card
             className={styles.calendar}
             titleAs="h2"
@@ -715,47 +979,71 @@ export default function Dashboard() {
                 Calendario Vecinal
               </>
             }
-            meta="Diciembre 2026"
+            meta={
+              calendarEvents.length > 0
+                ? `${MONTHS[dateParts(calendarEvents[0].date).month]} ${
+                    dateParts(calendarEvents[0].date).year
+                  }`
+                : "Sin eventos"
+            }
             divider
             footer={
-              <Button variant="secondary" fullWidth>
+              <Button
+                variant="secondary"
+                fullWidth
+                onClick={() => navigate("/meetings")}
+              >
                 <SyncIcon width={16} height={16} />
-                Sincronizar con Apple / Google Calendar
+                Ver todas las juntas
               </Button>
             }
           >
-            <ol className={styles.events}>
-              {EVENTS.map((event) => (
-                <ListRow
-                  key={event.id}
-                  className={
-                    event.highlight ? styles.eventHighlight : styles.event
-                  }
-                  lead={
-                    <span className={styles.date} aria-hidden="true">
-                      <span className={styles.dow}>{event.dow}</span>
-                      <span
-                        className={
-                          event.highlight ? styles.dayHighlight : styles.day
-                        }
-                      >
-                        {event.day}
-                      </span>
-                    </span>
-                  }
-                  title={event.title}
-                  meta={
-                    event.highlight ? (
-                      <span className={styles.eventMetaHi}>{event.meta}</span>
-                    ) : (
-                      event.meta
-                    )
-                  }
-                />
-              ))}
-            </ol>
+            {calendarEvents.length > 0 ? (
+              <ol className={styles.events}>
+                {calendarEvents.map((event) => {
+                  const parts = dateParts(event.date);
+                  return (
+                    <ListRow
+                      key={event.key}
+                      className={
+                        event.highlight ? styles.eventHighlight : styles.event
+                      }
+                      lead={
+                        <span className={styles.date} aria-hidden="true">
+                          <span className={styles.dow}>{parts.dow}</span>
+                          <span
+                            className={
+                              event.highlight ? styles.dayHighlight : styles.day
+                            }
+                          >
+                            {parts.day}
+                          </span>
+                        </span>
+                      }
+                      title={event.title}
+                      meta={
+                        event.highlight ? (
+                          <span className={styles.eventMetaHi}>
+                            {event.meta}
+                          </span>
+                        ) : (
+                          event.meta
+                        )
+                      }
+                    />
+                  );
+                })}
+              </ol>
+            ) : (
+              <p className={styles.text}>
+                {panelData
+                  ? "Sin juntas ni reservas próximas."
+                  : "Cargando calendario…"}
+              </p>
+            )}
           </Card>
 
+          {/* Eficiencia: dato fijo del certificado (sin endpoint). */}
           <Card
             className={styles.energy}
             titleAs="h2"
