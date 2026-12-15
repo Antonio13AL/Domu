@@ -7,7 +7,8 @@ import styles from "./Sidebar.module.css";
 
 import HomeIcon from "../../assets/home.svg?react";
 import IssuesIcon from "../../assets/issues.svg?react";
-import MeetingsIcon from "../../assets/vote.svg?react";
+import MeetingsIcon from "../../assets/meetings.svg?react";
+import VotesIcon from "../../assets/vote.svg?react";
 import BookingsIcon from "../../assets/calendar.svg?react";
 import LogoutIcon from "../../assets/logout.svg?react";
 
@@ -41,9 +42,15 @@ const NAV_ITEMS = Object.freeze([
   },
   {
     to: "/meetings",
-    label: "Juntas y votaciones",
+    label: "Juntas",
     end: true,
     icon: <MeetingsIcon />,
+  },
+  {
+    to: "/votes",
+    label: "Votaciones",
+    end: true,
+    icon: <VotesIcon />,
   },
 ]);
 

@@ -128,10 +128,10 @@ function MeetingsHeader({
           ) : null}
         </p>
         <h1 id="meetings-title" className={styles.title}>
-          Juntas y votaciones
+          Juntas
         </h1>
         <p className={styles.lead}>
-          Convocatorias de juntas, asistencia y votaciones de tu comunidad.
+          Convocatorias de juntas y asistencia de tu comunidad.
         </p>
       </div>
       <div className={styles["header-side"]}>
