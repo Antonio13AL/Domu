@@ -25,6 +25,7 @@ const BookingCreateView = lazy(() =>
   import("./views/user/bookings/BookingCreateView.jsx")
 );
 const MeetingsView = lazy(() => import("./views/user/meetings/MeetingsView.jsx"));
+const VotesView = lazy(() => import("./views/user/meetings/VotesView.jsx"));
 const MeetingCreateView = lazy(() =>
   import("./views/user/meetings/MeetingCreateView.jsx")
 );
@@ -123,6 +124,8 @@ export default function App() {
                 <Route path="/bookings/new" element={<BookingCreateView />} />
                 {/* Juntas y votaciones de la comunidad (listado paginado) */}
                 <Route path="/meetings" element={<MeetingsView />} />
+                {/* Todas las votaciones de la comunidad (agregado) */}
+                <Route path="/votes" element={<VotesView />} />
                 {/* Convocatoria y edición de juntas (solo presidentes) */}
                 <Route element={<AllowedRoles allowedRoles={[ROLES.PRESIDENT]} />}>
                   <Route path="/meetings/new" element={<MeetingCreateView />} />
