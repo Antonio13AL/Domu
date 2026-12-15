@@ -1,9 +1,4 @@
-// =============================================================
 // Rutas de reuniones y asistencia.
-// =============================================================
-//
-// Dominio propio: las rutas de reunión y su asistencia. Las de
-// votación están en `voteRoutes.js`.
 //
 // | Método | Ruta                                       | Rol             | Descripción               |
 // | ------ | ------------------------------------------ | --------------- | ------------------------- |
@@ -14,15 +9,6 @@
 // | PATCH  | /meetings/:meetingId/status                | Admin           | Cambiar estado            |
 // | GET    | /meetings/:meetingId/attendance            | Admin           | Listar asistencia         |
 // | PUT    | /meetings/:meetingId/attendance            | Miembro         | Confirmar asistencia      |
-//
-// Las etiquetas de rol son:
-// "Miembro" = NEIGHBOR y "Admin" = PRESIDENT. Las rutas "Miembro/
-// Admin" solo exigen token: la pertenencia a la comunidad se
-// comprueba en el servicio, que es donde está la fila `users`.
-//
-// Sin lógica de negocio: solo middlewares y controlador. El rol se
-// comprueba aquí (defensa en profundidad) y otra vez en el servicio.
-// =============================================================
 
 import { Router } from "express";
 
@@ -37,9 +23,7 @@ const controller = new MeetingController();
 const presidentOnly = authorizeRoles(["PRESIDENT"]);
 const neighborOnly = authorizeRoles(["NEIGHBOR"]);
 
-// -------------------------------------------------------------
 // Reuniones por comunidad
-// -------------------------------------------------------------
 router.get(
   "/communities/:communityId",
   authenticateToken,
@@ -52,9 +36,7 @@ router.post(
   controller.createMeeting,
 );
 
-// -------------------------------------------------------------
 // Reunión
-// -------------------------------------------------------------
 router.get("/:meetingId", authenticateToken, controller.getMeeting);
 
 // Se declara la ruta con sufijo antes que la genérica por claridad.
@@ -71,9 +53,7 @@ router.patch(
   controller.updateMeeting,
 );
 
-// -------------------------------------------------------------
 // Asistencia
-// -------------------------------------------------------------
 router.get(
   "/:meetingId/attendance",
   authenticateToken,

@@ -1,25 +1,4 @@
-// =============================================================
 // Repositorio de reuniones y asistencia — SQL parametrizado.
-// =============================================================
-//
-// Dominio propio: `meetings` y `meeting_attendees`. Las
-// votaciones se consultan en `voteRepository.js`.
-//
-// Todas las consultas usan placeholders `?` con `pool.query()`, salvo
-// `changeMeetingStatus` y `upsertAttendance`, que necesitan una sola
-// transacción o una cláusula atómica.
-//
-// Reglas aplicadas aquí:
-//   · Nunca se selecciona `*`: las columnas están explícitas.
-//   · `sort`/`order` no admiten parámetros en MySQL: se interpolan
-//     únicamente después de comprobarlos contra la lista blanca
-//     (que el servicio ya validó) y con una columna de desempate
-//     (`id_meeting`) para que la paginación sea estable.
-//   · Los comodines `%`/`_` de `search` se escapan para que la
-//     búsqueda literal no se convierta en un patrón accidental.
-//   · `date` es palabra reservada en ciertos contextos: siempre va
-//     entre comillas invertidas.
-// =============================================================
 
 import { pool } from "../config/database.js";
 import { MeetingStatus } from "../enums/State.js";
@@ -51,30 +30,21 @@ const MEETING_UPDATABLE_COLUMNS = Object.freeze({
 });
 
 /**
- * -----------------------------------------------------------------
- * Función: escapeLike
- * Propósito: escapar los comodines de `LIKE` para que `search` se
- * busque literalmente (MySQL usa `\` como escape por defecto).
+   * Escapar los comodines de `LIKE` para que `search` se busque literalmente (MySQL usa `\` como escape por defecto).
  * @param {string} value - Texto del usuario.
  * @returns {string} Patrón apto para `LIKE ?`.
- * -----------------------------------------------------------------
  */
 function escapeLike(value) {
   return value.replace(/[\\%_]/g, "\\$&");
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: buildMeetingWhere
- * Propósito: montar el `WHERE` del listado de reuniones de una
- * comunidad, siempre acotado por comunidad (aislamiento entre
- * comunidades).
+   * Montar el `WHERE` del listado de reuniones de una comunidad, siempre acotado por comunidad (aislamiento entre comunidades).
  * @param {number} communityId - `communities.id_community`.
  * @param {object} [filters] - Filtros ya validados por el servicio.
  * @param {string} [filters.state] - Estado de la reunión.
  * @param {string} [filters.search] - Texto de búsqueda (≤ 100).
  * @returns {{ clause: string, values: unknown[] }} SQL y valores.
- * -----------------------------------------------------------------
  */
 function buildMeetingWhere(communityId, filters = {}) {
   const clauses = ["id_community = ?"];
@@ -95,16 +65,11 @@ function buildMeetingWhere(communityId, filters = {}) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: buildUpdateSet
- * Propósito: convertir un objeto de campos ya validados en la
- * cláusula `SET` con sus placeholders. Ignora cualquier clave que no
- * esté en la lista blanca de columnas.
+   * Convertir un objeto de campos ya validados en la cláusula `SET` con sus placeholders.
  * @param {object} fields - Campos normalizados por el servicio.
  * @param {Record<string, string>} allowed - Mapa campo → columna.
  * @returns {{ clause: string, values: unknown[], keys: string[] }}
  *   SQL, valores y claves efectivamente escritas.
- * -----------------------------------------------------------------
  */
 function buildUpdateSet(fields, allowed) {
   const keys = Object.keys(fields).filter((key) => allowed[key] !== undefined);
@@ -117,13 +82,10 @@ const voteRepository = new VoteRepository();
 
 export class MeetingRepository {
   /**
-   * -----------------------------------------------------------------
-   * Método: countByCommunity
-   * Propósito: total de reuniones de una comunidad para paginar.
+   * Total de reuniones de una comunidad para paginar.
    * @param {number} communityId - `communities.id_community`.
    * @param {object} [filters] - Filtros validados.
    * @returns {Promise<number>} Cantidad de reuniones.
-   * -----------------------------------------------------------------
    */
   async countByCommunity(communityId, filters = {}) {
     const { clause, values } = buildMeetingWhere(communityId, filters);
@@ -133,13 +95,10 @@ export class MeetingRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: findByCommunityId
-   * Propósito: página de reuniones de una comunidad.
+   * Página de reuniones de una comunidad.
    * @param {number} communityId - `communities.id_community`.
    * @param {object} params - Paginación, orden y filtros.
    * @returns {Promise<object[]>} Filas de `meetings`.
-   * -----------------------------------------------------------------
    */
   async findByCommunityId(communityId, { limit, offset, sort, order, ...filters }) {
     const { clause, values } = buildMeetingWhere(communityId, filters);
@@ -158,12 +117,9 @@ export class MeetingRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: findById
-   * Propósito: detalle de una reunión.
+   * Detalle de una reunión.
    * @param {number} meetingId - `meetings.id_meeting`.
    * @returns {Promise<null | object>} Fila o `null`.
-   * -----------------------------------------------------------------
    */
   async findById(meetingId) {
     const query = `
@@ -177,12 +133,9 @@ export class MeetingRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: createMeeting
-   * Propósito: insertar una reunión nueva (nace en `SCHEDULED`).
+   * Insertar una reunión nueva (nace en `SCHEDULED`).
    * @param {object} fields - Datos ya normalizados.
    * @returns {Promise<number>} `meetings.id_meeting` generado.
-   * -----------------------------------------------------------------
    */
   async createMeeting({ idCommunity, date, startTime, endTime, title, agenda, type = "ORDINARY" }) {
     // Número de junta correlativo por comunidad: se calcula
@@ -221,13 +174,10 @@ export class MeetingRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: updateMeeting
-   * Propósito: actualizar los campos permitidos de una reunión.
+   * Actualizar los campos permitidos de una reunión.
    * @param {number} meetingId - `meetings.id_meeting`.
    * @param {object} fields - Campos normalizados (lista blanca).
    * @returns {Promise<number>} Filas afectadas.
-   * -----------------------------------------------------------------
    */
   async updateMeeting(meetingId, fields) {
     const { clause, keys } = buildUpdateSet(fields, MEETING_UPDATABLE_COLUMNS);
@@ -240,16 +190,10 @@ export class MeetingRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: changeMeetingStatus
-   * Propósito: cambiar el estado de una reunión y, si termina, cerrar
-   * en la misma transacción sus votaciones abiertas (delegando la SQL
-   * de `votes` en `VoteRepository`). Así no puede quedar una reunión
-   * cerrada con una votación sigue abierta.
+   * Cambiar el estado de una reunión y, si termina, cerrar en la misma transacción sus votaciones abiertas (delegando la SQL de `votes` en `VoteRepository`).
    * @param {number} meetingId - `meetings.id_meeting`.
    * @param {string} state - Nuevo estado (ya validado).
    * @returns {Promise<number>} Filas afectadas en `meetings`.
-   * -----------------------------------------------------------------
    */
   async changeMeetingStatus(meetingId, state) {
     const connection = await pool.getConnection();
@@ -276,15 +220,10 @@ export class MeetingRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: listAttendees
-   * Propósito: listado de asistencia para el presidente. Devuelve a
-   * todos los miembros de la comunidad (los activos y los inactivos
-   * que ya tengan fila), con `PENDING` cuando nadie ha confirmado.
+   * Listado de asistencia para el presidente.
    * @param {number} meetingId - `meetings.id_meeting`.
    * @param {number} communityId - `communities.id_community`.
    * @returns {Promise<object[]>} Filas con usuario y asistencia.
-   * -----------------------------------------------------------------
    */
   async listAttendees(meetingId, communityId) {
     const query = `
@@ -307,13 +246,10 @@ export class MeetingRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: findAttendance
-   * Propósito: asistencia de un usuario concreto en una reunión.
+   * Asistencia de un usuario concreto en una reunión.
    * @param {number} meetingId - `meetings.id_meeting`.
    * @param {number} userId - `users.id_user`.
    * @returns {Promise<null | object>} Fila o `null`.
-   * -----------------------------------------------------------------
    */
   async findAttendance(meetingId, userId) {
     const query = `
@@ -335,17 +271,12 @@ export class MeetingRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: upsertAttendance
-   * Propósito: confirmar la asistencia del propio usuario. La clave
-   * única `(id_meeting, id_user)` convierte la confirmación en un
-   * upsert: la segunda vez se actualiza el estado y la fecha.
+   * Confirmar la asistencia del propio usuario.
    * @param {number} meetingId - `meetings.id_meeting`.
    * @param {number} userId - `users.id_user`.
    * @param {string} status - `ATTENDING` | `NOT_ATTENDING` | `PENDING`.
    * @param {string} confirmedAt - Marca UTC `YYYY-MM-DD HH:mm:ss`.
    * @returns {Promise<number>} Filas insertadas o afectadas.
-   * -----------------------------------------------------------------
    */
   async upsertAttendance(meetingId, userId, status, confirmedAt) {
     const query = `

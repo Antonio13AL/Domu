@@ -1,6 +1,4 @@
-// =============================================================
 // Rutas de gestión de usuarios — prefijo `/api/v1/users`.
-// =============================================================
 //
 // | Método | Ruta                   | Rol             | Descripción                |
 // | ------ | ---------------------- | --------------- | -------------------------- |
@@ -9,10 +7,6 @@
 // | GET    | /users/:userId         | President       | Detalle                    |
 // | PATCH  | /users/:userId         | President       | Editar datos/role          |
 // | PATCH  | /users/:userId/status  | President       | Activar/desactivar         |
-//
-// Todas las rutas exigen token y rol; la validación de datos y las
-// reglas de negocio viven en el servicio, nunca aquí.
-// =============================================================
 
 import { Router } from "express";
 

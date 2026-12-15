@@ -1,38 +1,4 @@
-// =============================================================
 // Servicio de reservas de espacios comunes
-// =============================================================
-//
-// Reglas de negocio:
-//   · Cualquier miembro activo de la comunidad consulta la lista y
-//     la disponibilidad, y crea reservas. La pertenencia vive en
-//     `users.id_community` y se comprueba con `MembershipService`,
-//     la fuente única de las reglas 401/403: quien no pertenece
-//     recibe 403 también cuando la comunidad no existe, para no
-//     revelar su existencia.
-//   · Las fechas pasadas y las más de 30 días de antelación, el
-//     orden `start_time < end_time` y la duración entre 30 minutos
-//     y 4 horas los fija el modelo (`BookingModel`); el servicio
-//     los vuelve a aplicar sobre los valores fusionados de la
-//     edición, donde el modelo solo ve la parte del cuerpo.
-//   · Una franja ocupada es aquella en la que hay reservas
-//     `PENDING` o `CONFIRMED` del mismo espacio y fecha; `CANCELLED`
-//     y `REJECTED` liberan el hueco.
-//   · El alta comprueba el solapamiento dentro de la transacción
-//     con `SELECT ... FOR UPDATE` (`BookingRepository.
-//     createWithOverlapCheck`): dos peticiones simultáneas no
-//     pueden crear la misma franja. La edición corre su chequeo y
-//     su `UPDATE` dentro de la transacción equivalente
-//     (`updateWithOverlapCheck`), excluyéndose a sí misma; ambas
-//     pasan por el candado de la comunidad, que serializa la
-//     escritura y evita el `ER_LOCK_DEADLOCK` del gap lock.
-//   · El vecino solo cancela sus propias reservas `PENDING`; el
-//     presidente confirma, rechaza y cancela las de su comunidad.
-//     `DELETE` no borra filas: cancela (las reservas son
-//     histórico), por lo que reutiliza la misma máquina de estados.
-//
-// Sin objetos `req`/`res` y sin SQL: todo se delega en los
-// repositorios y en `MembershipService`.
-// =============================================================
 
 import { randomBytes } from "node:crypto";
 import { Role } from "../enums/Role.js";
@@ -63,13 +29,9 @@ const ID_LABELS = Object.freeze({
 const MAX_SPACE_NAME_LENGTH = 100;
 
 /**
- * -----------------------------------------------------------------
- * La función es: timeToMinutes
- * Convierte una hora `HH:MM:SS` (o `HH:MM`) a minutos desde
- * medianoche, para generar los turnos del catálogo.
+   * Convierte una hora `HH:MM:SS` (o `HH:MM`) a minutos desde medianoche, para generar los turnos del catálogo.
  * @param {string} time - Hora de la fila.
  * @returns {number} Minutos.
- * -----------------------------------------------------------------
  */
 function timeToMinutes(time) {
   const [hours, minutes] = String(time).split(":");
@@ -77,12 +39,9 @@ function timeToMinutes(time) {
 }
 
 /**
- * -----------------------------------------------------------------
- * La función es: minutesToTime
- * Convierte minutos desde medianoche a `HH:MM:SS`.
+   * Convierte minutos desde medianoche a `HH:MM:SS`.
  * @param {number} total - Minutos.
  * @returns {string} Hora `HH:MM:SS`.
- * -----------------------------------------------------------------
  */
 function minutesToTime(total) {
   const hours = String(Math.floor(total / 60)).padStart(2, "0");
@@ -91,18 +50,11 @@ function minutesToTime(total) {
 }
 
 /**
- * -----------------------------------------------------------------
- * La función es: buildSlots
- * Su propósito: generar los turnos de un espacio, desde
- * `open_time` con paso `slot_minutes` y solo turnos completos
- * (`start + slot ≤ close`). Un turno está `OCCUPIED` si se solapa
- * con alguna reserva activa de `occupied`; si el espacio no tiene
- * horario, no hay turnos que generar.
+   * Su propósito: generar los turnos de un espacio, desde `open_time` con paso `slot_minutes` y solo turnos completos (`start + slot ≤ close`).
  * @param {object} space - Fila del catálogo (`spaces`).
  * @param {Array<{ start_time: string, end_time: string }>} occupied
  *   - Reservas que ocupan la fecha (horas `HH:MM:SS`).
  * @returns {Array<{ slot: number, start_time: string, end_time: string, status: "FREE" | "OCCUPIED" }>}
- * -----------------------------------------------------------------
  */
 function buildSlots(space, occupied) {
   if (!space.open_time || !space.close_time || !space.slot_minutes) {
@@ -137,30 +89,16 @@ function buildSlots(space, occupied) {
 }
 
 /**
- * -----------------------------------------------------------------
- * La función es: generateBookingReference
- * Su propósito: generar el código REF único de la reserva,
- * con el formato `REF-XXXXXXXX` (8 hex en mayúsculas). La
- * longitud (12 caracteres) hace practicamente imposible la colisión
- * del índice único `uq_bookings_reference`.
+   * Su propósito: generar el código REF único de la reserva, con el formato `REF-XXXXXXXX` (8 hex en mayúsculas).
  * @returns {string} Referencia `REF-` + 8 hex.
- * -----------------------------------------------------------------
  */
 function generateBookingReference() {
   return `REF-${randomBytes(4).toString("hex").toUpperCase()}`;
 }
 
 /**
- * -----------------------------------------------------------------
- * Constante: BOOKING_TRANSITIONS
- * Propósito: máquina de transiciones de estado.
- *   PENDING   -> CONFIRMED | CANCELLED | REJECTED
- *   CONFIRMED -> CANCELLED
- *   CANCELLED y REJECTED son estados finales.
- *   Quién puede dar cada paso (vecino vs. presidente) se comprueba
- *   además en cada método.
+   * Máquina de transiciones de estado.
  * @type {Readonly<Record<string, readonly string[]>>}
- * -----------------------------------------------------------------
  */
 export const BOOKING_TRANSITIONS = Object.freeze({
   PENDING: Object.freeze([
@@ -174,14 +112,9 @@ export const BOOKING_TRANSITIONS = Object.freeze({
 });
 
 /**
- * -----------------------------------------------------------------
- * Función: toMinutes
- * Propósito: convertir una hora `HH:mm[:ss]` (o una columna `TIME`
- * que mysql2 entregue como `Date`) a minutos desde medianoche, para
- * comparar franjas.
+   * Convertir una hora `HH:mm[:ss]` (o una columna `TIME` que mysql2 entregue como `Date`) a minutos desde medianoche, para comparar franjas.
  * @param {unknown} value - Hora a convertir.
  * @returns {null | number} Minutos o `null` si no es válida.
- * -----------------------------------------------------------------
  */
 function toMinutes(value) {
   const text = formatTime(value);
@@ -194,13 +127,9 @@ function toMinutes(value) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: normalizeNotes
- * Propósito: llevar `notes` a `string` recortado o `null` (columna
- * `TEXT` anulable). El formato ya lo validó el modelo.
+   * Llevar `notes` a `string` recortado o `null` (columna `TEXT` anulable).
  * @param {unknown} value - Notas recibidas.
  * @returns {null | string} Notas listas para guardar.
- * -----------------------------------------------------------------
  */
 function normalizeNotes(value) {
   if (value === undefined || value === null || value === "") return null;
@@ -209,15 +138,10 @@ function normalizeNotes(value) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: parseBookingFilters
- * Propósito: convertir los filtros de `req.query` del listado
- * (`status`, `id_user`, `space_name`, `booking_date`, `date_from`,
- * `date_to`) en valores ya validados.
+   * Convertir los filtros de `req.query` del listado (`status`, `id_user`, `space_name`, `booking_date`, `date_from`, `date_to`) en valores ya validados.
  * @param {object} [query] - `req.query`.
  * @returns {object} Filtros presentes (objeto vacío si no hay).
  * @throws {AppError} 400 si un filtro no es válido.
- * -----------------------------------------------------------------
  */
 function parseBookingFilters(query = {}) {
   const filters = {};
@@ -281,17 +205,11 @@ function parseBookingFilters(query = {}) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: parseAvailabilityQuery
- * Propósito: validar los parámetros de
- * `GET /bookings/availability/communities/:communityId`.
- *   · `space_name` y `booking_date` son obligatorios.
- *   · `exclude_booking_id` es opcional (al editar la propia).
+   * Validar los parámetros de `GET /bookings/availability/communities/:communityId`.
  * @param {object} [query] - `req.query`.
  * @returns {{ spaceName: string, bookingDate: string,
  *   excludeBookingId: null | number }} Parámetros normalizados.
  * @throws {AppError} 400 si falta o no vale alguno.
- * -----------------------------------------------------------------
  */
 function parseAvailabilityQuery(query = {}) {
   const errors = [];
@@ -343,15 +261,11 @@ export class BookingService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: #parseId
-   * Propósito: convertir el segmento de ruta `:communityId` o
-   * `:bookingId` en un identificador válido.
+   * Convertir el segmento de ruta `:communityId` o `:bookingId` en un identificador válido.
    * @param {unknown} value - Valor de `req.params`.
    * @param {"bookingId" | "communityId"} field - Nombre del parámetro.
    * @returns {number} Identificador positivo.
    * @throws {AppError} 400 si no es numérico.
-   * -----------------------------------------------------------------
    */
   #parseId(value, field) {
     const raw = typeof value === "string" ? value.trim() : "";
@@ -368,13 +282,10 @@ export class BookingService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: #loadBooking
-   * Propósito: cargar una reserva o fallar con 404.
+   * Cargar una reserva o fallar con 404.
    * @param {number} bookingId - `bookings.id_booking`.
    * @returns {Promise<object>} Fila de la reserva.
    * @throws {AppError} 404 si no existe.
-   * -----------------------------------------------------------------
    */
   async #loadBooking(bookingId) {
     const row = await this.#bookingRepository.findById(bookingId);
@@ -385,15 +296,11 @@ export class BookingService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: #assertOwnerOrPresident
-   * Propósito: aplicar el alcance "Owner/Admin" de las reservas
-   * (`GET`, `PATCH` y `DELETE /bookings/:bookingId`).
+   * Aplicar el alcance "Owner/Admin" de las reservas (`GET`, `PATCH` y `DELETE /bookings/:bookingId`).
    * @param {object} row - Fila de `bookings`.
    * @param {number} userId - Usuario autenticado.
    * @param {string} requesterRole - Rol del token.
    * @throws {AppError} 403 si no es autor ni presidente.
-   * -----------------------------------------------------------------
    */
   #assertOwnerOrPresident(row, userId, requesterRole) {
     const isOwner = Number(row.id_user) === userId;
@@ -405,18 +312,12 @@ export class BookingService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: #assertTimeRange
-   * Propósito: validar y normalizar el par de horas definitivo. En
-   * la creación ya lo hizo el modelo; en la edición hace falta
-   * porque el cuerpo puede traer solo una de las dos horas y el par
-   * completo solo se conoce al fusionar con la fila guardada.
+   * Validar y normalizar el par de horas definitivo.
    * @param {unknown} startValue - Hora de inicio.
    * @param {unknown} endValue - Hora de finalización.
    * @returns {{ startTime: string, endTime: string }} Horas en
    * `HH:mm:ss`.
    * @throws {AppError} 400 si el par no es válido.
-   * -----------------------------------------------------------------
    */
   #assertTimeRange(startValue, endValue) {
     const startTime = normalizeTime(startValue);
@@ -461,16 +362,9 @@ export class BookingService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: #conflictError
-   * Propósito: construir el 409 estándar cuando la transacción de
-   * alta o de edición detecta que la franja ya está ocupada. El
-   * primer conflicto aporta el rango ocupado para que el mensaje sea
-   * accionable; `errorHandler` solo emite `details` en
-   * `VALIDATION_ERROR`, así que esa información viaja en el mensaje.
+   * Construir el 409 estándar cuando la transacción de alta o de edición detecta que la franja ya está ocupada.
    * @param {object[]} conflicts - Filas devueltas por el repositorio.
    * @returns {AppError} Error 409 `CONFLICT`.
-   * -----------------------------------------------------------------
    */
   #conflictError(conflicts) {
     const [first] = conflicts;
@@ -483,16 +377,12 @@ export class BookingService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: list
-   * Propósito: listado paginado de reservas de una comunidad
-   * (`GET /bookings/communities/:communityId`).
+   * Listado paginado de reservas de una comunidad (`GET /bookings/communities/:communityId`).
    * @param {unknown} communityId - `req.params.communityId`.
    * @param {object} query - `req.query`.
    * @param {number} userId - Usuario autenticado.
    * @returns {Promise<{ bookings: object[], pagination: object }>}
    * @throws {AppError} 400 (datos), 403 (no miembro).
-   * -----------------------------------------------------------------
    */
   async list(communityId, query = {}, userId) {
     const id = this.#parseId(communityId, "communityId");
@@ -525,22 +415,12 @@ export class BookingService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: getAvailability
-   * Propósito: franjas ocupadas de un espacio en una fecha
-   * (`GET /bookings/availability/communities/:communityId`).
-   *   · Lectura sin bloqueo: responde con las reservas que ocupan
-   *     el hueco (`PENDING`/`CONFIRMED`), no con la disponibilidad
-   *     calculada, para que la rejilla del frontend pinte las franjas
-   *     libres.
-   *   · No se expone `id_user` ni `notes`: la rejilla solo necesita
-   *     horario y estado, y así no se filtra quién reservó.
+   * Franjas ocupadas de un espacio en una fecha (`GET /bookings/availability/communities/:communityId`).
    * @param {unknown} communityId - `req.params.communityId`.
    * @param {object} query - `req.query`.
    * @param {number} userId - Usuario autenticado.
    * @returns {Promise<{ availability: object }>}
    * @throws {AppError} 400 (datos), 403 (no miembro).
-   * -----------------------------------------------------------------
    */
   async getAvailability(communityId, query = {}, userId) {
     const id = this.#parseId(communityId, "communityId");
@@ -590,19 +470,13 @@ export class BookingService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: create
-   * Propósito: alta de reserva
-   * (`POST /bookings/communities/:communityId`). Nace en `PENDING`
-   * y el solapamiento se decide dentro de una transacción con
-   * `SELECT ... FOR UPDATE`.
+   * Alta de reserva (`POST /bookings/communities/:communityId`).
    * @param {unknown} communityId - `req.params.communityId`.
    * @param {object} data - `req.body`.
    * @param {number} userId - Autor (`req.user.id`).
    * @returns {Promise<{ booking: object }>} Reserva creada.
    * @throws {AppError} 400 (validación), 403 (no miembro),
    *   409 (franja ocupada).
-   * -----------------------------------------------------------------
    */
   async create(communityId, data = {}, userId) {
     const id = this.#parseId(communityId, "communityId");
@@ -683,16 +557,12 @@ export class BookingService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: getById
-   * Propósito: detalle de una reserva (`GET /bookings/:bookingId`),
-   * para el autor o para el presidente de su comunidad.
+   * Detalle de una reserva (`GET /bookings/:bookingId`), para el autor o para el presidente de su comunidad.
    * @param {unknown} bookingId - `req.params.bookingId`.
    * @param {number} userId - Usuario autenticado.
    * @param {string} requesterRole - Rol del token.
    * @returns {Promise<{ booking: object }>}
    * @throws {AppError} 400, 403, 404.
-   * -----------------------------------------------------------------
    */
   async getById(bookingId, userId, requesterRole) {
     const id = this.#parseId(bookingId, "bookingId");
@@ -705,22 +575,13 @@ export class BookingService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: update
-   * Propósito: edición de una reserva mientras está `PENDING`
-   * (`PATCH /bookings/:bookingId`), para el autor o el presidente.
-   *   · El cuerpo puede traer solo una de las dos horas: el par
-   *     definitivo se valida contra la fila guardada.
-   *   · La franja resultante vuelve a comprobar el solapamiento
-   *     excluyendo la propia reserva, dentro de la misma transacción
-   *     que escribe y con el candado de la comunidad.
+   * Edición de una reserva mientras está `PENDING` (`PATCH /bookings/:bookingId`), para el autor o el presidente.
    * @param {unknown} bookingId - `req.params.bookingId`.
    * @param {object} data - `req.body`.
    * @param {number} userId - Usuario autenticado.
    * @param {string} requesterRole - Rol del token.
    * @returns {Promise<{ booking: object }>}
    * @throws {AppError} 400, 403, 404, 409.
-   * -----------------------------------------------------------------
    */
   async update(bookingId, data = {}, userId, requesterRole) {
     const id = this.#parseId(bookingId, "bookingId");
@@ -803,20 +664,13 @@ export class BookingService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: changeStatus
-   * Propósito: resolver una reserva
-   * (`PATCH /bookings/:bookingId/status`).
-   *   · El vecino solo cancela sus propias reservas `PENDING`.
-   *   · El presidente confirma, rechaza y cancela las de su
-   *     comunidad; `CONFIRMED` solo admite cancelación.
+   * Resolver una reserva (`PATCH /bookings/:bookingId/status`).
    * @param {unknown} bookingId - `req.params.bookingId`.
    * @param {object} data - `req.body` con `status`.
    * @param {number} userId - Usuario autenticado.
    * @param {string} requesterRole - Rol del token.
    * @returns {Promise<{ booking: object }>}
    * @throws {AppError} 400, 403, 404, 409 (transición inválida).
-   * -----------------------------------------------------------------
    */
   async changeStatus(bookingId, data = {}, userId, requesterRole) {
     const id = this.#parseId(bookingId, "bookingId");
@@ -865,17 +719,12 @@ export class BookingService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: remove
-   * Propósito: `DELETE /bookings/:bookingId`. No borra filas: las
-   * reservas son histórico, así que cancela y reutiliza la misma
-   * máquina de estados y los mismos permisos que `changeStatus`.
+   * `DELETE /bookings/:bookingId`.
    * @param {unknown} bookingId - `req.params.bookingId`.
    * @param {number} userId - Usuario autenticado.
    * @param {string} requesterRole - Rol del token.
    * @returns {Promise<{ booking: object }>} Reserva cancelada.
    * @throws {AppError} 400, 403, 404, 409.
-   * -----------------------------------------------------------------
    */
   async remove(bookingId, userId, requesterRole) {
     return this.changeStatus(

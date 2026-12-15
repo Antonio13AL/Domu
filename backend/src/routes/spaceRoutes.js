@@ -1,11 +1,4 @@
-// =============================================================
 // Rutas de espacios comunes (catálogo de reservas)
-// =============================================================
-//
-// Se monta en `/spaces` (el prefijo lo aporta `index.js`), así
-// que en el código solo se declaran rutas relativas a ese prefijo.
-// La tabla siguiente muestra la ruta pública completa, que es la
-// que recibe el cliente:
 //
 // | Método | Ruta                                  | Rol       | Descripción             |
 // | ------ | ------------------------------------- | --------- | ----------------------- |
@@ -14,14 +7,6 @@
 // | GET    | /spaces/:communityId/:spaceId         | Miembro   | Detalle de un espacio   |
 // | PATCH  | /spaces/:communityId/:spaceId         | President | Editar espacio          |
 // | DELETE | /spaces/:communityId/:spaceId         | President | Eliminar espacio        |
-//
-// "President" = rol `PRESIDENT` vía `authorizeRoles`; la membresía
-// de ESA comunidad y la pertenencia del espacio a ella se
-// comprueban en el servicio (un presidente de otra comunidad
-// recibe 403; un espacio ajeno a la comunidad de la ruta, 404).
-// La validación de datos y las reglas de negocio viven en el
-// servicio, nunca aquí.
-// =============================================================
 
 import { Router } from "express";
 

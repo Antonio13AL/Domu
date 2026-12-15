@@ -1,27 +1,13 @@
-// =============================================================
 // Repositorio de autenticación — SQL parametrizado.
-// =============================================================
-//
-// Consultas que necesita el flujo de autenticación. Sin
-// `SELECT *`: solo las columnas que consumen los servicios, y
-// `password` únicamente en las filas destinadas a comparar o
-// actualizar la contraseña — nunca se devuelve al cliente.
-//
-// Todas las consultas usan placeholders `?`.
-// =============================================================
 
 import { pool } from "../config/database.js";
 
 export class AuthRepository {
   /**
-   * -----------------------------------------------------------------
-   * Método: findActiveUserById
-   * Propósito: recuperar un usuario activo por su identificador
-   * (se usa en `authenticateToken`).
+   * Recuperar un usuario activo por su identificador (se usa en `authenticateToken`).
    * @param {number} userId - `users.id_user`.
    * @returns {Promise<null | { id_user: number, email: string,
    *   role: string, is_active: number }>} Fila o `null`.
-   * -----------------------------------------------------------------
    */
   async findActiveUserById(userId) {
     const query = `
@@ -36,16 +22,11 @@ export class AuthRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: findByEmail
-   * Propósito: recuperar un usuario por correo (login, comprobación
-   * de duplicado en registro, cambio de contraseña y edición de
-   * perfil — excluyendo la propia cuenta).
+   * Recuperar un usuario por correo (login, comprobación de duplicado en registro, cambio de contraseña y edición de perfil — excluyendo la propia cuenta).
    * @param {string} email - Correo normalizado en minúsculas.
    * @param {null | number} excludeId - Cuenta a excluir para no
    *   detectarse a sí misma como duplicado.
    * @returns {Promise<null | object>} Fila completa o `null`.
-   * -----------------------------------------------------------------
    */
   async findByEmail(email, excludeId = null) {
     const query = `
@@ -61,13 +42,9 @@ export class AuthRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: findProfile
-   * Propósito: perfil del usuario autenticado junto con su
-   * comunidad (`GET /auth/me` -> "Perfil y comunidades").
+   * Perfil del usuario autenticado junto con su comunidad (`GET /auth/me` -> "Perfil y comunidades").
    * @param {number} userId - `users.id_user`.
    * @returns {Promise<null | object>} Fila con `user_*`/`community_*`.
-   * -----------------------------------------------------------------
    */
   async findProfile(userId) {
     // Alias prefijados: en un LEFT JOIN ambas tablas tienen
@@ -91,13 +68,9 @@ export class AuthRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: findCommunityByInviteCode
-   * Propósito: resolver el `invite_code` del registro. Solo las
-   * comunidades activas admiten nuevos miembros.
+   * Resolver el `invite_code` del registro.
    * @param {string} inviteCode - Código en mayúsculas.
    * @returns {Promise<null | { id_community: number, name: string }>}
-   * -----------------------------------------------------------------
    */
   async findCommunityByInviteCode(inviteCode) {
     const query = `
@@ -112,13 +85,9 @@ export class AuthRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: countCommunityMembers
-   * Su propósito: contar los miembros vinculados a una comunidad
-   * para aplicar el aforo `unit_count` en el registro con invite.
+   * Su propósito: contar los miembros vinculados a una comunidad para aplicar el aforo `unit_count` en el registro con invite.
    * @param {number} communityId - Comunidad.
    * @returns {Promise<number>} Número de miembros.
-   * -----------------------------------------------------------------
    */
   async countCommunityMembers(communityId) {
     const query = `
@@ -131,10 +100,7 @@ export class AuthRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: create
-   * Propósito: crear un usuario (siempre rol `NEIGHBOR` en el
-   * registro público; el rol lo decide el servicio).
+   * Crear un usuario (siempre rol `NEIGHBOR` en el registro público; el rol lo decide el servicio).
    * @param {object} data - Datos ya validados.
    * @param {string} data.name - Nombre.
    * @param {string} data.surname - Apellidos.
@@ -145,7 +111,6 @@ export class AuthRepository {
    * @param {string} data.role - Rol (`NEIGHBOR` en registro).
    * @param {null | number} data.idCommunity - Comunidad opcional.
    * @returns {Promise<number>} `users.id_user` insertado.
-   * -----------------------------------------------------------------
    */
   async create({ name, surname, email, password, phone, housing, role, idCommunity }) {
     const query = `
@@ -166,13 +131,10 @@ export class AuthRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: updatePassword
-   * Propósito: guardar el hash de la nueva contraseña.
+   * Guardar el hash de la nueva contraseña.
    * @param {number} userId - `users.id_user`.
    * @param {string} passwordHash - Hash bcrypt nuevo.
    * @returns {Promise<boolean>} `true` si se actualizó una fila.
-   * -----------------------------------------------------------------
    */
   async updatePassword(userId, passwordHash) {
     const query = `
@@ -186,16 +148,12 @@ export class AuthRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: updateProfile
-   * Propósito: guardar los datos personales del propio usuario
-   * (`PATCH /auth/me`).
+   * Guardar los datos personales del propio usuario (`PATCH /auth/me`).
    * @param {number} userId - `users.id_user`.
    * @param {object} fields - Campos ya validados y normalizados;
    *   lista blanca `name`, `surname`, `email`, `phone`.
    * @returns {Promise<number>} Filas afectadas.
    * @throws {TypeError} Si aparece un campo fuera de la lista blanca.
-   * -----------------------------------------------------------------
    */
   async updateProfile(userId, fields) {
     const allowed = new Set(["name", "surname", "email", "phone"]);

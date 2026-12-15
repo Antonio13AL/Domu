@@ -1,23 +1,4 @@
-// =============================================================
 // Middlewares de autenticación y autorización.
-// =============================================================
-//
-// `authenticateToken`:
-//   1. Exige cabecera `Authorization: Bearer <token>`.
-//   2. Verifica firma y caducidad (`security/token.js`).
-//   3. Carga el usuario activo desde la base de datos
-//      (`services/authService.js` → `repositories/authRepository.js`).
-//   4. Adjunta `req.user = { id, role, email }`.
-//   Cualquier fallo → 401 `UNAUTHORIZED` con cabecera
-//   `WWW-Authenticate: Bearer`.
-//
-// `authorizeRoles(roles)`:
-//   · 401 si no hay `req.user` (se olvidó `authenticateToken`).
-//   · 403 `FORBIDDEN` si el rol no está en la lista blanca.
-//
-// Los mensajes son genéricos: no distinguen entre «token inválido",
-// "cuenta desactivada" y "usuario inexistente" ante el cliente.
-// =============================================================
 
 import { isRole } from "../enums/Role.js";
 import { AppError } from "../utils/AppError.js";
@@ -28,15 +9,11 @@ import { AuthService } from "../services/authService.js";
 const authService = new AuthService();
 
 /**
- * -----------------------------------------------------------------
- * Middleware: authenticateToken
- * Propósito: validar el token Bearer y cargar el usuario activo en
- * `req.user`.
+   * Validar el token Bearer y cargar el usuario activo en `req.user`.
  * @param {object} req - Petición HTTP.
  * @param {object} res - Respuesta HTTP.
  * @param {Function} next - Siguiente middleware.
  * @returns {Promise<void>}
- * -----------------------------------------------------------------
  */
 export async function authenticateToken(req, res, next) {
   try {
@@ -67,17 +44,13 @@ export async function authenticateToken(req, res, next) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: authorizeRoles
- * Propósito: fabricar un middleware que comprueba el rol de
- * `req.user` contra una lista blanca.
+   * Fabricar un middleware que comprueba el rol de `req.user` contra una lista blanca.
  * @param {readonly string[]} roles - Roles permitidos
  * (`NEIGHBOR`, `PRESIDENT`).
  * @returns {(req: object, res: object, next: Function) => void}
  * Middleware de autorización.
  * @throws {TypeError} Si la lista está vacía o contiene un rol que
  * no existe (error de programación, no de usuario).
- * -----------------------------------------------------------------
  */
 export function authorizeRoles(roles) {
   if (!Array.isArray(roles) || roles.length === 0) {

@@ -1,15 +1,8 @@
-// =============================================================
 // Manejador global de errores (último middleware de Express).
-// =============================================================
 
 /**
- * -----------------------------------------------------------------
- * La constante es: MYSQL_ERROR_MESSAGES
- * El propósito es traducir al español de los errores de MySQL que la
- * API puede devolver de forma controlada. El texto original de MySQL
- * está en inglés y nunca se expone.
+   * Traducir al español de los errores de MySQL que la API puede devolver de forma controlada.
  * @type {Record<string, { statusCode: number, code: string, message: string }>}
- * -----------------------------------------------------------------
  */
 const MYSQL_ERROR_MESSAGES = {
   ER_DUP_ENTRY: {
@@ -52,15 +45,10 @@ const MYSQL_ERROR_MESSAGES = {
 };
 
 /**
- * -----------------------------------------------------------------
- * La función es: normalizeError
- * El propósito es convertir cualquier error recibido en la forma
- * `{ statusCode, code, message, details }`. Primero los errores ya
- * controlados por la aplicación, después los de MySQL.
+   * Convertir cualquier error recibido en la forma `{ statusCode, code, message, details }`.
  * @param {Error & object} error - Error recibido del middleware
  * anterior o de una promesa rechazada.
  * @returns {{ statusCode: number, code: string, message: string, details: null | object }}
- * -----------------------------------------------------------------
  */
 function normalizeError(error) {
   // 1. Error de aplicación controlado.
@@ -118,19 +106,13 @@ function normalizeError(error) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Middleware: errorHandler
- * El propósito es enviar la respuesta de error con el formato estándar y
- * registrar en consola los fallos.
- *
- * Express la reconoce como manejador de errores únicamente por su aridad.
+   * Enviar la respuesta de error con el formato estándar y registrar en consola los fallos.
  * @param {Error & object} error - Error capturado.
  * @param {object} _req - Petición HTTP (solo para el registro).
  * @param {object} res - Respuesta HTTP de Express.
  * @param {Function} next - Siguiente middleware (para propagar si las
  * cabeceras ya se enviaron).
  * @returns {void}
- * -----------------------------------------------------------------
  */
 export function errorHandler(error, _req, res, next) {
   // Si la respuesta ya empezó a emitirse no se puede reescribir y

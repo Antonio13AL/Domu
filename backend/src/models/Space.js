@@ -1,11 +1,4 @@
-// =============================================================
 // Modelo de espacios comunes (catálogo de reservas)
-// =============================================================
-//
-// Define los campos permitidos (anti mass-assignment) y las
-// validaciones del catálogo, desacopladas de HTTP y de MySQL.
-// Los identificadores van en inglés; los mensajes, en español.
-// =============================================================
 
 /** Campos admitidos en el alta de un espacio. */
 export const SPACE_CREATE_FIELDS = Object.freeze([
@@ -41,13 +34,10 @@ const SLOT_MAX_MINUTES = 720;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 
 /**
- * -----------------------------------------------------------------
- * La función es: pushUnknownFields
- * Rechaza campos fuera de la lista blanca (anti mass-assignment).
+   * Rechaza campos fuera de la lista blanca (anti mass-assignment).
  * @param {object} body - Cuerpo recibido.
  * @param {readonly string[]} allowed - Campos permitidos.
  * @param {string[]} errors - Array de errores (se muta).
- * -----------------------------------------------------------------
  */
 function pushUnknownFields(body, allowed, errors) {
   for (const key of Object.keys(body)) {
@@ -58,13 +48,9 @@ function pushUnknownFields(body, allowed, errors) {
 }
 
 /**
- * -----------------------------------------------------------------
- * La función es: toNumber
- * Convierte un valor numérico (number o string numérico) o devuelve
- * `null` si no es convertible.
+   * Convierte un valor numérico (number o string numérico) o devuelve `null` si no es convertible.
  * @param {unknown} value - Valor recibido.
  * @returns {number|null}
- * -----------------------------------------------------------------
  */
 function toNumber(value) {
   if (typeof value === "number" && Number.isFinite(value)) return value;
@@ -76,13 +62,9 @@ function toNumber(value) {
 }
 
 /**
- * -----------------------------------------------------------------
- * La función es: validateCommonFields
- * Validaciones compartidas por el alta y la edición (todo el
- * catálogo salvo `name` y `capacity`, que exigen reglas propias).
+   * Validaciones compartidas por el alta y la edición (todo el catálogo salvo `name` y `capacity`, que exigen reglas propias).
  * @param {object} body - Cuerpo recibido.
  * @returns {string[]} Errores en español.
- * -----------------------------------------------------------------
  */
 function validateCommonFields(body) {
   const errors = [];
@@ -170,14 +152,9 @@ function validateCommonFields(body) {
 
 export class SpaceModel {
   /**
-   * -----------------------------------------------------------------
-   * El método es: normalizeTime
-   * Su propósito: normalizar una hora a `HH:MM:SS` (o `null` si
-   * está vacía); cualquier otro tipo se devuelve tal cual para que
-   * lo rechace la validación de formato.
+   * Su propósito: normalizar una hora a `HH:MM:SS` (o `null` si está vacía); cualquier otro tipo se devuelve tal cual para que lo rechace la validación de formato.
    * @param {unknown} value - Hora recibida.
    * @returns {string|null|unknown}
-   * -----------------------------------------------------------------
    */
   static normalizeTime(value) {
     if (value === null || value === undefined) return null;
@@ -189,13 +166,9 @@ export class SpaceModel {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: validateCreate
-   * Su propósito: validar el alta de un espacio
-   * (`POST /communities/:communityId/spaces`).
+   * Su propósito: validar el alta de un espacio (`POST /communities/:communityId/spaces`).
    * @param {unknown} data - Cuerpo recibido.
    * @returns {string[]} Errores en español (vacío si es válido).
-   * -----------------------------------------------------------------
    */
   static validateCreate(data) {
     const body =
@@ -221,13 +194,9 @@ export class SpaceModel {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: validateUpdate
-   * Su propósito: validar la edición parcial de un espacio
-   * (`PATCH /communities/:communityId/spaces/:spaceId`).
+   * Su propósito: validar la edición parcial de un espacio (`PATCH /communities/:communityId/spaces/:spaceId`).
    * @param {unknown} data - Cuerpo recibido.
    * @returns {string[]} Errores en español (vacío si es válido).
-   * -----------------------------------------------------------------
    */
   static validateUpdate(data) {
     const body =
@@ -262,14 +231,9 @@ export class SpaceModel {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: toSafeSpace
-   * Su propósito: proyectar la fila sin datos internos; `price` y
-   * `deposit` llegan de MySQL como string decimal y se devuelven
-   * como número (el contrato los declara `number`).
+   * Su propósito: proyectar la fila sin datos internos; `price` y `deposit` llegan de MySQL como string decimal y se devuelven como número (el contrato los declara `number`).
    * @param {object|null|undefined} row - Fila de `spaces`.
    * @returns {object|null}
-   * -----------------------------------------------------------------
    */
   static toSafeSpace(row) {
     if (!row) return null;

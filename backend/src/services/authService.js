@@ -1,17 +1,4 @@
-// =============================================================
 // Servicio de autenticación.
-// =============================================================
-//
-// Reglas de seguridad aplicadas aquí:
-//   · Un solo mensaje de credenciales para "correo inexistente",
-//     "contraseña incorrecta" y "cuenta desactivada": no se revela
-//     si un correo existe.
-//   · Ante un correo desconocido se ejecuta un hash de relleno para
-//     igualar el tiempo de respuesta (ataque de temporización).
-//   · El rol se toma de la base de datos, no del token.
-//   · Ninguna respuesta incluye `password` (`UserModel.toSafeUser`).
-//   · `login`/`register` van limitados por `rateLimit.js`.
-// =============================================================
 
 import { AppError } from "../utils/AppError.js";
 import { UserModel, USER_PROFILE_FIELDS } from "../models/User.js";
@@ -31,16 +18,12 @@ export class AuthService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: getAuthenticatedUser
-   * Propósito: validar el `sub` del token y devolver los datos
-   * seguros del usuario activo asociado.
+   * Validar el `sub` del token y devolver los datos seguros del usuario activo asociado.
    * @param {string} subject - `sub` del payload (string numérico).
    * @returns {Promise<{ id: number, role: string, email: string }>}>
    * Usuario para `req.user`.
    * @throws {AppError} 401 si el `sub` es inválido, la cuenta no
    * existe o está desactivada.
-   * -----------------------------------------------------------------
    */
   async getAuthenticatedUser(subject) {
     const id = typeof subject === "string" && /^\d{1,16}$/.test(subject)
@@ -67,14 +50,11 @@ export class AuthService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: register
-   * Propósito: crear una cuenta de vecino y devolver su JWT.
+   * Crear una cuenta de vecino y devolver su JWT.
    * @param {object} input - Cuerpo de `POST /auth/register`.
    * @returns {Promise<{ token: string, user: object }>}.
    * @throws {AppError} 400 si los datos o el `invite_code` no son
    * válidos; 409 si el correo ya está registrado.
-   * -----------------------------------------------------------------
    */
   async register(input) {
     const errors = UserModel.validateRegister(input);
@@ -156,14 +136,11 @@ export class AuthService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: login
-   * Propósito: validar credenciales y firmar el JWT.
+   * Validar credenciales y firmar el JWT.
    * @param {object} input - Cuerpo de `POST /auth/login`.
    * @returns {Promise<{ token: string, user: object }>}.
    * @throws {AppError} 400 si la entrada está mal formada; 401 con
    * mensaje genérico si las credenciales no valen.
-   * -----------------------------------------------------------------
    */
   async login(input) {
     const errors = UserModel.validateLogin(input);
@@ -201,13 +178,10 @@ export class AuthService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: getProfile
-   * Propósito: perfil y comunidades para `GET /auth/me`.
+   * Perfil y comunidades para `GET /auth/me`.
    * @param {number} userId - `req.user.id`.
    * @returns {Promise<{ user: object, communities: object[] }>}.
    * @throws {AppError} 401 si la cuenta dejó de existir.
-   * -----------------------------------------------------------------
    */
   async getProfile(userId) {
     const row = await this.#authRepository.findProfile(userId);
@@ -235,15 +209,12 @@ export class AuthService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: changePassword
-   * Propósito: cambiar la contraseña del usuario autenticado.
+   * Cambiar la contraseña del usuario autenticado.
    * @param {number} userId - `req.user.id`.
    * @param {object} input - Cuerpo de `PATCH /auth/me/password`.
    * @returns {Promise<{ message: string }>}.
    * @throws {AppError} 400 si los datos o la contraseña actual no
    * son válidos.
-   * -----------------------------------------------------------------
    */
   async changePassword(userId, input) {
     const errors = UserModel.validatePasswordChange(input);
@@ -289,10 +260,7 @@ export class AuthService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: updateProfile
-   * Propósito: editar los datos personales del usuario
-   * autenticado (`PATCH /auth/me`).
+   * Editar los datos personales del usuario autenticado (`PATCH /auth/me`).
    * @param {number} userId - `req.user.id`.
    * @param {object} input - Cuerpo de `PATCH /auth/me`.
    * @returns {Promise<{ user: object, communities: object[] }>}
@@ -300,7 +268,6 @@ export class AuthService {
    * @throws {AppError} 400 si los datos o los campos no son
    *   válidos; 401 si la cuenta dejó de existir; 409 si el correo
    *   ya pertenece a otra cuenta.
-   * -----------------------------------------------------------------
    */
   async updateProfile(userId, input) {
     const errors = UserModel.validateProfileUpdate(input);

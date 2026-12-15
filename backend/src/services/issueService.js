@@ -1,27 +1,4 @@
-// =============================================================
 // Servicio de incidencias
-// =============================================================
-//
-// Reglas de negocio:
-//   · El vecino crea incidencias en sus comunidades; el presidente
-//     las gestiona. La pertenencia se comprueba contra
-//     `users.id_community` + `is_active` (el modelo real de
-//     `001_init.sql`).
-//   · El autor solo edita mientras la incidencia está `PENDING`;
-//     a partir de ahí, solo el presidente.
-//   · Transiciones: `PENDING -> IN_PROGRESS | REJECTED`,
-//     `IN_PROGRESS → RESOLVED | REJECTED`. Al resolver se guarda
-//     `resolved_at`.
-//   · Cambio de estado y borrado: solo el presidente de la
-//     comunidad (la autorización de rol vive en la ruta; aquí se
-//     comprueban membresía y ownership).
-//   · El historial de actualizaciones (`issue_updates`) es de solo
-//     inserción y lo escribe el autor o el presidente.
-//   · Filtros, paginación y ordenación por lista blanca.
-//
-// Sin objetos `req`/`res` y sin SQL: todo se delega en los
-// repositorios.
-// =============================================================
 
 import { Role } from "../enums/Role.js";
 import {
@@ -57,14 +34,10 @@ function optionalText(value) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: parseIssueFilters
- * Propósito: convertir los filtros de `req.query` (`status`,
- * `priority`, `category`) en valores ya validados contra sus enums.
+   * Convertir los filtros de `req.query` (`status`, `priority`, `category`) en valores ya validados contra sus enums.
  * @param {object} [query] - `req.query`.
  * @returns {object} Filtros presentes (objeto vacío si no hay).
  * @throws {AppError} 400 si un filtro no pertenece a su enum.
- * -----------------------------------------------------------------
  */
 function parseIssueFilters(query = {}) {
   const filters = {};
@@ -103,15 +76,11 @@ export class IssueService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: #parseId
-   * Propósito: convertir el segmento de ruta `:communityId` o
-   * `:issueId` en un identificador válido.
+   * Convertir el segmento de ruta `:communityId` o `:issueId` en un identificador válido.
    * @param {unknown} value - Valor de `req.params`.
    * @param {"communityId" | "issueId"} field - Nombre del parámetro.
    * @returns {number} Identificador positivo.
    * @throws {AppError} 400 si no es numérico.
-   * -----------------------------------------------------------------
    */
   #parseId(value, field) {
     const raw = typeof value === "string" ? value.trim() : "";
@@ -128,13 +97,9 @@ export class IssueService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: #assertCommunityExists
-   * Propósito: distinguir el 404 (comunidad inexistente) del 403
-   * (vecino de otra comunidad).
+   * Distinguir el 404 (comunidad inexistente) del 403 (vecino de otra comunidad).
    * @param {number} communityId - `communities.id_community`.
    * @throws {AppError} 404 si la comunidad no existe.
-   * -----------------------------------------------------------------
    */
   async #assertCommunityExists(communityId) {
     const exists = await this.#communityRepository.existsById(communityId);
@@ -144,14 +109,10 @@ export class IssueService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: #assertMember
-   * Propósito: exigir pertenencia activa a la comunidad (vecinos y
-   * presidentes acceden solo a la suya).
+   * Exigir pertenencia activa a la comunidad (vecinos y presidentes acceden solo a la suya).
    * @param {number} userId - `users.id_user` del token.
    * @param {number} communityId - Comunidad recurso.
    * @throws {AppError} 403 si no es miembro activo.
-   * -----------------------------------------------------------------
    */
   async #assertMember(userId, communityId) {
     const isMember = await this.#userRepository.isCommunityMember(userId, communityId);
@@ -161,13 +122,10 @@ export class IssueService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: #loadIssue
-   * Propósito: cargar una incidencia o fallar con 404.
+   * Cargar una incidencia o fallar con 404.
    * @param {number} issueId - `issues.id`.
    * @returns {Promise<object>} Fila de la incidencia.
    * @throws {AppError} 404 si no existe.
-   * -----------------------------------------------------------------
    */
   async #loadIssue(issueId) {
     const row = await this.#issueRepository.findById(issueId);
@@ -178,17 +136,13 @@ export class IssueService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: list
-   * Propósito: listado de incidencias de una comunidad con filtros
-   * (`GET /issues/communities/:communityId`).
+   * Listado de incidencias de una comunidad con filtros (`GET /issues/communities/:communityId`).
    * @param {unknown} communityId - `req.params.communityId`.
    * @param {object} query - `req.query`.
    * @param {number} userId - Usuario autenticado.
    * @returns {Promise<{ issues: object[], pagination: object }>}
    *   Incidencias y bloque `page`, `limit`, `total`, `total_pages`.
    * @throws {AppError} 400 (datos), 403 (no miembro), 404 (comunidad).
-   * -----------------------------------------------------------------
    */
   async list(communityId, query = {}, userId) {
     const id = this.#parseId(communityId, "communityId");
@@ -222,17 +176,12 @@ export class IssueService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: create
-   * Propósito: alta de incidencia
-   * (`POST /issues/communities/:communityId`). El autor es siempre
-   * el usuario autenticado y el estado inicial `PENDING`.
+   * Alta de incidencia (`POST /issues/communities/:communityId`).
    * @param {unknown} communityId - `req.params.communityId`.
    * @param {object} data - `req.body`.
    * @param {number} userId - Autor (`req.user.id`).
    * @returns {Promise<{ issue: object }>} Incidencia creada.
    * @throws {AppError} 400 (validación), 403, 404.
-   * -----------------------------------------------------------------
    */
   async create(communityId, data = {}, userId) {
     const id = this.#parseId(communityId, "communityId");
@@ -263,14 +212,11 @@ export class IssueService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: getById
-   * Propósito: detalle de una incidencia (`GET /issues/:issueId`).
+   * Detalle de una incidencia (`GET /issues/:issueId`).
    * @param {unknown} issueId - `req.params.issueId`.
    * @param {number} userId - Usuario autenticado.
    * @returns {Promise<{ issue: object }>} Incidencia.
    * @throws {AppError} 400, 403 (no miembro), 404.
-   * -----------------------------------------------------------------
    */
   async getById(issueId, userId) {
     const id = this.#parseId(issueId, "issueId");
@@ -280,19 +226,13 @@ export class IssueService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: update
-   * Propósito: edición de campos (`PATCH /issues/:issueId`).
-   *   · El autor edita solo mientras está `PENDING`.
-   *   · El presidente edita en cualquier estado.
-   *   · `status` no es editable por aquí.
+   * Edición de campos (`PATCH /issues/:issueId`).
    * @param {unknown} issueId - `req.params.issueId`.
    * @param {object} data - `req.body`.
    * @param {number} userId - Usuario autenticado.
    * @param {string} requesterRole - Rol del token (`req.user.role`).
    * @returns {Promise<{ issue: object }>} Incidencia actualizada.
    * @throws {AppError} 400, 403 (ownership), 404.
-   * -----------------------------------------------------------------
    */
   async update(issueId, data = {}, userId, requesterRole) {
     const id = this.#parseId(issueId, "issueId");
@@ -337,16 +277,12 @@ export class IssueService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: changeStatus
-   * Propósito: transición de estado
-   * (`PATCH /issues/:issueId/status`, solo presidente en la ruta).
+   * Transición de estado (`PATCH /issues/:issueId/status`, solo presidente en la ruta).
    * @param {unknown} issueId - `req.params.issueId`.
    * @param {object} data - `req.body` con `status`.
    * @param {number} userId - Usuario autenticado (membresía).
    * @returns {Promise<{ issue: object }>} Incidencia actualizada.
    * @throws {AppError} 400, 403, 404, 409 (transición inválida).
-   * -----------------------------------------------------------------
    */
   async changeStatus(issueId, data = {}, userId) {
     const id = this.#parseId(issueId, "issueId");
@@ -381,15 +317,11 @@ export class IssueService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: remove
-   * Propósito: borrado de una incidencia (`DELETE /issues/:issueId`,
-   * solo presidente en la ruta).
+   * Borrado de una incidencia (`DELETE /issues/:issueId`, solo presidente en la ruta).
    * @param {unknown} issueId - `req.params.issueId`.
    * @param {number} userId - Usuario autenticado (membresía).
    * @returns {Promise<{ deleted: boolean }>} Confirmación.
    * @throws {AppError} 400, 403, 404.
-   * -----------------------------------------------------------------
    */
   async remove(issueId, userId) {
     const id = this.#parseId(issueId, "issueId");
@@ -400,15 +332,11 @@ export class IssueService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: listUpdates
-   * Propósito: historial de una incidencia
-   * (`GET /issues/:issueId/updates`), en orden cronológico.
+   * Historial de una incidencia (`GET /issues/:issueId/updates`), en orden cronológico.
    * @param {unknown} issueId - `req.params.issueId`.
    * @param {number} userId - Usuario autenticado.
    * @returns {Promise<{ updates: object[] }>} Historial con autor.
    * @throws {AppError} 400, 403 (no miembro), 404.
-   * -----------------------------------------------------------------
    */
   async listUpdates(issueId, userId) {
     const id = this.#parseId(issueId, "issueId");
@@ -420,20 +348,13 @@ export class IssueService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: createUpdate
-   * Propósito: añadir una actualización
-   * (`POST /issues/:issueId/updates`).
-   *   · Autor de la incidencia o `PRESIDENT` (misma regla que la
-   *     edición); el resto de miembros solo leen.
-   *   · El historial es de solo inserción.
+   * Añadir una actualización (`POST /issues/:issueId/updates`).
    * @param {unknown} issueId - `req.params.issueId`.
    * @param {object} data - `req.body` con `comment`.
    * @param {number} userId - Usuario autenticado.
    * @param {string} requesterRole - Rol del token (`req.user.role`).
    * @returns {Promise<{ update: object }>} Actualización creada.
    * @throws {AppError} 400, 403, 404.
-   * -----------------------------------------------------------------
    */
   async createUpdate(issueId, data, userId, requesterRole) {
     const id = this.#parseId(issueId, "issueId");
@@ -463,19 +384,12 @@ export class IssueService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: assignTechnician
-   * Propósito: asignar o quitar el técnico de una incidencia
-   * (`PATCH /issues/:issueId/assign`).
-   *   · Solo `PRESIDENT` (la autorización de rol vive en la ruta);
-   *     aquí se comprueban datos y membresía.
-   *   · `assigned_technician: null` lo quita.
+   * Asignar o quitar el técnico de una incidencia (`PATCH /issues/:issueId/assign`).
    * @param {unknown} issueId - `req.params.issueId`.
    * @param {object} data - `req.body` con `assigned_technician`.
    * @param {number} userId - Usuario autenticado.
    * @returns {Promise<{ issue: object }>} Incidencia actualizada.
    * @throws {AppError} 400, 403 (no miembro), 404.
-   * -----------------------------------------------------------------
    */
   async assignTechnician(issueId, data, userId) {
     const id = this.#parseId(issueId, "issueId");

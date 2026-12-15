@@ -1,25 +1,4 @@
-// =============================================================
 // Modelo de usuario — validación de entrada.
-// =============================================================
-//
-// Sin dependencias de Express ni de MySQL: solo define la forma de
-// los datos y las reglas de validación aplicadas a los endpoints de
-// autenticación.
-//
-// Reglas de negocio que aquí se fijan:
-//   · Correo electrónico con formato válido y máximo 255 caracteres.
-//   · Contraseña: mínimo 8 caracteres, al menos una letra y un
-//     número, y máximo 72 bytes (límite práctico de bcrypt).
-//   · Teléfono opcional: dígitos, espacios, guiones o `+`.
-//   · `invite_code` obligatorio:4-12 caracteres alfanuméricos
-//     (columna `communities.invite_code VARCHAR(12)`); sin él no se
-//     crea la cuenta.
-//   · Nombres y apellidos: 1-100 caracteres (columnas de `users`).
-//
-// Los identificadores en el cuerpo de la petición van en
-// `snake_case`: `invite_code`, `current_password`,
-// `new_password`.
-// =============================================================
 
 import { isRole } from "../enums/Role.js";
 
@@ -44,13 +23,8 @@ const MAX_LENGTHS = Object.freeze({
 });
 
 /**
- * -----------------------------------------------------------------
- * Constante: USER_SORT_FIELDS
- * Propósito: lista blanca de ordenación del listado de usuarios.
- * Son nombres de columna reales, por lo que el servicio los pasa tal
- * cual al repositorio.
+   * Lista blanca de ordenación del listado de usuarios.
  * @type {Readonly<string[]>}
- * -----------------------------------------------------------------
  */
 export const USER_SORT_FIELDS = Object.freeze([
   "name",
@@ -61,14 +35,8 @@ export const USER_SORT_FIELDS = Object.freeze([
 ]);
 
 /**
- * -----------------------------------------------------------------
- * Constante: USER_UPDATABLE_FIELDS
- * Propósito: campos que `PATCH /users/:userId` acepta modificar.
- * `is_active` no está aquí: se cambia solo por
- * `PATCH /users/:userId/status`, y `password` solo por el flujo de
- * cambio de contraseña.
+   * Campos que `PATCH /users/:userId` acepta modificar.
  * @type {Readonly<string[]>}
- * -----------------------------------------------------------------
  */
 export const USER_UPDATABLE_FIELDS = Object.freeze([
   "name",
@@ -81,11 +49,8 @@ export const USER_UPDATABLE_FIELDS = Object.freeze([
 ]);
 
 /**
- * -----------------------------------------------------------------
- * Constante: USER_CREATE_FIELDS
- * Propósito: campos que `POST /users` acepta recibir.
+   * Campos que `POST /users` acepta recibir.
  * @type {Readonly<string[]>}
- * -----------------------------------------------------------------
  */
 export const USER_CREATE_FIELDS = Object.freeze([
   "name",
@@ -99,15 +64,8 @@ export const USER_CREATE_FIELDS = Object.freeze([
 ]);
 
 /**
- * -----------------------------------------------------------------
- * Constante: USER_REGISTER_FIELDS
- * Propósito: campos que `POST /auth/register` acepta recibir. El
- * resto (`role`, `id_community`, `is_active`, `id_user`…) es de
- * servidor: se rechaza en el origen, igual que hace la
- * especificación OpenAPI con `additionalProperties: false`, para
- * que ningún cliente pueda autoasignarse rol o comunidad.
+   * Campos que `POST /auth/register` acepta recibir.
  * @type {Readonly<string[]>}
- * -----------------------------------------------------------------
  */
 export const USER_REGISTER_FIELDS = Object.freeze([
   "name",
@@ -126,15 +84,8 @@ const USER_LOGIN_FIELDS = Object.freeze(["email", "password"]);
 const USER_PASSWORD_CHANGE_FIELDS = Object.freeze(["current_password", "new_password"]);
 
 /**
- * -----------------------------------------------------------------
- * Constante: USER_PROFILE_FIELDS
- * Propósito: campos que `PATCH /auth/me` acepta modificar (datos
- * personales del propio usuario). `role`, `housing`,
- * `id_community` e `is_active` son de administración y se
- * rechazan en el origen; `password` tiene su endpoint aparte
- * (`PATCH /auth/me/password`).
+   * Campos que `PATCH /auth/me` acepta modificar (datos personales del propio usuario).
  * @type {Readonly<string[]>}
- * -----------------------------------------------------------------
  */
 export const USER_PROFILE_FIELDS = Object.freeze([
   "name",
@@ -144,26 +95,20 @@ export const USER_PROFILE_FIELDS = Object.freeze([
 ]);
 
 /**
- * -----------------------------------------------------------------
- * Función: isPlainObject
- * Propósito: comprobar que el cuerpo es un objeto JSON simple.
+   * Comprobar que el cuerpo es un objeto JSON simple.
  * @param {unknown} value - Valor a comprobar.
  * @returns {boolean} `true` si es un objeto no nulo no-array.
- * -----------------------------------------------------------------
  */
 function isPlainObject(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: pushUnknownFields
- * Propósito: acumular en `errors` los campos no permitidos.
+   * Acumular en `errors` los campos no permitidos.
  * @param {object} body - Cuerpo ya comprobado.
  * @param {readonly string[]} allowed - Campos permitidos.
  * @param {string[]} errors - Acumulador de errores.
  * @returns {void}
- * -----------------------------------------------------------------
  */
 function pushUnknownFields(body, allowed, errors) {
   for (const key of Object.keys(body)) {
@@ -175,13 +120,9 @@ function pushUnknownFields(body, allowed, errors) {
 
 export class UserModel {
   /**
-   * -----------------------------------------------------------------
-   * Función: isValidPassword
-   * Propósito: política de contraseñas (mínimo 8, letra y
-   * número; máximo 72 bytes para que bcrypt no trunque el valor).
+   * Política de contraseñas (mínimo 8, letra y número; máximo 72 bytes para que bcrypt no trunque el valor).
    * @param {unknown} value - Contraseña candidata.
    * @returns {boolean} `true` si cumple la política.
-   * -----------------------------------------------------------------
    */
   static isValidPassword(value) {
     return (
@@ -194,17 +135,13 @@ export class UserModel {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Función: validateRegister
-   * Propósito: validar `POST /auth/register` (y, con
-   *   `requireInvite: false`, el alta administrativa `validateAdminCreate`).
+   * Validar `POST /auth/register` (y, con `requireInvite: false`, el alta administrativa `validateAdminCreate`).
    * @param {object} data - Cuerpo de la petición.
    * @param {Object} [options]
    * @param {boolean} [options.requireInvite=true] - Exigir `invite_code`
    *   (obligatorio en el registro público; el alta administrativa la
    *   desactiva porque la comunidad llega en `id_community`).
    * @returns {string[]} Errores en español (vacío si es válido).
-   * -----------------------------------------------------------------
    */
   static validateRegister(data, { requireInvite = true } = {}) {
     const errors = [];
@@ -248,7 +185,7 @@ export class UserModel {
     }
 
     // `invite_code` obligatorio en el registro público: una cuenta
-    // sin comunidad no tiene sentido. El alta administrativa lo 
+    // sin comunidad no tiene sentido. El alta administrativa lo
     // omite (`requireInvite: false`): la comunidad llega en `id_community`.
     if (requireInvite) {
       if (
@@ -277,12 +214,9 @@ export class UserModel {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Función: validateLogin
-   * Propósito: validar `POST /auth/login`.
+   * Validar `POST /auth/login`.
    * @param {object} data - Cuerpo de la petición.
    * @returns {string[]} Errores en español (vacío si es válido).
-   * -----------------------------------------------------------------
    */
   static validateLogin(data) {
     const errors = [];
@@ -304,12 +238,9 @@ export class UserModel {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Función: validatePasswordChange
-   * Propósito: validar `PATCH /auth/me/password`.
+   * Validar `PATCH /auth/me/password`.
    * @param {object} data - Cuerpo de la petición.
    * @returns {string[]} Errores en español (vacío si es válido).
-   * -----------------------------------------------------------------
    */
   static validatePasswordChange(data) {
     const errors = [];
@@ -331,16 +262,9 @@ export class UserModel {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Función: validateProfileUpdate
-   * Propósito: validar `PATCH /auth/me` (datos personales del
-   * propio usuario). Solo admite `name`, `surname`, `email` y
-   * `phone`: cualquier otro campo (`role`, `housing`,
-   * `id_community`, `password`…) se rechaza en el origen. Debe
-   * venir al menos un campo.
+   * Validar `PATCH /auth/me` (datos personales del propio usuario).
    * @param {object} data - Cuerpo de la petición.
    * @returns {string[]} Errores en español (vacío si es válido).
-   * -----------------------------------------------------------------
    */
   static validateProfileUpdate(data) {
     const body = isPlainObject(data) ? data : {};
@@ -390,15 +314,9 @@ export class UserModel {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Función: validateAdminCreate
-   * Propósito: validar `POST /users`.
-   * Reutiliza las reglas del registro público para nombre, apellidos,
-   * correo, contraseña y teléfono, y añade `role`, `id_community` y
-   * `housing`. Rechaza cualquier campo fuera de la lista blanca.
+   * Validar `POST /users`.
    * @param {object} data - Cuerpo de la petición.
    * @returns {string[]} Errores en español (vacío si es válido).
-   * -----------------------------------------------------------------
    */
   static validateAdminCreate(data) {
     const body = isPlainObject(data) ? data : {};
@@ -441,16 +359,9 @@ export class UserModel {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Función: validateUserUpdate
-   * Propósito: validar `PATCH /users/:userId`. Actualización parcial:
-   * exige al menos un campo, admite solo los de la lista blanca y
-   * valida el valor de cada campo presente. `null` vacía los campos
-   * opcionales (`phone`, `housing`, `id_community`), pero no los
-   * obligatorios.
+   * Validar `PATCH /users/:userId`.
    * @param {object} data - Cuerpo de la petición.
    * @returns {string[]} Errores en español (vacío si es válido).
-   * -----------------------------------------------------------------
    */
   static validateUserUpdate(data) {
     const body = isPlainObject(data) ? data : {};
@@ -517,14 +428,9 @@ export class UserModel {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Función: validateStatusChange
-   * Propósito: validar `PATCH /users/:userId/status`. Solo admite
-   * `is_active` y este debe ser un booleano JSON de verdad
-   * (rechaza `"true"`, `1`, etc., para evitar ambigüedades).
+   * Validar `PATCH /users/:userId/status`.
    * @param {object} data - Cuerpo de la petición.
    * @returns {string[]} Errores en español (vacío si es válido).
-   * -----------------------------------------------------------------
    */
   static validateStatusChange(data) {
     const body = isPlainObject(data) ? data : {};
@@ -540,16 +446,9 @@ export class UserModel {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Función: toSafeUser
-   * Propósito: proyectar una fila de `users` a la forma que se
-   * devuelve al cliente. Nunca incluye `password`.
-   * `is_active` y `created_at` se añaden solo si vienen en la fila:
-   * los flujos de autenticación no los necesitan, el listado de
-   * administración sí.
+   * Proyectar una fila de `users` a la forma que se devuelve al cliente.
    * @param {object} row - Fila con las columnas de usuario.
    * @returns {object | null} Usuario seguro o `null`.
-   * -----------------------------------------------------------------
    */
   static toSafeUser(row) {
     if (!row) {

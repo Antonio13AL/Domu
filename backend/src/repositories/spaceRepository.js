@@ -1,12 +1,4 @@
-// =============================================================
 // Repositorio de espacios comunes — SQL parametrizado.
-// =============================================================
-//
-// Catálogo de espacios de cada comunidad (`spaces`, tabla única
-// referenciada por `id_community`). Solo se usa `pool.query()` con
-// parámetros `?` y columnas enumeradas: nunca `SELECT *` ni
-// concatenación de valores del usuario.
-// =============================================================
 
 import { pool } from "../config/database.js";
 
@@ -37,13 +29,9 @@ const SPACE_UPDATABLE = new Set([
 ]);
 
 /**
- * -----------------------------------------------------------------
- * La función es: escapeLike
- * Lo usamos para escapar los comodines de `LIKE` para que `search` se
- * busque literalmente.
+   * Lo usamos para escapar los comodines de `LIKE` para que `search` se busque literalmente.
  * @param {string} value - Texto del usuario.
  * @returns {string} Patrón apto para `LIKE ?`.
- * -----------------------------------------------------------------
  */
 function escapeLike(value) {
   return value.replace(/[\\%_]/g, "\\$&");
@@ -51,15 +39,11 @@ function escapeLike(value) {
 
 export class SpaceRepository {
   /**
-   * -----------------------------------------------------------------
-   * El método es: countByCommunity
-   * Su propósito: contar los espacios de una comunidad (para la
-   * paginación del catálogo).
+   * Su propósito: contar los espacios de una comunidad (para la paginación del catálogo).
    * @param {number} communityId - Comunidad.
    * @param {object} [filters] - Filtros validados.
    * @param {string} [filters.search] - Texto de búsqueda (≤ 100).
    * @returns {Promise<number>} Cantidad de espacios.
-   * -----------------------------------------------------------------
    */
   async countByCommunity(communityId, filters = {}) {
     let query = "SELECT COUNT(*) AS total FROM spaces WHERE id_community = ?";
@@ -76,8 +60,6 @@ export class SpaceRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: findByCommunityId
    * Su propósito: página del catálogo de espacios de una comunidad.
    * @param {number} communityId - Comunidad.
    * @param {object} params - Paginación y orden ya validados.
@@ -87,7 +69,6 @@ export class SpaceRepository {
    * @param {"asc" | "desc"} params.order - Dirección.
    * @param {string} [params.search] - Filtro por nombre.
    * @returns {Promise<object[]>} Filas del catálogo.
-   * -----------------------------------------------------------------
    */
   async findByCommunityId(communityId, { limit, offset, sort, order, ...filters }) {
     const clauses = ["id_community = ?"];
@@ -113,12 +94,9 @@ export class SpaceRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: findById
    * Su propósito: cargar un espacio por su identificador.
    * @param {number} spaceId - `spaces.id_space`.
    * @returns {Promise<object|null>} Fila o `null`.
-   * -----------------------------------------------------------------
    */
   async findById(spaceId) {
     const query = `
@@ -132,13 +110,10 @@ export class SpaceRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: create
    * Su propósito: insertar un espacio del catálogo.
    * @param {object} spaceData - Datos ya normalizados por el servicio.
    * @returns {Promise<number>} `insertId`.
    * @throws {Error} 1062 si el nombre ya existe en la comunidad.
-   * -----------------------------------------------------------------
    */
   async create(spaceData) {
     const query = `
@@ -163,15 +138,11 @@ export class SpaceRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: findByName
-   * Su propósito: resolver un `space_name` contra el catálogo de la
-   * comunidad (validación en `POST /bookings`).
+   * Su propósito: resolver un `space_name` contra el catálogo de la comunidad (validación en `POST /bookings`).
    * @param {number} communityId - Comunidad.
    * @param {string} name - Nombre del espacio.
    * @returns {Promise<object|null>} Fila o `null` si no está en el
    *   catálogo.
-   * -----------------------------------------------------------------
    */
   async findByName(communityId, name) {
     const query = `
@@ -186,14 +157,11 @@ export class SpaceRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: update
    * Su propósito: actualizar un espacio con lista blanca de columnas.
    * @param {number} spaceId - `spaces.id_space`.
    * @param {object} fields - Campos ya validados por el servicio.
    * @returns {Promise<number>} Filas afectadas.
    * @throws {TypeError} Si un campo está fuera de la lista blanca.
-   * -----------------------------------------------------------------
    */
   async update(spaceId, fields) {
     const entries = Object.entries(fields).filter(([key]) => SPACE_UPDATABLE.has(key));
@@ -216,13 +184,9 @@ export class SpaceRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: remove
-   * Su propósito: borrar físicamente un espacio del catálogo (no
-   * hay FK desde `bookings`: reservas por nombre).
+   * Su propósito: borrar físicamente un espacio del catálogo (no hay FK desde `bookings`: reservas por nombre).
    * @param {number} spaceId - `spaces.id_space`.
    * @returns {Promise<number>} Filas afectadas.
-   * -----------------------------------------------------------------
    */
   async remove(spaceId) {
     const query = `

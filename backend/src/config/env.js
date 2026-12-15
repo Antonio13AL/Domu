@@ -1,22 +1,4 @@
-// =============================================================
 // Variables de entorno de la aplicación.
-// =============================================================
-//
-// Aquí se carga `.env` y valida el contrato completo de variables antes de
-// arrancar. Si falta una o el valor no es válido, el proceso se cancela
-// con un mensaje y un código de error.
-//
-// Tiene dos niveles de validación:
-//
-//   · `validateDatabaseEnv(): Solo conexión MySQL con las mismas
-//     variables mínimas que ya exigía `database.js`. La usan los
-//     scripts de BD `migrate`, `seed`, `reset-test`.
-//
-//   · `validateEnv()` y `loadEnv()`: Son Las 16 variables de `.env.example`. Lo usa `server.js` al arrancar.
-//
-// `loadEnv()` memoiza y lo llama dentro del `try/catch`
-// del arranque para que el error salga limpio.
-// =============================================================
 
 import dotenv from "dotenv";
 
@@ -69,25 +51,18 @@ const MINIMUM_BCRYPT_ROUNDS = 10;
 const MAXIMUM_BCRYPT_ROUNDS = 31;
 
 /**
- * -----------------------------------------------------------------
- * Función: isBlank
- * Propósito: detecta una variable ausente, `null` o vacía.
+   * Detecta una variable ausente, `null` o vacía.
  * @param {*} value - Valor a comprobar.
  * @returns {boolean}
- * -----------------------------------------------------------------
  */
 function isBlank(value) {
   return value === undefined || value === null || String(value).trim() === "";
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: buildMissingError
- * Propósito: construye el error estándar cuando faltan variables,
- * incluyendo la pista de cómo crear el fichero `.env`.
+   * Construye el error estándar cuando faltan variables, incluyendo la pista de cómo crear el fichero `.env`.
  * @param {string[]} missing - Nombres de las variables ausentes.
  * @returns {Error}
- * -----------------------------------------------------------------
  */
 function buildMissingError(missing) {
   const error = new Error(
@@ -99,13 +74,9 @@ function buildMissingError(missing) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: buildInvalidError
- * Propósito: construye el error estándar cuando el valor de alguna
- * variable no cumple su regla, listando todos los problemas a la vez.
+   * Construye el error estándar cuando el valor de alguna variable no cumple su regla, listando todos los problemas a la vez.
  * @param {string[]} problems - Descripciones de cada problema.
  * @returns {Error}
- * -----------------------------------------------------------------
  */
 function buildInvalidError(problems) {
   const error = new Error(
@@ -116,17 +87,12 @@ function buildInvalidError(problems) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: parseInteger
- * Propósito: convierte una variable a entero dentro de un rango,
- * acumulando el problema en `problems` en lugar de lanzar, para que
- * el usuario vea todos los errores de una sola vez.
+   * Convierte una variable a entero dentro de un rango, acumulando el problema en `problems` en lugar de lanzar, para que el usuario vea todos los errores de una sola vez.
  * @param {object} source - Entorno a validar.
  * @param {string} name - Nombre de la variable.
  * @param {object} range - `{ minimum, maximum }` (ambos opcionales).
  * @param {string[]} problems - Lista acumuladora de errores.
  * @returns {number|null} Valor convertido o `null` si es inválido.
- * -----------------------------------------------------------------
  */
 function parseInteger(source, name, { minimum = 1, maximum = Number.MAX_SAFE_INTEGER }, problems) {
   const raw = source[name];
@@ -145,16 +111,10 @@ function parseInteger(source, name, { minimum = 1, maximum = Number.MAX_SAFE_INT
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: parseOrigins
- * Propósito: convierte `CORS_ORIGIN` (lista separada por comas) en un
- * array de orígenes validados y normalizados: se elimina la barra
- * final, porque las cabeceras `Origin` nunca la llevan y compararlos
- * con ella provocaría un CORS rechazado en silencio.
+   * Convierte `CORS_ORIGIN` (lista separada por comas) en un array de orígenes validados y normalizados: se elimina la barra final, porque las cabeceras `Origin` nunca la llevan y compararlos con ella provocaría un CORS rechazado en silencio.
  * @param {string} raw - Valor de `CORS_ORIGIN`.
  * @param {string[]} problems - Lista acumuladora de errores.
  * @returns {string[]|null}
- * -----------------------------------------------------------------
  */
 function parseOrigins(raw, problems) {
   const origins = raw
@@ -185,14 +145,9 @@ function parseOrigins(raw, problems) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: inspectDatabaseEnv
- * Propósito: valida y normaliza las variables de conexión MySQL sin
- * lanzar: devuelve los valores convertidos junto con las listas de
- * problemas. Es la base compartida por ambos validadores públicos.
+   * Valida y normaliza las variables de conexión MySQL sin lanzar: devuelve los valores convertidos junto con las listas de problemas.
  * @param {object} source - Entorno a validar (por defecto `process.env`).
  * @returns {{ db: object, missing: string[], problems: string[] }}
- * -----------------------------------------------------------------
  */
 function inspectDatabaseEnv(source) {
   const missing = [];
@@ -243,14 +198,9 @@ function inspectDatabaseEnv(source) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: validateDatabaseEnv
- * Propósito: validador mínimo de conexión MySQL para los scripts de
- * base de datos. Exige `DB_HOST`, `DB_USER` y `DB_NAME`; el resto usa
- * los mismos valores por defecto que `database.js`.
+   * Validador mínimo de conexión MySQL para los scripts de base de datos.
  * @param {object} [source] - Entorno a validar.
  * @returns {object} Configuración de base de datos congelada.
- * -----------------------------------------------------------------
  */
 export function validateDatabaseEnv(source = process.env) {
   const { db, missing, problems } = inspectDatabaseEnv(source);
@@ -274,14 +224,9 @@ export function validateDatabaseEnv(source = process.env) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: validateEnv
- * Propósito: valida el contrato completo de las 16 variables de
- * `.env.example` y devuelve la configuración tipada y congelada.
- * Acumula todos los problemas en un único error.
+   * Valida el contrato completo de las 16 variables de `.env.example` y devuelve la configuración tipada y congelada.
  * @param {object} [source] - Entorno a validar.
  * @returns {object} Configuración congelada de la aplicación.
- * -----------------------------------------------------------------
  */
 export function validateEnv(source = process.env) {
   const missing = REQUIRED_ENV_VARS.filter((name) => {
@@ -381,14 +326,8 @@ export function validateEnv(source = process.env) {
 let cachedEnv = null;
 
 /**
- * -----------------------------------------------------------------
- * Función: loadEnv
- * Propósito: punto de entrada cómodo para la aplicación. Valida una
- * sola vez y devuelve siempre la misma configuración congelada.
- * Es perezosa a propósito: importar este módulo nunca lanza, de modo
- * que `server.js` puede capturar el error y mostrarlo sin stack.
+   * Punto de entrada cómodo para la aplicación.
  * @returns {object} Configuración congelada de la aplicación.
- * -----------------------------------------------------------------
  */
 export function loadEnv() {
   if (cachedEnv === null) {

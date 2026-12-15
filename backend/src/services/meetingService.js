@@ -1,34 +1,4 @@
-// =============================================================
 // Servicio de reuniones y asistencia.
-// =============================================================
-//
-// Dominio propio: `meetings` y `meeting_attendees`. Las
-// votaciones se atienden en `voteService.js`.
-//
-// Reglas de negocio aplicadas aquí:
-//
-//   · Pertenencia: cada petición se acota a la comunidad del usuario
-//     (`users.id_community`). Quien no pertenece recibe 403, también
-//     cuando la reunión o la comunidad no existen, para no revelar
-//     su existencia. Esas comprobaciones están en `MembershipService`
-//     y las comparten los dos dominios.
-//   · Autorización: crear, editar y cambiar el estado de una reunión
-//     es exclusivo del `PRESIDENT` de esa comunidad; confirmar
-//     asistencia es acción de vecino.
-//   · Asistencia: solo se confirma la propia fila; la asistencia se
-//     cierra cuando la reunión se cancela.
-//   · Transiciones: `SCHEDULED → IN_PROGRESS|CANCELLED` e
-//     `IN_PROGRESS → CLOSED|CANCELLED`. `CLOSED` y `CANCELLED` son
-//     terminales; cualquier otra salta 409.
-//   · Cierre: en la misma transacción se cierran las votaciones
-//     abiertas de la reunión (ver
-//     `MeetingRepository.changeMeetingStatus`).
-//   · Edición: `CANCELLED` no admite cambios, `CLOSED` solo admite el
-//     acta (`minutes`) y en reuniones abiertas el acta aún no existe.
-//
-// Sin objetos `req`/`res` y sin SQL: todo se delega en los
-// repositorios.
-// =============================================================
 
 import { AppError } from "../utils/AppError.js";
 import { MeetingStatus, isMeetingStatus } from "../enums/State.js";
@@ -44,12 +14,8 @@ import { MeetingRepository } from "../repositories/meetingRepository.js";
 import { MembershipService } from "./membershipService.js";
 
 /**
- * -----------------------------------------------------------------
- * Constante: MEETING_TRANSITIONS
- * Propósito: transiciones de estado admitidas en una reunión.
- * `CLOSED` y `CANCELLED` son estados terminales.
+   * Transiciones de estado admitidas en una reunión.
  * @type {Readonly<Record<string, readonly string[]>>}
- * -----------------------------------------------------------------
  */
 const MEETING_TRANSITIONS = Object.freeze({
   [MeetingStatus.SCHEDULED]: [MeetingStatus.IN_PROGRESS, MeetingStatus.CANCELLED],
@@ -68,15 +34,12 @@ export class MeetingService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: #parseId
-   * Propósito: convertir un segmento de ruta en identificador válido.
+   * Convertir un segmento de ruta en identificador válido.
    * @param {unknown} value - Valor de `req.params`.
    * @param {string} field - Nombre del parámetro (para el mensaje).
    * @param {string} label - Nombre visible del recurso.
    * @returns {number} Identificador positivo.
    * @throws {AppError} 400 si el identificador no es numérico.
-   * -----------------------------------------------------------------
    */
   #parseId(value, field, label) {
     const raw = typeof value === "string" ? value.trim() : "";
@@ -93,13 +56,10 @@ export class MeetingService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: #loadMeeting
-   * Propósito: recuperar una reunión o fallar con 404.
+   * Recuperar una reunión o fallar con 404.
    * @param {number} meetingId - `meetings.id_meeting`.
    * @returns {Promise<object>} Fila de `meetings`.
    * @throws {AppError} 404 si no existe.
-   * -----------------------------------------------------------------
    */
   async #loadMeeting(meetingId) {
     const meeting = await this.#meetingRepository.findById(meetingId);
@@ -112,18 +72,11 @@ export class MeetingService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: #assertMeetingEditable
-   * Propósito: aplicar las reglas de edición según el estado.
-   *   · `CANCELLED` no admite cambios.
-   *   · `CLOSED` solo admite el acta (`minutes`).
-   *   · `SCHEDULED`/`IN_PROGRESS` no admiten `minutes`: el acta se
-   *     redacta cuando la reunión termina.
+   * Aplicar las reglas de edición según el estado.
    * @param {object} meeting - Fila de `meetings`.
    * @param {object} body - Cuerpo ya validado.
    * @returns {void}
    * @throws {AppError} 409 si el estado no permite la edición.
-   * -----------------------------------------------------------------
    */
   #assertMeetingEditable(meeting, body) {
     const keys = Object.keys(body);
@@ -145,16 +98,12 @@ export class MeetingService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: listMeetings
-   * Propósito: listado paginado de reuniones de una comunidad
-   * (`GET /meetings/communities/:communityId`).
+   * Listado paginado de reuniones de una comunidad (`GET /meetings/communities/:communityId`).
    * @param {unknown} communityId - `req.params.communityId`.
    * @param {object} query - `req.query`.
    * @param {number} requesterId - `req.user.id`.
    * @returns {Promise<{ meetings: object[], pagination: object }>}
    * @throws {AppError} 400 si un filtro no vale, 403 si no pertenece.
-   * -----------------------------------------------------------------
    */
   async listMeetings(communityId, query = {}, requesterId) {
     const id = this.#parseId(communityId, "communityId", "comunidad");
@@ -190,15 +139,12 @@ export class MeetingService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: createMeeting
-   * Propósito: crear una reunión (`POST /meetings/communities/:communityId`).
+   * Crear una reunión (`POST /meetings/communities/:communityId`).
    * @param {unknown} communityId - `req.params.communityId`.
    * @param {object} input - `req.body`.
    * @param {number} requesterId - `req.user.id`.
    * @returns {Promise<{ meeting: object }>} Recién creada (`SCHEDULED`).
    * @throws {AppError} 400 si los datos no valen, 403 si no es el presidente.
-   * -----------------------------------------------------------------
    */
   async createMeeting(communityId, input, requesterId) {
     const id = this.#parseId(communityId, "communityId", "comunidad");
@@ -227,14 +173,11 @@ export class MeetingService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: getMeeting
-   * Propósito: detalle y acta (`GET /meetings/:meetingId`).
+   * Detalle y acta (`GET /meetings/:meetingId`).
    * @param {unknown} meetingId - `req.params.meetingId`.
    * @param {number} requesterId - `req.user.id`.
    * @returns {Promise<{ meeting: object }>}
    * @throws {AppError} 400, 403 o 404.
-   * -----------------------------------------------------------------
    */
   async getMeeting(meetingId, requesterId) {
     const id = this.#parseId(meetingId, "meetingId", "reunión");
@@ -245,15 +188,12 @@ export class MeetingService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: updateMeeting
-   * Propósito: editar una reunión (`PATCH /meetings/:meetingId`).
+   * Editar una reunión (`PATCH /meetings/:meetingId`).
    * @param {unknown} meetingId - `req.params.meetingId`.
    * @param {object} input - `req.body`.
    * @param {number} requesterId - `req.user.id`.
    * @returns {Promise<{ meeting: object }>} Reunión actualizada.
    * @throws {AppError} 400, 403 o 409.
-   * -----------------------------------------------------------------
    */
   async updateMeeting(meetingId, input, requesterId) {
     const id = this.#parseId(meetingId, "meetingId", "reunión");
@@ -305,16 +245,12 @@ export class MeetingService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: changeMeetingStatus
-   * Propósito: cambiar el estado de una reunión
-   * (`PATCH /meetings/:meetingId/status`).
+   * Cambiar el estado de una reunión (`PATCH /meetings/:meetingId/status`).
    * @param {unknown} meetingId - `req.params.meetingId`.
    * @param {object} input - `req.body`.
    * @param {number} requesterId - `req.user.id`.
    * @returns {Promise<{ meeting: object }>} Reunión actualizada.
    * @throws {AppError} 400, 403 o 409 (transición inválida).
-   * -----------------------------------------------------------------
    */
   async changeMeetingStatus(meetingId, input, requesterId) {
     const id = this.#parseId(meetingId, "meetingId", "reunión");
@@ -349,14 +285,11 @@ export class MeetingService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: listAttendance
-   * Propósito: listado de asistencia (`GET /meetings/:meetingId/attendance`).
+   * Listado de asistencia (`GET /meetings/:meetingId/attendance`).
    * @param {unknown} meetingId - `req.params.meetingId`.
    * @param {number} requesterId - `req.user.id`.
    * @returns {Promise<{ attendees: object[] }>}
    * @throws {AppError} 400, 403 o 404.
-   * -----------------------------------------------------------------
    */
   async listAttendance(meetingId, requesterId) {
     const id = this.#parseId(meetingId, "meetingId", "reunión");
@@ -377,16 +310,12 @@ export class MeetingService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: confirmAttendance
-   * Propósito: confirmar la asistencia del propio vecino
-   * (`PUT /meetings/:meetingId/attendance`).
+   * Confirmar la asistencia del propio vecino (`PUT /meetings/:meetingId/attendance`).
    * @param {unknown} meetingId - `req.params.meetingId`.
    * @param {object} input - `req.body`.
    * @param {number} requesterId - `req.user.id`.
    * @returns {Promise<{ attendance: object }>}
    * @throws {AppError} 400, 403, 404 o 409.
-   * -----------------------------------------------------------------
    */
   async confirmAttendance(meetingId, input, requesterId) {
     const id = this.#parseId(meetingId, "meetingId", "reunión");

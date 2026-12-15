@@ -1,15 +1,4 @@
-// =============================================================
 // Controlador de espacios comunes (catálogo)
-// =============================================================
-//
-// Extrae `req.params`, `req.query` y `req.body`, llama al servicio y
-// responde con:
-//
-//   { "status": "success", "data": { ... } }
-//
-// Los errores se delegan en `next(error)` para que los traduzca el
-// `errorHandler` global. Sin lógica de negocio ni SQL aquí.
-// =============================================================
 
 import { SpaceService } from "../services/spaceService.js";
 
@@ -20,10 +9,6 @@ export class SpaceController {
     this.#spaceService = new SpaceService();
   }
 
-  /**
-   * GET /api/v1/communities/:communityId/spaces — 200 con la página
-   * del catálogo y su paginación.
-   */
   list = async (req, res, next) => {
     try {
       const { spaces, pagination } = await this.#spaceService.list(
@@ -41,10 +26,6 @@ export class SpaceController {
     }
   };
 
-  /**
-   * POST /api/v1/communities/:communityId/spaces — 201 con el
-   * espacio creado.
-   */
   create = async (req, res, next) => {
     try {
       const { space } = await this.#spaceService.create(
@@ -62,10 +43,6 @@ export class SpaceController {
     }
   };
 
-  /**
-   * GET /api/v1/spaces/:communityId/:spaceId — 200 con el detalle
-   * de un espacio de la comunidad.
-   */
   getById = async (req, res, next) => {
     try {
       const { space } = await this.#spaceService.getById(
@@ -83,10 +60,6 @@ export class SpaceController {
     }
   };
 
-  /**
-   * PATCH /api/v1/spaces/:communityId/:spaceId — 200 con el espacio
-   * actualizado.
-   */
   update = async (req, res, next) => {
     try {
       const { space } = await this.#spaceService.update(
@@ -105,10 +78,6 @@ export class SpaceController {
     }
   };
 
-  /**
-   * DELETE /api/v1/spaces/:communityId/:spaceId — 200 con la
-   * confirmación de borrado.
-   */
   remove = async (req, res, next) => {
     try {
       const { deleted } = await this.#spaceService.remove(

@@ -1,11 +1,4 @@
-// =============================================================
 // Controlador de comunidades y miembros.
-// =============================================================
-// Extrae `req.params`, `req.query` y `req.body`, llama al servicio y
-// responde con: { "status": "success", "data": { ... } }.
-// Los errores se delegan en `next(error)` para que los traduzca el
-// `errorHandler` global.
-// =============================================================
 
 import { CommunityService } from "../services/communityService.js";
 

@@ -1,11 +1,4 @@
-// =============================================================
 // Servicio de gestión de usuarios.
-// =============================================================
-//
-// El presidente lista, crea, edita, activa y desactiva usuarios.
-//
-// Sin objetos `req`/`res` y sin SQL: todo se delega en el repositorio.
-// =============================================================
 
 import { isRole, Role } from "../enums/Role.js";
 import { AppError } from "../utils/AppError.js";
@@ -28,14 +21,10 @@ export class UserService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: #parseId
-   * El propósito es convertir el segmento de ruta `:userId` en un
-   * identificador válido.
+   * Convertir el segmento de ruta `:userId` en un identificador válido.
    * @param {unknown} value - `req.params.userId`.
    * @returns {number} `id_user` positivo.
    * @throws {AppError} 400 si el identificador no es numérico.
-   * -----------------------------------------------------------------
    */
   #parseId(value) {
     const raw = typeof value === "string" ? value.trim() : "";
@@ -52,15 +41,10 @@ export class UserService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: #requesterCommunityId
-   * Propósito: recuperar la comunidad del presidente que llama. La
-   * gestión de usuarios está acotada a ella ("the president manages
-   * their community"): sin comunidad no hay nada que gestionar.
+   * Recuperar la comunidad del presidente que llama.
    * @param {number} requesterId - `req.user.id`.
    * @returns {Promise<number | null>} `id_community` o `null`.
    * @throws {AppError} 401 si la cuenta no existe o está inactiva.
-   * -----------------------------------------------------------------
    */
   async #requesterCommunityId(requesterId) {
     const member = await this.#membership.loadMember(requesterId);
@@ -71,15 +55,11 @@ export class UserService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: #assertTargetInRequesterCommunity
-   * Propósito: exigir que el usuario objetivo pertenezca a la
-   * comunidad del solicitante (IDOR / escalada entre comunidades).
+   * Exigir que el usuario objetivo pertenezca a la comunidad del solicitante (IDOR / escalada entre comunidades).
    * @param {object} target - Fila del usuario objetivo.
    * @param {number} requesterId - `req.user.id`.
    * @returns {Promise<number>} `id_community` del solicitante.
    * @throws {AppError} 403 si es de otra comunidad o no tiene.
-   * -----------------------------------------------------------------
    */
   async #assertTargetInRequesterCommunity(target, requesterId) {
     const communityId = await this.#requesterCommunityId(requesterId);
@@ -92,16 +72,13 @@ export class UserService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método: list
-   * El propósito es listar el listado paginado con filtros (`GET /users`).
+   * Listar el listado paginado con filtros (`GET /users`).
    * @param {number} requesterId - `req.user.id` (presidente).
    * @param {object} query - `req.query`.
    * @returns {Promise<{ users: object[], pagination: object }>} y
    *   `page`, `limit`, `total`, `total_pages`.
    * @throws {AppError} 400 si un filtro o la paginación no valen,
    *   403 si se pide la comunidad de otro.
-   * -----------------------------------------------------------------
    */
   async list(requesterId, query = {}) {
     const params = parseListParams(query, {
@@ -174,13 +151,10 @@ export class UserService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método: getById
-   * El propósito es ver el detalle de un usuario (`GET /users/:userId`).
+   * Ver el detalle de un usuario (`GET /users/:userId`).
    * @param {unknown} userId - `req.params.userId`.
    * @returns {Promise<{ user: object }>} Usuario seguro.
    * @throws {AppError} 400 si el id no vale, 404 si no existe.
-   * -----------------------------------------------------------------
    */
   async getById(userId, requesterId) {
     const id = this.#parseId(userId);
@@ -196,14 +170,11 @@ export class UserService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: create
-   * El propósito es el alta de usuario (`POST /users`).
+   * El alta de usuario (`POST /users`).
    * @param {object} input - Cuerpo de la petición.
    * @returns {Promise<{ user: object }>} Usuario creado.
    * @throws {AppError} 400 con `details.errors` si los datos no
    *   valen; 409 si el correo ya está en uso.
-   * -----------------------------------------------------------------
    */
   async create(input, requesterId) {
     const requesterCommunityId = await this.#requesterCommunityId(requesterId);
@@ -264,16 +235,12 @@ export class UserService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: update
-   * El propósito es edición parcial de datos y rol.
-   * (`PATCH /users/:userId`).
+   * Edición parcial de datos y rol.
    * @param {unknown} userId - `req.params.userId`.
    * @param {object} input - Cuerpo de la petición.
    * @returns {Promise<{ user: object }>} Usuario actualizado.
    * @throws {AppError} 400 si los datos o los campos no valen,
    *   404 si no existe, 409 si el correo pertenece a otro usuario.
-   * -----------------------------------------------------------------
    */
   async update(userId, input, requesterId) {
     const id = this.#parseId(userId);
@@ -346,17 +313,13 @@ export class UserService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método: changeStatus
-   * El propósito es activar o desactivar una cuenta.
-   * (`PATCH /users/:userId/status`).
+   * Activar o desactivar una cuenta.
    * @param {unknown} userId - `req.params.userId`.
    * @param {object} input - Cuerpo con `is_active`.
    * @param {number} requesterId - `req.user.id` (quien llama).
    * @returns {Promise<{ user: object }>} Usuario con el nuevo estado.
    * @throws {AppError} 400 si el cuerpo no vale, 404 si no existe,
    *   409 si se intenta desactivar la propia cuenta.
-   * -----------------------------------------------------------------
    */
   async changeStatus(userId, input, requesterId) {
     const id = this.#parseId(userId);

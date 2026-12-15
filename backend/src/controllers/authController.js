@@ -1,10 +1,4 @@
-// =============================================================
 // Controlador de autenticación.
-// =============================================================
-//
-// Extrae los datos de `req.body`/`req.user`. { "status": "success", "data": { ... } }
-// Los errores se delegan en `next(error)` para que los traduzca el `errorHandler` global.
-// =============================================================
 
 import { AuthService } from "../services/authService.js";
 

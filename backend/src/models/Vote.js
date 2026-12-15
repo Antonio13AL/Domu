@@ -1,31 +1,4 @@
-// =============================================================
 // Modelo de votaciones — validación de entrada.
-// =============================================================
-//
-// Dominio propio: `votes` y `vote_responses`. Las reuniones
-// se validan en `Meeting.js`; aquí solo vive lo que pertenece a una
-// votación.
-//
-// Sin dependencias de Express ni de MySQL: solo define la forma de
-// los datos y las reglas de validación de los endpoints de votación.
-//
-// Reglas de negocio que aquí se fijan:
-//   · `opens_at`/`closes_at` aceptan `YYYY-MM-DD HH:mm:ss`, la
-//     variante con `T` y marcas de zona; se normalizan a UTC
-//     (`YYYY-MM-DD HH:mm:ss`) porque la API trabaja en UTC.
-//   · El par `opens_at`/`closes_at` llega junto o no llega: la
-//     ventana no se puede dejar a medias (el CHECK
-//     `chk_votes_window` de la base de datos lo exige).
-//   · `title` 1-200 caracteres (columna `VARCHAR(200)`).
-//   · `description` es `TEXT`: máximo 65535 caracteres declarados,
-//     con el límite de bytes de MySQL como red final.
-//   · `status` no se acepta en el cuerpo de creación/edición: cambia
-//     solo por `PATCH /votes/:voteId/status` (anti mass-assignment).
-//   · Un cuerpo sin campos no admitido devuelve 400 en el servicio.
-//
-// Los identificadores en el cuerpo de la petición van en
-// `snake_case`: `opens_at`, `vote_option`.
-// =============================================================
 
 import { isVoteOption, isVoteStatus } from "../enums/State.js";
 import { normalizeDateTime } from "../utils/datetime.js";
@@ -37,23 +10,14 @@ const MAX_LENGTHS = Object.freeze({
 });
 
 /**
- * -----------------------------------------------------------------
- * Constante: VOTE_SORT_FIELDS
- * Propósito: lista blanca de ordenación del listado de votaciones.
- * Son nombres de columna reales, por lo que el servicio los pasa
- * tal cual al repositorio.
+   * Lista blanca de ordenación del listado de votaciones.
  * @type {Readonly<string[]>}
- * -----------------------------------------------------------------
  */
 export const VOTE_SORT_FIELDS = Object.freeze(["created_at", "title", "status"]);
 
 /**
- * -----------------------------------------------------------------
- * Constante: VOTE_CREATE_FIELDS
- * Propósito: campos de `POST /votes/meetings/:meetingId`. `status`
- * no está: toda votación nace en `DRAFT`.
+   * Campos de `POST /votes/meetings/:meetingId`.
  * @type {Readonly<string[]>}
- * -----------------------------------------------------------------
  */
 export const VOTE_CREATE_FIELDS = Object.freeze([
   "title",
@@ -63,11 +27,8 @@ export const VOTE_CREATE_FIELDS = Object.freeze([
 ]);
 
 /**
- * -----------------------------------------------------------------
- * Constante: VOTE_UPDATABLE_FIELDS
- * Propósito: campos de `PATCH /votes/:voteId` (solo en `DRAFT`).
+   * Campos de `PATCH /votes/:voteId` (solo en `DRAFT`).
  * @type {Readonly<string[]>}
- * -----------------------------------------------------------------
  */
 export const VOTE_UPDATABLE_FIELDS = Object.freeze([
   "title",
@@ -77,26 +38,20 @@ export const VOTE_UPDATABLE_FIELDS = Object.freeze([
 ]);
 
 /**
- * -----------------------------------------------------------------
- * Función: isPlainObject
- * Propósito: comprobar que el cuerpo es un objeto JSON simple.
+   * Comprobar que el cuerpo es un objeto JSON simple.
  * @param {unknown} value - Valor a comprobar.
  * @returns {boolean} `true` si es un objeto no nulo no-array.
- * -----------------------------------------------------------------
  */
 function isPlainObject(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: pushUnknownFields
- * Propósito: acumular en `errors` los campos no permitidos.
+   * Acumular en `errors` los campos no permitidos.
  * @param {object} body - Cuerpo ya comprobado.
  * @param {readonly string[]} allowed - Campos permitidos.
  * @param {string[]} errors - Acumulador de errores.
  * @returns {void}
- * -----------------------------------------------------------------
  */
 function pushUnknownFields(body, allowed, errors) {
   for (const key of Object.keys(body)) {
@@ -107,14 +62,11 @@ function pushUnknownFields(body, allowed, errors) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: validateOptionalText
- * Propósito: validar un campo de texto opcional de tipo `TEXT`.
+   * Validar un campo de texto opcional de tipo `TEXT`.
  * @param {unknown} value - Valor recibido.
  * @param {string} label - Nombre visible para el mensaje.
  * @param {string[]} errors - Acumulador de errores.
  * @returns {void}
- * -----------------------------------------------------------------
  */
 function validateOptionalText(value, label, errors) {
   if (value === undefined || value === null || value === "") return;
@@ -127,14 +79,11 @@ function validateOptionalText(value, label, errors) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: validateTitle
- * Propósito: validar el título de la votación.
+   * Validar el título de la votación.
  * @param {unknown} value - Título recibido.
  * @param {string} label - Nombre visible para el mensaje.
  * @param {string[]} errors - Acumulador de errores.
  * @returns {void}
- * -----------------------------------------------------------------
  */
 function validateTitle(value, label, errors) {
   if (typeof value !== "string" || value.trim().length === 0) {
@@ -145,15 +94,10 @@ function validateTitle(value, label, errors) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: validateDateTimePair
- * Propósito: validar que `opens_at` y `closes_at` lleguen juntos y
- * en orden. Se usa en la creación: si ninguno llega no se queja,
- * porque el par puede quedar pendiente hasta abrir la votación.
+   * Validar que `opens_at` y `closes_at` lleguen juntos y en orden.
  * @param {object} body - Cuerpo ya comprobado.
  * @param {string[]} errors - Acumulador de errores.
  * @returns {void}
- * -----------------------------------------------------------------
  */
 function validateDateTimePair(body, errors) {
   const hasOpens = body.opens_at !== undefined;
@@ -180,15 +124,10 @@ function validateDateTimePair(body, errors) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: validateDateTimeFields
- * Propósito: validar solo los campos de ventana presentes en un
- * `PATCH`. El orden definitivo se comprueba en el servicio contra la
- * fila guardada (CHECK `chk_votes_window` de la base de datos).
+   * Validar solo los campos de ventana presentes en un `PATCH`.
  * @param {object} body - Cuerpo ya comprobado.
  * @param {string[]} errors - Acumulador de errores.
  * @returns {void}
- * -----------------------------------------------------------------
  */
 function validateDateTimeFields(body, errors) {
   for (const field of ["opens_at", "closes_at"]) {
@@ -202,12 +141,9 @@ function validateDateTimeFields(body, errors) {
 
 export class VoteModel {
   /**
-   * -----------------------------------------------------------------
-   * Función: validateVoteCreate
-   * Propósito: validar `POST /votes/meetings/:meetingId`.
+   * Validar `POST /votes/meetings/:meetingId`.
    * @param {object} data - Cuerpo de la petición.
    * @returns {string[]} Errores en español (vacío si es válido).
-   * -----------------------------------------------------------------
    */
   static validateVoteCreate(data) {
     const errors = [];
@@ -223,12 +159,9 @@ export class VoteModel {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Función: validateVoteUpdate
-   * Propósito: validar `PATCH /votes/:voteId` (solo en `DRAFT`).
+   * Validar `PATCH /votes/:voteId` (solo en `DRAFT`).
    * @param {object} data - Cuerpo de la petición.
    * @returns {string[]} Errores en español (vacío si es válido).
-   * -----------------------------------------------------------------
    */
   static validateVoteUpdate(data) {
     const errors = [];
@@ -253,12 +186,9 @@ export class VoteModel {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Función: validateVoteStatusChange
-   * Propósito: validar `PATCH /votes/:voteId/status`.
+   * Validar `PATCH /votes/:voteId/status`.
    * @param {object} data - Cuerpo de la petición.
    * @returns {string[]} Errores en español (vacío si es válido).
-   * -----------------------------------------------------------------
    */
   static validateVoteStatusChange(data) {
     const errors = [];
@@ -274,12 +204,9 @@ export class VoteModel {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Función: validateVoteResponse
-   * Propósito: validar `POST /votes/:voteId/responses`.
+   * Validar `POST /votes/:voteId/responses`.
    * @param {object} data - Cuerpo de la petición.
    * @returns {string[]} Errores en español (vacío si es válido).
-   * -----------------------------------------------------------------
    */
   static validateVoteResponse(data) {
     const errors = [];
@@ -295,12 +222,9 @@ export class VoteModel {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Función: toSafeVote
-   * Propósito: forma de respuesta de una votación.
+   * Forma de respuesta de una votación.
    * @param {object} row - Fila de `votes`.
    * @returns {object} Votación segura.
-   * -----------------------------------------------------------------
    */
   static toSafeVote(row) {
     if (!row) return null;
@@ -320,12 +244,9 @@ export class VoteModel {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Función: toSafeResponse
-   * Propósito: forma de respuesta de un voto emitido.
+   * Forma de respuesta de un voto emitido.
    * @param {object} row - Fila de `vote_responses`.
    * @returns {object} Respuesta segura.
-   * -----------------------------------------------------------------
    */
   static toSafeResponse(row) {
     if (!row) return null;

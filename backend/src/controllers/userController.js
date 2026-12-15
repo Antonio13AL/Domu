@@ -1,12 +1,4 @@
-// =============================================================
 // Controlador de gestión de usuarios.
-// =============================================================
-//
-// Extrae `req.params`, `req.query` y `req.body`, llama al servicio y
-// responde con: { "status": "success", "data": { ... } }
-//
-// Los errores se delegan en `next(error)` para que los traduzca el `errorHandler` global.
-// =============================================================
 
 import { UserService } from "../services/userService.js";
 

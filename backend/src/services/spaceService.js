@@ -1,13 +1,4 @@
-// =============================================================
 // Servicio de espacios comunes
-// =============================================================
-//
-// Reglas de negocio del catálogo: pertenencia a la comunidad
-// (403 para no miembros, 404 para comunidad inexistente), validación
-// con `SpaceModel`, normalización de horas/números, traducción del
-// duplicado (nombre único por comunidad) a 409 y paginación.
-// Nunca toca objetos de Express (`req`, `res`).
-// =============================================================
 
 import { AppError } from "../utils/AppError.js";
 import { SpaceModel, SPACE_SORTABLE, SPACE_UPDATE_FIELDS } from "../models/Space.js";
@@ -28,14 +19,11 @@ export class SpaceService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: #parseId
    * Su propósito: convertir un id de ruta en entero o rechazarlo.
    * @param {unknown} value - Valor de `req.params`.
    * @param {string} field - Nombre del campo (para el mensaje).
    * @returns {number} Id entero ≥ 1.
    * @throws {AppError} 400 si el identificador no vale.
-   * -----------------------------------------------------------------
    */
   #parseId(value, field) {
     const raw = typeof value === "string" ? value.trim() : "";
@@ -52,13 +40,9 @@ export class SpaceService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: #assertCommunityExists
-   * Su propósito: distinguir el 404 (comunidad inexistente) del 403
-   * (usuario de otra comunidad).
+   * Su propósito: distinguir el 404 (comunidad inexistente) del 403 (usuario de otra comunidad).
    * @param {number} communityId - Comunidad.
    * @throws {AppError} 404 si no existe.
-   * -----------------------------------------------------------------
    */
   async #assertCommunityExists(communityId) {
     const community = await this.#communityRepository.findById(communityId);
@@ -68,13 +52,10 @@ export class SpaceService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: #assertMember
    * Su propósito: exigir membresía activa en la comunidad.
    * @param {number} userId - Usuario autenticado.
    * @param {number} communityId - Comunidad.
    * @throws {AppError} 403 si no es miembro.
-   * -----------------------------------------------------------------
    */
   async #assertMember(userId, communityId) {
     const isMember = await this.#userRepository.isCommunityMember(userId, communityId);
@@ -84,18 +65,12 @@ export class SpaceService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: #loadSpaceInCommunity
-   * Su propósito: cargar un espacio exigiendo que pertenezca a la
-   * comunidad de la ruta (404 si no coincide, para no revelar la
-   * existencia de espacios ajenos), tras validar comunidad (404) y
-   * membresía (403).
+   * Su propósito: cargar un espacio exigiendo que pertenezca a la comunidad de la ruta (404 si no coincide, para no revelar la existencia de espacios ajenos), tras validar comunidad (404) y membresía (403).
    * @param {number} userId - Usuario autenticado.
    * @param {number} communityId - Comunidad de la ruta.
    * @param {number} spaceId - Espacio de la ruta.
    * @returns {Promise<object>} Fila del espacio.
    * @throws {AppError} 400/403/404.
-   * -----------------------------------------------------------------
    */
   async #loadSpaceInCommunity(userId, communityId, spaceId) {
     const cid = this.#parseId(communityId, "communityId");
@@ -113,15 +88,12 @@ export class SpaceService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: list
    * Su propósito: página del catálogo de espacios de una comunidad.
    * @param {number} userId - Usuario autenticado.
    * @param {unknown} communityId - `req.params.communityId`.
    * @param {object} query - `req.query` (paginación, orden, search).
    * @returns {Promise<{ spaces: object[], pagination: object }>}
    * @throws {AppError} 400/403/404.
-   * -----------------------------------------------------------------
    */
   async list(userId, communityId, query = {}) {
     const id = this.#parseId(communityId, "communityId");
@@ -153,16 +125,12 @@ export class SpaceService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: create
-   * Su propósito: crear un espacio del catálogo (solo presidente y
-   * miembro de la comunidad).
+   * Su propósito: crear un espacio del catálogo (solo presidente y miembro de la comunidad).
    * @param {number} userId - Usuario autenticado.
    * @param {unknown} communityId - `req.params.communityId`.
    * @param {unknown} input - Cuerpo de la petición.
    * @returns {Promise<{ space: object }>} Espacio creado.
    * @throws {AppError} 400/403/404; 409 si el nombre ya existe.
-   * -----------------------------------------------------------------
    */
   async create(userId, communityId, input) {
     const id = this.#parseId(communityId, "communityId");
@@ -211,16 +179,12 @@ export class SpaceService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: getById
-   * Su propósito: detalle de un espacio de la comunidad
-   * (`GET /spaces/:communityId/:spaceId`).
+   * Su propósito: detalle de un espacio de la comunidad (`GET /spaces/:communityId/:spaceId`).
    * @param {number} userId - Usuario autenticado.
    * @param {unknown} communityId - `req.params.communityId`.
    * @param {unknown} spaceId - `req.params.spaceId`.
    * @returns {Promise<{ space: object }>} Espacio.
    * @throws {AppError} 400/403/404.
-   * -----------------------------------------------------------------
    */
   async getById(userId, communityId, spaceId) {
     const space = await this.#loadSpaceInCommunity(userId, communityId, spaceId);
@@ -228,17 +192,13 @@ export class SpaceService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: update
-   * Su propósito: edición parcial de un espacio (solo presidente y
-   * miembro de la comunidad).
+   * Su propósito: edición parcial de un espacio (solo presidente y miembro de la comunidad).
    * @param {number} userId - Usuario autenticado.
    * @param {unknown} communityId - `req.params.communityId`.
    * @param {unknown} spaceId - `req.params.spaceId`.
    * @param {unknown} input - Cuerpo de la petición.
    * @returns {Promise<{ space: object }>} Espacio actualizado.
    * @throws {AppError} 400/403/404; 409 si el nombre ya existe.
-   * -----------------------------------------------------------------
    */
   async update(userId, communityId, spaceId, input) {
     const space = await this.#loadSpaceInCommunity(userId, communityId, spaceId);
@@ -285,16 +245,12 @@ export class SpaceService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: remove
-   * Su propósito: borrar un espacio del catálogo (solo presidente y
-   * miembro de la comunidad).
+   * Su propósito: borrar un espacio del catálogo (solo presidente y miembro de la comunidad).
    * @param {number} userId - Usuario autenticado.
    * @param {unknown} communityId - `req.params.communityId`.
    * @param {unknown} spaceId - `req.params.spaceId`.
    * @returns {Promise<{ deleted: boolean }>}
    * @throws {AppError} 400/403/404.
-   * -----------------------------------------------------------------
    */
   async remove(userId, communityId, spaceId) {
     const space = await this.#loadSpaceInCommunity(userId, communityId, spaceId);

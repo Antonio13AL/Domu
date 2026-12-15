@@ -1,15 +1,4 @@
-// =============================================================
 // Controlador de reuniones y asistencia.
-// =============================================================
-//
-// Extrae `req.params`, `req.query`, `req.body` y `req.user`, llama
-// al servicio y responde con:
-//
-//   { "status": "success", "data": { ... } }
-//
-// Los errores se delegan en `next(error)` para que los traduzca el
-// `errorHandler` global.
-// =============================================================
 
 import { MeetingService } from "../services/meetingService.js";
 
@@ -20,9 +9,6 @@ export class MeetingController {
     this.#meetingService = new MeetingService();
   }
 
-  /**
-   * GET /api/v1/meetings/communities/:communityId — 200 con listado y paginación.
-   */
   listMeetings = async (req, res, next) => {
     try {
       const { meetings, pagination } = await this.#meetingService.listMeetings(
@@ -40,9 +26,6 @@ export class MeetingController {
     }
   };
 
-  /**
-   * POST /api/v1/meetings/communities/:communityId — 201 con la reunión creada.
-   */
   createMeeting = async (req, res, next) => {
     try {
       const { meeting } = await this.#meetingService.createMeeting(
@@ -60,9 +43,6 @@ export class MeetingController {
     }
   };
 
-  /**
-   * GET /api/v1/meetings/:meetingId — 200 con el detalle y el acta.
-   */
   getMeeting = async (req, res, next) => {
     try {
       const { meeting } = await this.#meetingService.getMeeting(
@@ -79,9 +59,6 @@ export class MeetingController {
     }
   };
 
-  /**
-   * PATCH /api/v1/meetings/:meetingId — 200 con la reunión actualizada.
-   */
   updateMeeting = async (req, res, next) => {
     try {
       const { meeting } = await this.#meetingService.updateMeeting(
@@ -99,9 +76,6 @@ export class MeetingController {
     }
   };
 
-  /**
-   * PATCH /api/v1/meetings/:meetingId/status — 200 con la reunión actualizada.
-   */
   changeMeetingStatus = async (req, res, next) => {
     try {
       const { meeting } = await this.#meetingService.changeMeetingStatus(
@@ -119,9 +93,6 @@ export class MeetingController {
     }
   };
 
-  /**
-   * GET /api/v1/meetings/:meetingId/attendance — 200 con la asistencia.
-   */
   listAttendance = async (req, res, next) => {
     try {
       const { attendees } = await this.#meetingService.listAttendance(
@@ -138,9 +109,6 @@ export class MeetingController {
     }
   };
 
-  /**
-   * PUT /api/v1/meetings/:meetingId/attendance — 200 con la asistencia confirmada.
-   */
   confirmAttendance = async (req, res, next) => {
     try {
       const { attendance } = await this.#meetingService.confirmAttendance(

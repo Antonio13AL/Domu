@@ -1,8 +1,4 @@
-// =============================================================
 // Servicio de comunidades y miembros.
-// =============================================================
-// Sin objetos `req`/`res` y sin SQL: todo se delega en el repositorio.
-// =============================================================
 
 import { AppError } from "../utils/AppError.js";
 import {
@@ -16,13 +12,8 @@ import { CommunityRepository } from "../repositories/communityRepository.js";
 import { randomInt } from "node:crypto";
 
 /**
- * -----------------------------------------------------------------
- * La constante es: INVITE_ALPHABET
- * Alfabeto del código generado (32 caracteres, sin
- * caracteres ambiguos `I`, `O`, `0`, `1` para que el código pueda
- * teclearse a mano). Longitud 8 ≤ 12 (`VARCHAR(12)`).
+   * Alfabeto del código generado (32 caracteres, sin caracteres ambiguos `I`, `O`, `0`, `1` para que el código pueda teclearse a mano).
  * @type {Readonly<string>}
- * -----------------------------------------------------------------
  */
 const INVITE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -37,15 +28,11 @@ export class CommunityService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: #parseId
-   * El propósito es convertir un segmento de ruta numérico en un
-   * identificador válido.
+   * Convertir un segmento de ruta numérico en un identificador válido.
    * @param {unknown} value - Valor de `req.params`.
    * @param {string} field - Nombre del parámetro (para el error).
    * @returns {number} Identificador positivo.
    * @throws {AppError} 400 si el identificador no es numérico.
-   * -----------------------------------------------------------------
    */
   #parseId(value, field) {
     const raw = typeof value === "string" ? value.trim() : "";
@@ -62,13 +49,9 @@ export class CommunityService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: #generateInviteCode
-   * Su propósito es fabricar un código aleatorio no repetido consultando
-   * la unicidad en la base de datos.
+   * Su propósito es fabricar un código aleatorio no repetido consultando la unicidad en la base de datos.
    * @returns {Promise<string>} Código en mayúsculas.
    * @throws {AppError} 409 si no se consigue un código libre.
-   * -----------------------------------------------------------------
    */
   async #generateInviteCode() {
     for (let attempt = 0; attempt < MAX_GENERATE_ATTEMPTS; attempt += 1) {
@@ -89,17 +72,11 @@ export class CommunityService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: #assertCommunityReadable
-   * Su propósito es autorizar el acceso a una comunidad: solo se
-   * entra si se es miembro activo de ella. El rol no es un pase:
-   * un `PRESIDENT` de otra comunidad recibe 403 igual que un
-   * vecino ajeno.
+   * Su propósito es autorizar el acceso a una comunidad: solo se entra si se es miembro activo de ella.
    * @param {object} community - Fila de la comunidad.
    * @param {object} requester - `{ id, role }` del token.
    * @returns {Promise<void>}
    * @throws {AppError} 403 si el solicitante no es miembro.
-   * -----------------------------------------------------------------
    */
   async #assertCommunityReadable(community, requester) {
     const membership = await this.#communityRepository.findUserCommunityId(requester.id);
@@ -110,13 +87,10 @@ export class CommunityService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: #loadCommunity
    * Su propósito es leer una comunidad o lanzar 404 en caso de no existir.
    * @param {unknown} communityId - `req.params.communityId`.
    * @returns {Promise<object>} Fila de la comunidad.
    * @throws {AppError} 400 si el id no vale, 404 si no existe.
-   * -----------------------------------------------------------------
    */
   async #loadCommunity(communityId) {
     const id = this.#parseId(communityId, "communityId");
@@ -130,15 +104,11 @@ export class CommunityService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: list
    * Su ropósito es listar las comunidades (`GET /communities`).
-   * El presidente recibe todas; el vecino, solo la suya.
    * @param {object} requester - `{ id, role }` del token.
    * @param {object} query - `req.query`.
    * @returns {Promise<{ communities: object[], pagination: object }>}.
    * @throws {AppError} 400 si un filtro o la paginación no valen.
-   * -----------------------------------------------------------------
    */
   async list(requester, query = {}) {
     const params = parseListParams(query, {
@@ -191,15 +161,12 @@ export class CommunityService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: getById
    * Su propósito es el detalle de una comunidad (`GET /communities/:id`).
    * @param {object} requester - `{ id, role }` del token.
    * @param {unknown} communityId - `req.params.communityId`.
    * @returns {Promise<{ community: object }>} Con `invite_code`.
    * @throws {AppError} 400 si el id no vale, 404 si no existe,
    *   403 si el vecino no es miembro.
-   * -----------------------------------------------------------------
    */
   async getById(requester, communityId) {
     const community = await this.#loadCommunity(communityId);
@@ -209,16 +176,11 @@ export class CommunityService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: create
-   * Su propósito es alta de comunidad (`POST /communities`, solo
-   * presidente). El creador NO se vincula automáticamente: la
-   * membresía se asigna de forma explícita.
+   * Su propósito es alta de comunidad (`POST /communities`, solo presidente).
    * @param {object} input - Cuerpo de la petición.
    * @returns {Promise<{ community: object }>} - Comunidad creada.
    * @throws {AppError} 400 con `details.errors` si los datos no
    *   valen; 409 si el `invite_code` ya está en uso.
-   * -----------------------------------------------------------------
    */
   async create(input) {
     const errors = CommunityModel.validateCreate(input);
@@ -254,7 +216,7 @@ export class CommunityService {
         inviteCode,
       });
     } catch (error) {
-  
+
       if (error?.errno === 1062 || error?.code === "ER_DUP_ENTRY") {
         throw AppError.conflict("El código de invitación ya está en uso.");
       }
@@ -266,15 +228,12 @@ export class CommunityService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: update
    * Su propósito es la edición parcial (`PATCH /communities/:communityId`).
    * @param {unknown} communityId - `req.params.communityId`.
    * @param {object} input - Cuerpo de la petición.
    * @returns {Promise<{ community: object }>} Comunidad actualizada.
    * @throws {AppError} 400 si los datos o los campos no valen,
    *   404 si no existe.
-   * -----------------------------------------------------------------
    */
   async update(communityId, input, requester) {
     const community = await this.#loadCommunity(communityId);
@@ -313,14 +272,11 @@ export class CommunityService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: changeStatus
    * Su propósito es archivar/activar (`PATCH /communities/:id/status`).
    * @param {unknown} communityId - `req.params.communityId`.
    * @param {object} input - Cuerpo con `is_active`.
    * @returns {Promise<{ community: object }>} Comunidad con estado.
    * @throws {AppError} 400 si el cuerpo no vale, 404 si no existe.
-   * -----------------------------------------------------------------
    */
   async changeStatus(communityId, input, requester) {
     const community = await this.#loadCommunity(communityId);
@@ -338,16 +294,12 @@ export class CommunityService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: rotateInviteCode
-   * Su propósito es rotar el código de invitación
-   * (`POST /communities/:communityId/invite-code`).
+   * Su propósito es rotar el código de invitación (`POST /communities/:communityId/invite-code`).
    * @param {unknown} communityId - `req.params.communityId`.
    * @param {object} [input] - Cuerpo opcional.
    * @returns {Promise<{ community: object }>} Con el código nuevo.
    * @throws {AppError} 400 si el cuerpo no vale, 404 si no existe,
    *   409 si el código indicado ya pertenece a otra comunidad.
-   * -----------------------------------------------------------------
    */
   async rotateInviteCode(communityId, requester, input = {}) {
     const community = await this.#loadCommunity(communityId);
@@ -389,17 +341,13 @@ export class CommunityService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: listMembers
    * Su propósito es sacar el listado de miembros.
-   * (`GET /communities/:communityId/members`).
    * @param {object} requester - `{ id, role }` del token.
    * @param {unknown} communityId - `req.params.communityId`.
    * @param {object} query - `req.query`.
    * @returns {Promise<{ members: object[], pagination: object }>}.
    * @throws {AppError} 400 si un filtro no vale, 404 si la
    *   comunidad no existe, 403 si el vecino no es miembro.
-   * -----------------------------------------------------------------
    */
   async listMembers(requester, communityId, query = {}) {
     const community = await this.#loadCommunity(communityId);
@@ -426,17 +374,13 @@ export class CommunityService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: addMember
-   * Su propósito es vincular un usuario a la comunidad
-   * (`POST /communities/:communityId/members`, solo presidente).
+   * Su propósito es vincular un usuario a la comunidad (`POST /communities/:communityId/members`, solo presidente).
    * @param {unknown} communityId - `req.params.communityId`.
    * @param {object} input - Cuerpo con `id_user` y `housing?`.
    * @returns {Promise<{ member: object }>} Miembro vinculado.
    * @throws {AppError} 400 con `details.errors` si los datos no
    *   valen, 404 si la comunidad o el usuario no existen, 409 si el
    *   usuario ya está vinculado aquí o en otra comunidad.
-   * -----------------------------------------------------------------
    */
   async addMember(communityId, input, requester) {
     const community = await this.#loadCommunity(communityId);
@@ -494,17 +438,13 @@ export class CommunityService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método: updateMember
-   * El propósito es editar la vivienda de un miembro
-   * (`PATCH /communities/:communityId/members/:userId`).
+   * Editar la vivienda de un miembro (`PATCH /communities/:communityId/members/:userId`).
    * @param {unknown} communityId - `req.params.communityId`.
    * @param {unknown} userId - `req.params.userId`.
    * @param {object} input - Cuerpo con `housing`.
    * @returns {Promise<{ member: object }>} Miembro actualizado.
    * @throws {AppError} 400 si los datos no valen, 404 si la
    *   comunidad o el miembro no existen.
-   * -----------------------------------------------------------------
    */
   async updateMember(communityId, userId, input, requester) {
     const community = await this.#loadCommunity(communityId);
@@ -543,16 +483,11 @@ export class CommunityService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: removeMember
-   * Su propósito es desvincular a un miembro
-   * (`DELETE /communities/:communityId/members/:userId`). Solo se
-   * pone `users.id_community = NULL`.
+   * Su propósito es desvincular a un miembro (`DELETE /communities/:communityId/members/:userId`).
    * @param {unknown} communityId - `req.params.communityId`.
    * @param {unknown} userId - `req.params.userId`.
    * @returns {Promise<{ member: object }>} Usuario ya desvinculado.
-   * @throws {AppError} 
-   * -----------------------------------------------------------------
+   * @throws {AppError}
    */
   async removeMember(communityId, userId, requester) {
     const community = await this.#loadCommunity(communityId);

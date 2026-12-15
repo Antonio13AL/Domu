@@ -1,22 +1,8 @@
-// =============================================================
 // Error de aplicación.
-// =============================================================
-//
-// Los servicios nunca responden HTTP: Lanzan `AppError` y el
-// middleware `src/middlewares/errorHandler.js` traduce la instancia
-// a `{ status: "error", error: { code, message, details } }`.
-//
-// `AppError` conserva exactamente las tres propiedades: `statusCode`,
-// `code` y `details`.
-// =============================================================
 
 /**
- * -----------------------------------------------------------------
- * La constante es: ErrorCodes
- * El propósito es mostrar los códigos de error de la API, congelados. Son los
- * únicos valores admitidos en `AppError.code`.
+   * Mostrar los códigos de error de la API, congelados.
  * @type {Readonly<Record<string, string>>}
- * -----------------------------------------------------------------
  */
 export const ErrorCodes = Object.freeze({
   VALIDATION_ERROR: "VALIDATION_ERROR",
@@ -29,19 +15,10 @@ export const ErrorCodes = Object.freeze({
   SERVICE_UNAVAILABLE: "SERVICE_UNAVAILABLE",
 });
 
-/**
- * -----------------------------------------------------------------
- * La clase es: AppError
- * El propósito es mostrar el error controlado con estado HTTP, código de la API y
- * detalles opcionales. Se lanza en services y se propaga hasta el manejador global de errores.
- *
- * Se usa de la siguiente manera:
- *   throw AppError.notFound("La incidencia solicitada no existe.");
- *   throw AppError.validation("El título es obligatorio.", { field: "title" });
- * -----------------------------------------------------------------
- */
+/** Mostrar el error controlado con estado HTTP, código de la API y detalles opcionales. */
 export class AppError extends Error {
   /**
+   * Solo se emite en respuestas `VALIDATION_ERROR`.
    * @param {string} message - Mensaje en español para el cliente.
    * @param {object} options - Opciones del error.
    * @param {number} options.statusCode - Estado HTTP (400-599).

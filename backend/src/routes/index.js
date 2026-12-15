@@ -1,21 +1,4 @@
-// =============================================================
 // Router raíz de la API — prefijo `/api/v1`.
-// =============================================================
-//
-// Es el único punto de montaje de la API y el único lugar donde
-// se declaran los prefijos de ruta: `/auth`, `/users`,
-// `/communities`, `/issues`, `/meetings`, `/votes` y `/bookings`.
-// Cada router de dominio declara solo rutas relativas a su
-// prefijo, de modo que la convención de rutas vive aquí y no en los
-// ficheros de dominio.
-//
-// Solo `dashboardRoutes` se monta en la raíz (`/`), porque el panel
-// es un único endpoint sin subrecurso que le preceda
-// (`/dashboard/summary`).
-//
-// Las rutas que no existen caen en el middleware `notFound` y
-// responden `404 NOT_FOUND` con el formato estándar.
-// =============================================================
 
 import { Router } from "express";
 

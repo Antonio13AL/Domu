@@ -1,6 +1,4 @@
-// =============================================================
 // Rutas de comunidades y miembros — prefijo `/api/v1/communities`.
-// =============================================================
 //
 // | Método | Ruta                                      | Rol         | Descripción             |
 // | ------ | ----------------------------------------- | ----------- | ----------------------- |
@@ -14,11 +12,6 @@
 // | POST   | /communities/:communityId/members         | President   | Vincular usuario        |
 // | PATCH  | /communities/:communityId/members/:userId | President   | Editar vivienda         |
 // | DELETE | /communities/:communityId/members/:userId | President   | Desvincular             |
-//
-// Las rutas de lectura compartidas (detalle y miembros) solo exigen
-// token. Las de escritura exigen rol `PRESIDENT`. La validación de datos y las reglas de negocio viven
-// en el servicio, nunca aquí.
-// =============================================================
 
 import { Router } from "express";
 

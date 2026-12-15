@@ -1,21 +1,4 @@
-// =============================================================
 // Repositorio de incidencias
-// =============================================================
-//
-// Consultas de las tablas `issues` y `issue_updates`.
-//
-// Reglas aplicadas aquí:
-//   · Todas las consultas usan placeholders `?` con `pool.query()`.
-//   · Las columnas están explícitas: nunca `SELECT *`.
-//   · `sort`/`order` no admiten parámetros en MySQL: se interpolan
-//     únicamente después de comprobarlos contra la lista blanca
-//     `ISSUE_SORT_FIELDS` (que el servicio ya validó) y con la PK
-//     `id_issue` como desempate, para que la paginación sea estable.
-//   · Los comodines `%`/`_` de `search` se escapan para que la
-//     búsqueda literal no se convierta en un patrón accidental.
-//   · `resolved_at` solo se rellena al pasar a `RESOLVED`
-//     (`COALESCE(?, resolved_at)` conserva el valor anterior).
-// =============================================================
 
 import { pool } from "../config/database.js";
 
@@ -54,24 +37,16 @@ const UPDATABLE_COLUMNS = Object.freeze(
 );
 
 /**
- * -----------------------------------------------------------------
- * Función: escapeLike
- * Propósito: escapar los comodines de `LIKE` para que `search` se
- * busque literalmente (MySQL usa `\` como escape por defecto).
+   * Escapar los comodines de `LIKE` para que `search` se busque literalmente (MySQL usa `\` como escape por defecto).
  * @param {string} value - Texto del usuario.
  * @returns {string} Patrón apto para `LIKE ?`.
- * -----------------------------------------------------------------
  */
 function escapeLike(value) {
   return value.replace(/[\\%_]/g, "\\$&");
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: buildWhere
- * Propósito: montar la cláusula `WHERE` del listado con valores
- * parametrizados. La comunidad es obligatoria: el listado nunca
- * cruza comunidades.
+   * Montar la cláusula `WHERE` del listado con valores parametrizados.
  * @param {number} communityId - `issues.id_community`.
  * @param {object} [filters] - Filtros ya validados por el servicio.
  * @param {string} [filters.search] - Texto (≤ 100) en título o descripción.
@@ -79,7 +54,6 @@ function escapeLike(value) {
  * @param {string} [filters.priority] - `IssuePriority`.
  * @param {string} [filters.category] - `IssueCategory`.
  * @returns {{ clause: string, values: unknown[] }} SQL y valores.
- * -----------------------------------------------------------------
  */
 function buildWhere(communityId, filters = {}) {
   const clauses = ["id_community = ?"];
@@ -114,14 +88,10 @@ function buildWhere(communityId, filters = {}) {
 
 export class IssueRepository {
   /**
-   * -----------------------------------------------------------------
-   * Método: countByCommunity
-   * Propósito: total de incidencias de una comunidad para la
-   * paginación (mismos filtros que el listado).
+   * Total de incidencias de una comunidad para la paginación (mismos filtros que el listado).
    * @param {number} communityId - `issues.id_community`.
    * @param {object} [filters] - Filtros validados.
    * @returns {Promise<number>} Cantidad de incidencias.
-   * -----------------------------------------------------------------
    */
   async countByCommunity(communityId, filters = {}) {
     const { clause, values } = buildWhere(communityId, filters);
@@ -131,10 +101,7 @@ export class IssueRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: findAllByCommunity
-   * Propósito: página de incidencias de una comunidad con filtros,
-   * ordenación y búsqueda.
+   * Página de incidencias de una comunidad con filtros, ordenación y búsqueda.
    * @param {number} communityId - `issues.id_community`.
    * @param {object} params - Paginación, orden y filtros.
    * @param {number} params.limit - Tamaño de página (1-100).
@@ -146,7 +113,6 @@ export class IssueRepository {
    * @param {string} [params.priority] - Prioridad.
    * @param {string} [params.category] - Categoría.
    * @returns {Promise<object[]>} Filas de `issues`.
-   * -----------------------------------------------------------------
    */
   async findAllByCommunity(communityId, { limit, offset, sort, order, ...filters }) {
     const { clause, values } = buildWhere(communityId, filters);
@@ -169,12 +135,9 @@ export class IssueRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: findById
-   * Propósito: detalle de una incidencia.
+   * Detalle de una incidencia.
    * @param {number} issueId - `issues.id_issue`.
    * @returns {Promise<null | object>} Fila o `null`.
-   * -----------------------------------------------------------------
    */
   async findById(issueId) {
     const query = `
@@ -188,10 +151,7 @@ export class IssueRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: create
-   * Propósito: alta de incidencia. El estado inicial es siempre
-   * `PENDING` (lo decide el servidor, no el cliente).
+   * Alta de incidencia.
    * @param {object} data - Datos ya validados por el servicio.
    * @param {number} data.communityId - Comunidad.
    * @param {number} data.reporterId - Autor (`req.user.id`).
@@ -202,7 +162,6 @@ export class IssueRepository {
    * @param {null | string} data.location - Ubicación o `null`.
    * @param {null | string} data.assignedTechnician - Técnico o `null`.
    * @returns {Promise<number>} `issues.id_issue` generado.
-   * -----------------------------------------------------------------
    */
   async create({
     communityId,
@@ -232,15 +191,11 @@ export class IssueRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: update
-   * Propósito: editar campos de una incidencia (lista blanca; el
-   * `status` no se toca aquí).
+   * Editar campos de una incidencia (lista blanca; el `status` no se toca aquí).
    * @param {number} issueId - `issues.id_issue`.
    * @param {object} fields - Campos ya validados.
    * @returns {Promise<number>} Filas afectadas (0 si no existe).
    * @throws {TypeError} Si un campo está fuera de la lista blanca.
-   * -----------------------------------------------------------------
    */
   async update(issueId, fields) {
     const entries = Object.entries(fields);
@@ -271,16 +226,11 @@ export class IssueRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: updateStatus
-   * Propósito: cambiar el estado y, solo al resolver, sellar
-   * `resolved_at`. En el resto de transiciones el valor anterior se
-   * conserva con `COALESCE`.
+   * Cambiar el estado y, solo al resolver, sellar `resolved_at`.
    * @param {number} issueId - `issues.id_issue`.
    * @param {string} status - `IssueStatus` destino.
    * @param {null | Date} resolvedAt - Fecha de resolución o `null`.
    * @returns {Promise<number>} Filas afectadas.
-   * -----------------------------------------------------------------
    */
   async updateStatus(issueId, status, resolvedAt) {
     const query = `
@@ -294,13 +244,9 @@ export class IssueRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: delete
-   * Propósito: eliminación física de una incidencia (endpoint de
-   * administración; solo el presidente de la comunidad).
+   * Eliminación física de una incidencia (endpoint de administración; solo el presidente de la comunidad).
    * @param {number} issueId - `issues.id_issue`.
    * @returns {Promise<number>} Filas afectadas (0 si no existe).
-   * -----------------------------------------------------------------
    */
   async delete(issueId) {
     const query = `
@@ -313,14 +259,9 @@ export class IssueRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: findUpdatesByIssueId
-   * Propósito: historial completo de una incidencia en orden
-   * cronológico (`GET /issues/:issueId/updates`), con el autor
-   * resuelto desde `users`.
+   * Historial completo de una incidencia en orden cronológico (`GET /issues/:issueId/updates`), con el autor resuelto desde `users`.
    * @param {number} issueId - `issues.id_issue`.
    * @returns {Promise<object[]>} Filas de `issue_updates`.
-   * -----------------------------------------------------------------
    */
   async findUpdatesByIssueId(issueId) {
     const query = `
@@ -335,13 +276,10 @@ export class IssueRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: findUpdateById
-   * Propósito: cargar una actualización recién creada (para el 201).
+   * Cargar una actualización recién creada (para el 201).
    * @param {number} id - `issue_updates.id_issue_update`.
    * @returns {Promise<object | undefined>} Fila con el autor o
    *   `undefined` si no existe.
-   * -----------------------------------------------------------------
    */
   async findUpdateById(id) {
     const query = `
@@ -356,16 +294,12 @@ export class IssueRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: createUpdate
-   * Propósito: insertar una actualización del historial (el autor es
-   * siempre el usuario autenticado; `created_at` lo pone la BD).
+   * Insertar una actualización del historial (el autor es siempre el usuario autenticado; `created_at` lo pone la BD).
    * @param {object} data - Datos ya validados por el servicio.
    * @param {number} data.issueId - `issues.id_issue`.
    * @param {number} data.userId - Autor (`req.user.id`).
    * @param {string} data.comment - Comentario (≤ 500).
    * @returns {Promise<number>} `issue_updates.id_issue_update`.
-   * -----------------------------------------------------------------
    */
   async createUpdate({ issueId, userId, comment }) {
     const query = `

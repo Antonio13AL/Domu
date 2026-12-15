@@ -1,34 +1,4 @@
-// =============================================================
 // Modelo de reservas de espacios comunes — validación de entrada.
-// =============================================================
-//
-// Dominio propio: `bookings`. Vive solo la forma de los datos y
-// las reglas de validación de los endpoints de reserva; sin
-// dependencias de Express ni de MySQL (el bloqueo de solapamiento
-// con `SELECT ... FOR UPDATE` es responsabilidad del repositorio
-// y del servicio).
-//
-// Reglas de negocio que aquí se fijan:
-//   · `space_name` 1-100 caracteres (columna `VARCHAR(100)`):
-//     identifica el espacio y es la clave de solapamiento junto
-//     con `booking_date`.
-//   · `booking_date` con formato `YYYY-MM-DD` y fecha de
-//     calendario real; sin fechas pasadas y sin más de 30 días
-//     de antelación.
-//   · `start_time`/`end_time` aceptan `HH:mm` o `HH:mm:ss` y se
-//     normalizan a `HH:mm:ss` (columnas `TIME`).
-//   · `start_time < end_time` y duración entre 30 minutos y
-//     4 horas (el CHECK `chk_bookings_time` de la base de datos
-//     solo garantiza el primer punto, la duración la fija aquí).
-//   · `status` no se acepta en el cuerpo de creación ni en el de
-//     edición: nace en `PENDING` y solo cambia por `PATCH
-//     /bookings/:bookingId/status`.
-//   · `id_community`, `id_user`, `reviewed_by` y `reviewed_at`
-//     son de servidor: nunca forman parte del cuerpo.
-//
-// La normalización de fechas y horas vive en `utils/datetime.js`,
-// compartida con reuniones y votaciones.
-// =============================================================
 
 import { isBookingStatus } from "../enums/State.js";
 import { formatDate, formatTime, normalizeDate, normalizeTime } from "../utils/datetime.js";
@@ -39,25 +9,14 @@ const MAX_LENGTHS = Object.freeze({
   text: 65535,
 });
 
-/**
- * -----------------------------------------------------------------
- * Constantes: límites temporales de una reserva
- * Propósito: fijar en el modelo los umbrales de negocio (duración
- * mínima y máxima, antelación máxima) para que servicio y tests
- * los compartan sin duplicar literales.
- * -----------------------------------------------------------------
- */
+/** Fijar en el modelo los umbrales de negocio (duración mínima y máxima, antelación máxima) para que servicio y tests los compartan sin duplicar literales. */
 export const BOOKING_MIN_DURATION_MINUTES = Object.freeze({ value: 30 });
 export const BOOKING_MAX_DURATION_MINUTES = Object.freeze({ value: 240 });
 export const BOOKING_MAX_ADVANCE_DAYS = Object.freeze({ value: 30 });
 
 /**
- * -----------------------------------------------------------------
- * Constante: BOOKING_CREATE_FIELDS
- * Propósito: campos que `POST /bookings/communities/:communityId`
- * acepta recibir. Los identificadores y el estado son de servidor.
+   * Campos que `POST /bookings/communities/:communityId` acepta recibir.
  * @type {Readonly<string[]>}
- * -----------------------------------------------------------------
  */
 export const BOOKING_CREATE_FIELDS = Object.freeze([
   "space_name",
@@ -68,12 +27,8 @@ export const BOOKING_CREATE_FIELDS = Object.freeze([
 ]);
 
 /**
- * -----------------------------------------------------------------
- * Constante: BOOKING_UPDATABLE_FIELDS
- * Propósito: campos que `PATCH /bookings/:bookingId` admite mientras
- * la reserva sigue en `PENDING`.
+   * Campos que `PATCH /bookings/:bookingId` admite mientras la reserva sigue en `PENDING`.
  * @type {Readonly<string[]>}
- * -----------------------------------------------------------------
  */
 export const BOOKING_UPDATABLE_FIELDS = Object.freeze([
   "space_name",
@@ -84,12 +39,8 @@ export const BOOKING_UPDATABLE_FIELDS = Object.freeze([
 ]);
 
 /**
- * -----------------------------------------------------------------
- * Constante: BOOKING_STATUS_CHANGE_VALUES
- * Propósito: estados que `PATCH /bookings/:bookingId/status` admite.
- * `PENDING` queda fuera: es el estado inicial, no una resolución.
+   * Estados que `PATCH /bookings/:bookingId/status` admite.
  * @type {Readonly<string[]>}
- * -----------------------------------------------------------------
  */
 export const BOOKING_STATUS_CHANGE_VALUES = Object.freeze([
   "CONFIRMED",
@@ -98,27 +49,20 @@ export const BOOKING_STATUS_CHANGE_VALUES = Object.freeze([
 ]);
 
 /**
- * -----------------------------------------------------------------
- * Función: isPlainObject
- * Propósito: comprobar que el cuerpo es un objeto JSON simple.
+   * Comprobar que el cuerpo es un objeto JSON simple.
  * @param {unknown} value - Valor a comprobar.
  * @returns {boolean} `true` si es un objeto no nulo no-array.
- * -----------------------------------------------------------------
  */
 function isPlainObject(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: pushUnknownFields
- * Propósito: acumular en `errors` los campos no permitidos
- * (defensa de mass assignment en el origen de los datos).
+   * Acumular en `errors` los campos no permitidos (defensa de mass assignment en el origen de los datos).
  * @param {object} body - Cuerpo ya comprobado.
  * @param {readonly string[]} allowed - Campos permitidos.
  * @param {string[]} errors - Acumulador de errores.
  * @returns {void}
- * -----------------------------------------------------------------
  */
 function pushUnknownFields(body, allowed, errors) {
   for (const key of Object.keys(body)) {
@@ -129,27 +73,19 @@ function pushUnknownFields(body, allowed, errors) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: toUtcDateString
- * Propósito: convertir un `Date` a `YYYY-MM-DD` en UTC, que es la
- * referencia con la que la API compara `booking_date`.
+   * Convertir un `Date` a `YYYY-MM-DD` en UTC, que es la referencia con la que la API compara `booking_date`.
  * @param {Date} date - Fecha a convertir.
  * @returns {string} Fecha en texto.
- * -----------------------------------------------------------------
  */
 function toUtcDateString(date) {
   return date.toISOString().slice(0, 10);
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: addUtcDays
- * Propósito: desplazar una fecha `YYYY-MM-DD` en días, para el
- * límite de antelación de 30 días.
+   * Desplazar una fecha `YYYY-MM-DD` en días, para el límite de antelación de 30 días.
  * @param {string} dateString - Fecha base.
  * @param {number} days - Días a sumar (puede ser negativo).
  * @returns {string} Fecha desplazada en `YYYY-MM-DD`.
- * -----------------------------------------------------------------
  */
 function addUtcDays(dateString, days) {
   const [year, month, day] = dateString.split("-").map(Number);
@@ -158,14 +94,9 @@ function addUtcDays(dateString, days) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: todayUtc
- * Propósito: fecha actual de referencia (`YYYY-MM-DD`, UTC). Es
- * parámetro opcional de los validadores para que los tests puedan
- * fijarla sin manipular el reloj del sistema.
+   * Fecha actual de referencia (`YYYY-MM-DD`, UTC).
  * @param {unknown} referenceDate - Fecha de referencia opcional.
  * @returns {string} Fecha de hoy.
- * -----------------------------------------------------------------
  */
 function todayUtc(referenceDate) {
   if (referenceDate instanceof Date) return toUtcDateString(referenceDate);
@@ -177,14 +108,10 @@ function todayUtc(referenceDate) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: durationInMinutes
- * Propósito: duración en minutos entre dos horas normalizadas
- * `HH:mm:ss`. Devuelve `null` si alguna no es válida.
+   * Duración en minutos entre dos horas normalizadas `HH:mm:ss`.
  * @param {string} startTime - Hora de inicio normalizada.
  * @param {string} endTime - Hora de fin normalizada.
  * @returns {null | number} Duración en minutos o `null`.
- * -----------------------------------------------------------------
  */
 function durationInMinutes(startTime, endTime) {
   const toMinutes = (time) => {
@@ -195,13 +122,10 @@ function durationInMinutes(startTime, endTime) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: validateSpaceName
- * Propósito: validar el espacio reservado (`VARCHAR(100)`).
+   * Validar el espacio reservado (`VARCHAR(100)`).
  * @param {unknown} value - Valor recibido.
  * @param {string[]} errors - Acumulador de errores.
  * @returns {void}
- * -----------------------------------------------------------------
  */
 function validateSpaceName(value, errors) {
   if (typeof value !== "string" || value.trim().length === 0) {
@@ -212,13 +136,10 @@ function validateSpaceName(value, errors) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: validateOptionalNotes
- * Propósito: validar las notas opcionales de tipo `TEXT`.
+   * Validar las notas opcionales de tipo `TEXT`.
  * @param {unknown} value - Valor recibido.
  * @param {string[]} errors - Acumulador de errores.
  * @returns {void}
- * -----------------------------------------------------------------
  */
 function validateOptionalNotes(value, errors) {
   if (value === undefined || value === null || value === "") return;
@@ -231,15 +152,11 @@ function validateOptionalNotes(value, errors) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: validateDateWindow
- * Propósito: aplicar las reglas de ventana de la reserva: sin
- * fechas pasadas y con un máximo de 30 días de antelación.
+   * Aplicar las reglas de ventana de la reserva: sin fechas pasadas y con un máximo de 30 días de antelación.
  * @param {string} bookingDate - Fecha ya normalizada.
  * @param {string} today - Fecha de referencia `YYYY-MM-DD`.
  * @param {string[]} errors - Acumulador de errores.
  * @returns {void}
- * -----------------------------------------------------------------
  */
 function validateDateWindow(bookingDate, today, errors) {
   if (bookingDate < today) {
@@ -252,15 +169,11 @@ function validateDateWindow(bookingDate, today, errors) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: validateTimeRange
- * Propósito: validar el par de horas, el orden `start < end` y la
- * duración admitida (30 minutos a 4 horas).
+   * Validar el par de horas, el orden `start < end` y la duración admitida (30 minutos a 4 horas).
  * @param {unknown} startValue - Hora de inicio recibida.
  * @param {unknown} endValue - Hora de fin recibida.
  * @param {string[]} errors - Acumulador de errores.
  * @returns {void}
- * -----------------------------------------------------------------
  */
 function validateTimeRange(startValue, endValue, errors) {
   const startTime = normalizeTime(startValue);
@@ -289,14 +202,11 @@ function validateTimeRange(startValue, endValue, errors) {
 
 export class BookingModel {
   /**
-   * -----------------------------------------------------------------
-   * Función: validateBookingCreate
-   * Propósito: validar `POST /bookings/communities/:communityId`.
+   * Validar `POST /bookings/communities/:communityId`.
    * @param {object} data - Cuerpo de la petición.
    * @param {string | Date} [referenceDate] - Fecha de referencia
    * (por defecto, hoy en UTC); existe para los tests.
    * @returns {string[]} Errores en español (vacío si es válido).
-   * -----------------------------------------------------------------
    */
   static validateBookingCreate(data, referenceDate) {
     const errors = [];
@@ -320,15 +230,11 @@ export class BookingModel {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Función: validateBookingUpdate
-   * Propósito: validar `PATCH /bookings/:bookingId` (edición mientras
-   * la reserva está en `PENDING`).
+   * Validar `PATCH /bookings/:bookingId` (edición mientras la reserva está en `PENDING`).
    * @param {object} data - Cuerpo de la petición.
    * @param {string | Date} [referenceDate] - Fecha de referencia
    * opcional, igual que en la creación.
    * @returns {string[]} Errores en español (vacío si es válido).
-   * -----------------------------------------------------------------
    */
   static validateBookingUpdate(data, referenceDate) {
     const errors = [];
@@ -372,14 +278,9 @@ export class BookingModel {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Función: validateBookingStatusChange
-   * Propósito: validar `PATCH /bookings/:bookingId/status`. Solo
-   * resoluciones (`CONFIRMED`, `CANCELLED`, `REJECTED`): el estado
-   * `PENDING` no se impone desde el cuerpo.
+   * Validar `PATCH /bookings/:bookingId/status`.
    * @param {object} data - Cuerpo de la petición.
    * @returns {string[]} Errores en español (vacío si es válido).
-   * -----------------------------------------------------------------
    */
   static validateBookingStatusChange(data) {
     const errors = [];
@@ -395,14 +296,9 @@ export class BookingModel {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Función: toSafeBooking
-   * Propósito: forma de respuesta de una reserva. No expone nada que
-   * no esté en la tabla `bookings`; `reviewed_by` se devuelve como
-   * identificador numérico o `null`.
+   * Forma de respuesta de una reserva.
    * @param {object} row - Fila de `bookings`.
    * @returns {object} Reserva segura.
-   * -----------------------------------------------------------------
    */
   static toSafeBooking(row) {
     if (!row) return null;

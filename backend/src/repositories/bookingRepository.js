@@ -1,29 +1,4 @@
   // =============================================================
-// Repositorio de reservas de espacios comunes — SQL parametrizado.
-// =============================================================
-//
-// Dominio propio: `bookings`. Implementa:
-//   · Listado paginado por comunidad y detalle por identificador.
-//   · Consulta de disponibilidad (lectura, sin bloqueo).
-//   · Comprobación de solapamiento con `SELECT ... FOR UPDATE`
-//     dentro de una transacción propia, para que dos peticiones
-//     simultáneas sobre la misma franja no creen dos reservas.
-//
-// Reglas aplicadas aquí:
-//   · Nunca se selecciona `*`: las columnas están explícitas.
-//   · Todas las consultas usan placeholders `?` con `pool.query()`
-//     o `connection.query()`.
-//   · `sort`/`order` no admiten parámetros en MySQL: se interpolan
-//     únicamente tras comprobarlos contra la lista blanca
-//     `BOOKING_SORT_FIELDS` y con la PK `id_booking` como desempate,
-//     para que la paginación sea estable.
-//   · Los comodines `%`/`_` de `search` se escapan para que la
-//     búsqueda literal no se convierta en un patrón accidental.
-//   · Solo bloquean la franja las reservas `PENDING` y `CONFIRMED`;
-//     `CANCELLED` y `REJECTED` son histórico y no cuentan.
-//   · El repositorio no decide reglas de negocio: devuelve filas y
-//     deja al servicio la traducción a `AppError`.
-// =============================================================
 
 import { pool } from "../config/database.js";
 import { BookingStatus } from "../enums/State.js";
@@ -36,8 +11,7 @@ const BOOKING_COLUMNS = `
 `;
 
 /**
- * Estados que ocupan una franja horaria. `CANCELLED` y `REJECTED`
- * liberan el espacio y no se tienen en cuenta en el solapamiento.
+   * Estados que ocupan una franja horaria.
  * @type {ReadonlyArray<string>}
  */
 export const BOOKING_BLOCKING_STATUS_VALUES = Object.freeze([
@@ -46,9 +20,7 @@ export const BOOKING_BLOCKING_STATUS_VALUES = Object.freeze([
 ]);
 
 /**
- * Campos que puede ordenar el listado de reservas. Son nombres de
- * columna reales, por lo que el servicio los pasa tal cual al
- * repositorio.
+   * Campos que puede ordenar el listado de reservas.
  * @type {ReadonlyArray<string>}
  */
 export const BOOKING_SORT_FIELDS = Object.freeze([
@@ -74,24 +46,16 @@ const UPDATABLE_COLUMNS = Object.freeze(
 );
 
 /**
- * -----------------------------------------------------------------
- * Función: escapeLike
- * Propósito: escapar los comodines de `LIKE` para que el texto se
- * busque literalmente (MySQL usa `\` como escape por defecto).
+   * Escapar los comodines de `LIKE` para que el texto se busque literalmente (MySQL usa `\` como escape por defecto).
  * @param {string} value - Texto del usuario.
  * @returns {string} Patrón apto para `LIKE ?`.
- * -----------------------------------------------------------------
  */
 function escapeLike(value) {
   return value.replace(/[\\%_]/g, "\\$&");
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: buildBookingWhere
- * Propósito: montar el `WHERE` del listado de reservas de una
- * comunidad. La comunidad es obligatoria: el listado nunca cruza
- * comunidades.
+   * Montar el `WHERE` del listado de reservas de una comunidad.
  * @param {number} communityId - `bookings.id_community`.
  * @param {object} [filters] - Filtros ya validados por el servicio.
  * @param {string} [filters.status] - `BookingStatus`.
@@ -102,7 +66,6 @@ function escapeLike(value) {
  * @param {string} [filters.date_to] - Fecha máxima (`YYYY-MM-DD`).
  * @param {string} [filters.search] - Texto (≤ 100) en espacio o notas.
  * @returns {{ clause: string, values: unknown[] }} SQL y valores.
- * -----------------------------------------------------------------
  */
 function buildBookingWhere(communityId, filters = {}) {
   const clauses = ["id_community = ?"];
@@ -148,15 +111,10 @@ function buildBookingWhere(communityId, filters = {}) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: buildUpdateSet
- * Propósito: convertir campos ya normalizados en la cláusula `SET`
- * con sus placeholders, ignorando cualquier clave fuera de la lista
- * blanca de columnas editables.
+   * Convertir campos ya normalizados en la cláusula `SET` con sus placeholders, ignorando cualquier clave fuera de la lista blanca de columnas editables.
  * @param {object} fields - Campos normalizados por el servicio.
  * @returns {{ clause: string, values: unknown[], keys: string[] }}
  *   SQL, valores y claves efectivamente escritas.
- * -----------------------------------------------------------------
  */
 function buildUpdateSet(fields) {
   const keys = Object.keys(fields).filter((key) => UPDATABLE_COLUMNS.has(key));
@@ -166,13 +124,10 @@ function buildUpdateSet(fields) {
 
 export class BookingRepository {
   /**
-   * -----------------------------------------------------------------
-   * Método: countByCommunity
-   * Propósito: total de reservas de una comunidad para paginar.
+   * Total de reservas de una comunidad para paginar.
    * @param {number} communityId - `bookings.id_community`.
    * @param {object} [filters] - Filtros validados.
    * @returns {Promise<number>} Cantidad de reservas.
-   * -----------------------------------------------------------------
    */
   async countByCommunity(communityId, filters = {}) {
     const { clause, values } = buildBookingWhere(communityId, filters);
@@ -182,9 +137,7 @@ export class BookingRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: findByCommunityId
-   * Propósito: página de reservas de una comunidad.
+   * Página de reservas de una comunidad.
    * @param {number} communityId - `bookings.id_community`.
    * @param {object} params - Paginación, orden y filtros.
    * @param {number} params.limit - Tamaño de página.
@@ -192,7 +145,6 @@ export class BookingRepository {
    * @param {string} [params.sort] - Campo de la lista blanca.
    * @param {"asc" | "desc"} [params.order] - Sentido del orden.
    * @returns {Promise<object[]>} Filas de `bookings`.
-   * -----------------------------------------------------------------
    */
   async findByCommunityId(communityId, { limit, offset, sort, order, ...filters }) {
     const { clause, values } = buildBookingWhere(communityId, filters);
@@ -211,12 +163,9 @@ export class BookingRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: findById
-   * Propósito: detalle de una reserva.
+   * Detalle de una reserva.
    * @param {number} bookingId - `bookings.id_booking`.
    * @returns {Promise<null | object>} Fila o `null`.
-   * -----------------------------------------------------------------
    */
   async findById(bookingId) {
     const query = `
@@ -230,12 +179,7 @@ export class BookingRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: findAvailability
-   * Propósito: franjas ocupadas de un espacio en una fecha (lectura
-   * sin bloqueo) para que el servicio calcule la disponibilidad.
-   * Solo devuelve reservas que ocupan la franja
-   * (`PENDING`/`CONFIRMED`).
+   * Franjas ocupadas de un espacio en una fecha (lectura sin bloqueo) para que el servicio calcule la disponibilidad.
    * @param {object} input - Datos de la consulta.
    * @param {number} input.communityId - `bookings.id_community`.
    * @param {string} input.spaceName - Espacio exacto.
@@ -243,7 +187,6 @@ export class BookingRepository {
    * @param {number} [input.excludeBookingId] - Reserva que no debe
    * contarse (al editar la propia reserva).
    * @returns {Promise<object[]>} Reservas ocupadas, por hora de inicio.
-   * -----------------------------------------------------------------
    */
   async findAvailability({ communityId, spaceName, bookingDate, excludeBookingId = null }) {
     const values = [communityId, spaceName, bookingDate, ...BOOKING_BLOCKING_STATUS_VALUES];
@@ -269,13 +212,7 @@ export class BookingRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: findOverlapsForUpdate
-   * Propósito: localizar reservas que se solapan con una franja y
-   * bloquearlas (`SELECT ... FOR UPDATE`). Debe invocarse con una
-   * conexión dentro de una transacción abierta; el bloqueo por rango
-   * sobre `idx_bookings_community_date_space_status` impide que otra
-   * petición inserte la misma franja mientras se decide.
+   * Localizar reservas que se solapan con una franja y bloquearlas (`SELECT ...
    * @param {import("mysql2/promise").PoolConnection} connection -
    * Conexión con transacción iniciada.
    * @param {object} input - Franja a comprobar.
@@ -287,7 +224,6 @@ export class BookingRepository {
    * @param {number} [input.excludeBookingId] - Reserva excluida
    * (edición de la propia reserva).
    * @returns {Promise<object[]>} Reservas solapadas y bloqueadas.
-   * -----------------------------------------------------------------
    */
   async findOverlapsForUpdate(
     connection,
@@ -336,11 +272,7 @@ export class BookingRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: createBooking
-   * Propósito: insertar una reserva nueva en estado inicial
-   * `PENDING`. Acepta una conexión para participar en la transacción
-   * de `createWithOverlapCheck`.
+   * Insertar una reserva nueva en estado inicial `PENDING`.
    * @param {import("mysql2/promise").PoolConnection} connection -
    * Conexión con transacción iniciada.
    * @param {object} fields - Datos ya normalizados.
@@ -352,7 +284,6 @@ export class BookingRepository {
    * @param {string} fields.endTime - Fin (`HH:mm:ss`).
    * @param {null | string} [fields.notes] - Notas opcionales.
    * @returns {Promise<number>} `bookings.id_booking` generado.
-   * -----------------------------------------------------------------
    */
   async createBooking(
     connection,
@@ -395,17 +326,10 @@ export class BookingRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: createWithOverlapCheck
-   * Propósito: crear una reserva comprobando el solapamiento dentro
-   * de una única transacción. Primero bloquea las reservas que
-   * ocupan la franja; si hay alguna, hace `rollback` y devuelve los
-   * conflictos para que el servicio decida el error (409). Si no,
-   * inserta y confirma.
+   * Crear una reserva comprobando el solapamiento dentro de una única transacción.
    * @param {object} fields - Datos ya normalizados.
    * @returns {Promise<{ idBooking: null | number, conflicts: object[] }>}
    *   Identificador creado y conflictos detectados (vacío si se creó).
-   * -----------------------------------------------------------------
    */
   async createWithOverlapCheck(fields) {
     const connection = await pool.getConnection();
@@ -448,18 +372,13 @@ export class BookingRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * El método es: countSpaceWeekBookings
-   * Su propósito: contar las reservas activas (no canceladas ni
-   * rechazadas) de un espacio en una semana ISO, para aplicar el
-   * cupo `spaces.weekly_quota` en `POST /bookings`.
+   * Su propósito: contar las reservas activas (no canceladas ni rechazadas) de un espacio en una semana ISO, para aplicar el cupo `spaces.weekly_quota` en `POST /bookings`.
    * @param {object} params - Parámetros ya validados.
    * @param {number} params.idCommunity - Comunidad.
    * @param {string} params.spaceName - Nombre del espacio.
    * @param {string} params.from - Lunes `YYYY-MM-DD`.
    * @param {string} params.to - Domingo `YYYY-MM-DD`.
    * @returns {Promise<number>} Reservas que consumen cupo.
-   * -----------------------------------------------------------------
    */
   async countSpaceWeekBookings({ idCommunity, spaceName, from, to }) {
     const query = `
@@ -475,36 +394,17 @@ export class BookingRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: updateBooking
-   * Propósito: actualizar los campos editables de una reserva en una
-   * sola sentencia (la lista blanca vive en `buildUpdateSet`; el
-   * servicio valida el estado). Cuando además hay que aplicar la
-   * regla de solapamiento se usa `updateWithOverlapCheck`, que corre
-   * este mismo `SET` dentro de su transacción.
+   * Actualizar los campos editables de una reserva en una sola sentencia (la lista blanca vive en `buildUpdateSet`; el servicio valida el estado).
    * @param {number} bookingId - `bookings.id_booking`.
    * @param {object} fields - Campos normalizados.
    * @returns {Promise<number>} Filas afectadas.
-   * -----------------------------------------------------------------
    */
   async updateBooking(bookingId, fields) {
     return this.#applyUpdate(pool, bookingId, fields);
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: updateWithOverlapCheck
-   * Propósito: editar una reserva comprobando el solapamiento dentro
-   * de la misma transacción que la escritura. Es la vía que usa el
-   * servicio para `PATCH /bookings/:bookingId`: primero candada la
-   * comunidad, después bloquea las franjas que se crucen con la nueva
-   * (excluyendo la propia reserva) y solo entonces escribe. Si hay
-   * alguna, hace `rollback` y devuelve los conflictos para que el
-   * servicio responda 409.
-   *
-   * Sin el candado de comunidad, dos ediciones simultáneas de
-   * reservas distintas hacia la misma franja leerían ambas antes de
-   * escribir, no se verían y las dos se aplicarían.
+   * Editar una reserva comprobando el solapamiento dentro de la misma transacción que la escritura.
    * @param {object} input - Edición completa.
    * @param {number} input.bookingId - Reserva que se edita.
    * @param {number} input.communityId - `bookings.id_community`.
@@ -515,7 +415,6 @@ export class BookingRepository {
    * @param {object} input.fields - Columnas a escribir (lista blanca).
    * @returns {Promise<{ updated: number, conflicts: object[] }>}
    *   Filas afectadas y conflictos detectados (vacío si se escribió).
-   * -----------------------------------------------------------------
    */
   async updateWithOverlapCheck({
     bookingId,
@@ -560,24 +459,11 @@ export class BookingRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: #lockCommunity
-   * Propósito: serializar las escrituras que luego comprueban el
-   * solapamiento de una comunidad sobre su fila.
-   *
-   * Sin este candado, dos transacciones simultáneas que llegan con la
-   * franja libre toman ambas el *gap lock* del índice (los *gap locks*
-   * son compatibles entre sí) y, al insertar o al actualizar, cada una
-   * espera el lock de la otra: InnoDB mata a una con
-   * `ER_LOCK_DEADLOCK` y la API devolvería 500 en lugar del 409. Con
-   * el candado, la segunda transacción espera a que la primera
-   * confirme, relee la franja, encuentra el cambio recién hecho y
-   * responde 409 sin interbloqueo.
+   * Serializar las escrituras que luego comprueban el solapamiento de una comunidad sobre su fila.
    * @param {import("mysql2/promise").PoolConnection} connection -
    * Conexión con transacción iniciada.
    * @param {number} communityId - `communities.id_community`.
    * @returns {Promise<void>}
-   * -----------------------------------------------------------------
    */
   async #lockCommunity(connection, communityId) {
     await connection.query(
@@ -587,16 +473,11 @@ export class BookingRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: #applyUpdate
-   * Propósito: ejecutar el `UPDATE` de una reserva sobre el executor
-   * indicado (la conexión de una transacción o el pool compartido),
-   * con la lista blanca de columnas de `buildUpdateSet`.
+   * Ejecutar el `UPDATE` de una reserva sobre el executor indicado (la conexión de una transacción o el pool compartido), con la lista blanca de columnas de `buildUpdateSet`.
    * @param {{ query: Function }} executor - Conexión o pool.
    * @param {number} bookingId - `bookings.id_booking`.
    * @param {object} fields - Campos normalizados.
    * @returns {Promise<number>} Filas afectadas.
-   * -----------------------------------------------------------------
    */
   async #applyUpdate(executor, bookingId, fields) {
     const { clause, values, keys } = buildUpdateSet(fields);
@@ -608,18 +489,13 @@ export class BookingRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: changeStatus
-   * Propósito: resolver una reserva (`CONFIRMED`, `CANCELLED` o
-   * `REJECTED`) y dejar rastro de quién y cuándo la revisó. La
-   * transición válida la decide el servicio.
+   * Resolver una reserva (`CONFIRMED`, `CANCELLED` o `REJECTED`) y dejar rastro de quién y cuándo la revisó.
    * @param {number} bookingId - `bookings.id_booking`.
    * @param {object} input - Resolución.
    * @param {string} input.status - `BookingStatus`.
    * @param {null | number} [input.reviewedBy] - Presidente que
    * resuelve; `null` cuando el propio vecino cancela.
    * @returns {Promise<number>} Filas afectadas.
-   * -----------------------------------------------------------------
    */
   async changeStatus(bookingId, { status, reviewedBy = null }) {
     const query = `

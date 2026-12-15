@@ -1,15 +1,4 @@
-// =============================================================
 // Controlador de votaciones.
-// =============================================================
-//
-// Extrae `req.params`, `req.query`, `req.body` y `req.user`, llama
-// al servicio y responde con:
-//
-//   { "status": "success", "data": { ... } }
-//
-// Los errores se delegan en `next(error)` para que los traduzca el
-// `errorHandler` global.
-// =============================================================
 
 import { VoteService } from "../services/voteService.js";
 
@@ -20,9 +9,6 @@ export class VoteController {
     this.#voteService = new VoteService();
   }
 
-  /**
-   * GET /api/v1/votes/meetings/:meetingId — 200 con el listado y la paginación.
-   */
   listVotes = async (req, res, next) => {
     try {
       const { votes, pagination } = await this.#voteService.listVotes(
@@ -40,9 +26,6 @@ export class VoteController {
     }
   };
 
-  /**
-   * POST /api/v1/votes/meetings/:meetingId — 201 con la votación creada.
-   */
   createVote = async (req, res, next) => {
     try {
       const { vote } = await this.#voteService.createVote(
@@ -60,9 +43,6 @@ export class VoteController {
     }
   };
 
-  /**
-   * GET /api/v1/votes/:voteId — 200 con el detalle.
-   */
   getVote = async (req, res, next) => {
     try {
       const { vote } = await this.#voteService.getVote(req.params.voteId, req.user.id);
@@ -76,9 +56,6 @@ export class VoteController {
     }
   };
 
-  /**
-   * PATCH /api/v1/votes/:voteId — 200 con la votación actualizada.
-   */
   updateVote = async (req, res, next) => {
     try {
       const { vote } = await this.#voteService.updateVote(
@@ -96,9 +73,6 @@ export class VoteController {
     }
   };
 
-  /**
-   * PATCH /api/v1/votes/:voteId/status — 200 con la votación actualizada.
-   */
   changeVoteStatus = async (req, res, next) => {
     try {
       const { vote } = await this.#voteService.changeVoteStatus(
@@ -116,9 +90,6 @@ export class VoteController {
     }
   };
 
-  /**
-   * POST /api/v1/votes/:voteId/responses — 201 con el voto registrado.
-   */
   castVote = async (req, res, next) => {
     try {
       const { response } = await this.#voteService.castVote(
@@ -136,9 +107,6 @@ export class VoteController {
     }
   };
 
-  /**
-   * GET /api/v1/votes/:voteId/results — 200 con los resultados.
-   */
   getResults = async (req, res, next) => {
     try {
       // El servicio devuelve el recuento completo:

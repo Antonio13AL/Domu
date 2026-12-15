@@ -1,37 +1,10 @@
-// =============================================================
 // Punto de entrada del backend Domu.
-// =============================================================
-//
-// Uso:
-//   npm run dev     (node --watch server.js)
-//   npm start       (node server.js)
-//
-// Secuencia de arranque:
-//   1. `loadEnv()` valida las 16 variables de `.env.example`.
-//      Si falta o sobra algo, el proceso termina con código 1 y un
-//      mensaje en español sin stack trace.
-//   2. `checkDatabaseConnection()` comprueba que MySQL responde
-//      (código `DATABASE_UNAVAILABLE` si no).
-//   3. Se carga la aplicación (`src/app.js`) y se abre el puerto HTTP.
-// =============================================================
 
 /**
- * -----------------------------------------------------------------
- * Función: listen
- * Propósito: abre el servidor HTTP devolviendo una promesa, para
- * poder tratar los errores de arranque (p. ej. puerto ocupado) con el
- * mismo flujo que el resto de fallos.
- *
- * IMPORTANTE: no se pasa callback a `app.listen()`. Express registra
- * ese callback también como oyente de `error` (lo envuelve en `once`
- * y lo invoca con el error como primer argumento), por lo que con un
- * callback la promesa se resolvería incluso cuando el bind falla y el
- * `reject` posterior llegaría tarde. Se usan los eventos `listening`
- * y `error` de forma explícita.
+   * Abre el servidor HTTP devolviendo una promesa, para poder tratar los errores de arranque (p.
  * @param {object} app - Aplicación Express.
  * @param {number} port - Puerto a escuchar.
  * @returns {Promise<object>} Servidor HTTP de Node.
- * -----------------------------------------------------------------
  */
 function listen(app, port) {
   return new Promise((resolve, reject) => {

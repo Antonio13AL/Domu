@@ -1,30 +1,4 @@
-// =============================================================
 // Servicio de votaciones
-// =============================================================
-//
-// Dominio propio: `votes` y `vote_responses`. Las reglas de
-// reuniones y asistencia viven en `meetingService.js`; la pertenencia
-// a la comunidad y el rol se delegan en `MembershipService`.
-//
-// Reglas de negocio aplicadas aquí:
-//
-//   · Creación: solo en una reunión `SCHEDULED` o `IN_PROGRESS`; si
-//     la reunión ya terminó o se canceló responde 409.
-//   · Edición: solo mientras la votación está en `DRAFT`.
-//   · Transiciones: `DRAFT → OPEN → CLOSED`, sin vuelta atrás;
-//     cualquier otra salta 409.
-//   · Apertura: exige `opens_at` y `closes_at` definidos, una
-//     reunión activa y una ventana que aún no haya vencido.
-//   · Ventana: el par tiene que llegar completo y en orden, tanto en
-//     el cuerpo como en el resultado de combinarlo con la fila.
-//   · Votación: solo con estado `OPEN` y dentro de la ventana; un
-//     segundo voto devuelve 409 (más la clave única como red final).
-//   · Resultados: el presidente los ve siempre; el vecino solo cuando
-//     la votación está `CLOSED`.
-//
-// Sin objetos `req`/`res` y sin SQL: todo se delega en los
-// repositorios.
-// =============================================================
 
 import { AppError } from "../utils/AppError.js";
 import { Role } from "../enums/Role.js";
@@ -42,12 +16,8 @@ import { VoteRepository } from "../repositories/voteRepository.js";
 import { MembershipService } from "./membershipService.js";
 
 /**
- * -----------------------------------------------------------------
- * Constante: VOTE_TRANSITIONS
- * Propósito: transiciones de estado admitidas en una votación. Un
- * borrador se abre y una abierta se cierra; no hay vuelta atrás.
+   * Transiciones de estado admitidas en una votación.
  * @type {Readonly<Record<string, readonly string[]>>}
- * -----------------------------------------------------------------
  */
 const VOTE_TRANSITIONS = Object.freeze({
   [VoteStatus.DRAFT]: [VoteStatus.OPEN],
@@ -56,12 +26,8 @@ const VOTE_TRANSITIONS = Object.freeze({
 });
 
 /**
- * -----------------------------------------------------------------
- * Constante: ACTIVE_MEETING_STATES
- * Propósito: estados de la reunión en los que admite nuevas
- * votaciones o puede abrirse una existente.
+   * Estados de la reunión en los que admite nuevas votaciones o puede abrirse una existente.
  * @type {ReadonlyArray<string>}
- * -----------------------------------------------------------------
  */
 const ACTIVE_MEETING_STATES = Object.freeze([
   MeetingStatus.SCHEDULED,
@@ -83,15 +49,12 @@ export class VoteService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: #parseId
-   * Propósito: convertir un segmento de ruta en identificador válido.
+   * Convertir un segmento de ruta en identificador válido.
    * @param {unknown} value - Valor de `req.params`.
    * @param {string} field - Nombre del parámetro (para el mensaje).
    * @param {string} label - Nombre visible del recurso.
    * @returns {number} Identificador positivo.
    * @throws {AppError} 400 si el identificador no es numérico.
-   * -----------------------------------------------------------------
    */
   #parseId(value, field, label) {
     const raw = typeof value === "string" ? value.trim() : "";
@@ -108,13 +71,10 @@ export class VoteService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: #loadMeeting
-   * Propósito: recuperar la reunión padre o fallar con 404.
+   * Recuperar la reunión padre o fallar con 404.
    * @param {number} meetingId - `meetings.id_meeting`.
    * @returns {Promise<object>} Fila de `meetings`.
    * @throws {AppError} 404 si no existe.
-   * -----------------------------------------------------------------
    */
   async #loadMeeting(meetingId) {
     const meeting = await this.#meetingRepository.findById(meetingId);
@@ -127,13 +87,10 @@ export class VoteService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: #loadVote
-   * Propósito: recuperar una votación con su reunión o fallar 404.
+   * Recuperar una votación con su reunión o fallar 404.
    * @param {number} voteId - `votes.id_vote`.
    * @returns {Promise<object>} Fila con la votación y su comunidad.
    * @throws {AppError} 404 si no existe.
-   * -----------------------------------------------------------------
    */
   async #loadVote(voteId) {
     const vote = await this.#voteRepository.findByIdWithMeeting(voteId);
@@ -146,14 +103,10 @@ export class VoteService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: #assertActiveMeeting
-   * Propósito: impedir crear o abrir votaciones sobre una reunión que
-   * ya terminó o se canceló.
+   * Impedir crear o abrir votaciones sobre una reunión que ya terminó o se canceló.
    * @param {object} meeting - Fila de `meetings`.
    * @returns {void}
    * @throws {AppError} 409 si la reunión no está activa.
-   * -----------------------------------------------------------------
    */
   #assertActiveMeeting(meeting) {
     if (!ACTIVE_MEETING_STATES.includes(meeting.state)) {
@@ -164,16 +117,12 @@ export class VoteService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: listVotes
-   * Propósito: listado paginado de votaciones de una reunión
-   * (`GET /votes/meetings/:meetingId`).
+   * Listado paginado de votaciones de una reunión (`GET /votes/meetings/:meetingId`).
    * @param {unknown} meetingId - `req.params.meetingId`.
    * @param {object} query - `req.query`.
    * @param {number} requesterId - `req.user.id`.
    * @returns {Promise<{ votes: object[], pagination: object }>}
    * @throws {AppError} 400, 403 o 404.
-   * -----------------------------------------------------------------
    */
   async listVotes(meetingId, query = {}, requesterId) {
     const id = this.#parseId(meetingId, "meetingId", "reunión");
@@ -198,16 +147,12 @@ export class VoteService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: createVote
-   * Propósito: crear una votación en borrador
-   * (`POST /votes/meetings/:meetingId`).
+   * Crear una votación en borrador (`POST /votes/meetings/:meetingId`).
    * @param {unknown} meetingId - `req.params.meetingId`.
    * @param {object} input - `req.body`.
    * @param {number} requesterId - `req.user.id`.
    * @returns {Promise<{ vote: object }>} Recién creada (`DRAFT`).
    * @throws {AppError} 400, 403, 404 o 409.
-   * -----------------------------------------------------------------
    */
   async createVote(meetingId, input, requesterId) {
     const id = this.#parseId(meetingId, "meetingId", "reunión");
@@ -243,14 +188,11 @@ export class VoteService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: getVote
-   * Propósito: detalle de una votación (`GET /votes/:voteId`).
+   * Detalle de una votación (`GET /votes/:voteId`).
    * @param {unknown} voteId - `req.params.voteId`.
    * @param {number} requesterId - `req.user.id`.
    * @returns {Promise<{ vote: object }>}
    * @throws {AppError} 400, 403 o 404.
-   * -----------------------------------------------------------------
    */
   async getVote(voteId, requesterId) {
     const id = this.#parseId(voteId, "voteId", "votación");
@@ -261,15 +203,12 @@ export class VoteService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: updateVote
-   * Propósito: editar una votación en borrador (`PATCH /votes/:voteId`).
+   * Editar una votación en borrador (`PATCH /votes/:voteId`).
    * @param {unknown} voteId - `req.params.voteId`.
    * @param {object} input - `req.body`.
    * @param {number} requesterId - `req.user.id`.
    * @returns {Promise<{ vote: object }>} Votación actualizada.
    * @throws {AppError} 400, 403, 404 o 409.
-   * -----------------------------------------------------------------
    */
   async updateVote(voteId, input, requesterId) {
     const id = this.#parseId(voteId, "voteId", "votación");
@@ -331,16 +270,12 @@ export class VoteService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: changeVoteStatus
-   * Propósito: abrir o cerrar una votación
-   * (`PATCH /votes/:voteId/status`).
+   * Abrir o cerrar una votación (`PATCH /votes/:voteId/status`).
    * @param {unknown} voteId - `req.params.voteId`.
    * @param {object} input - `req.body`.
    * @param {number} requesterId - `req.user.id`.
    * @returns {Promise<{ vote: object }>} Votación actualizada.
    * @throws {AppError} 400, 403, 404 o 409.
-   * -----------------------------------------------------------------
    */
   async changeVoteStatus(voteId, input, requesterId) {
     const id = this.#parseId(voteId, "voteId", "votación");
@@ -395,16 +330,12 @@ export class VoteService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: castVote
-   * Propósito: emitir el voto del propio vecino
-   * (`POST /votes/:voteId/responses`).
+   * Emitir el voto del propio vecino (`POST /votes/:voteId/responses`).
    * @param {unknown} voteId - `req.params.voteId`.
    * @param {object} input - `req.body`.
    * @param {number} requesterId - `req.user.id`.
    * @returns {Promise<{ response: object }>} Voto registrado.
    * @throws {AppError} 400, 403, 404 o 409 (voto único o ventana).
-   * -----------------------------------------------------------------
    */
   async castVote(voteId, input, requesterId) {
     const id = this.#parseId(voteId, "voteId", "votación");
@@ -449,16 +380,11 @@ export class VoteService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: getResults
-   * Propósito: resultados de una votación (`GET /votes/:voteId/results`).
-   * El presidente los ve siempre; el vecino solo con la votación
-   * cerrada.
+   * Resultados de una votación (`GET /votes/:voteId/results`).
    * @param {unknown} voteId - `req.params.voteId`.
    * @param {number} requesterId - `req.user.id`.
    * @returns {Promise<{ vote: object, results: object, total_responses: number }>}
    * @throws {AppError} 400, 403 o 404.
-   * -----------------------------------------------------------------
    */
   async getResults(voteId, requesterId) {
     const id = this.#parseId(voteId, "voteId", "votación");

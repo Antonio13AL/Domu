@@ -1,6 +1,4 @@
-// =============================================================
 // Rutas de autenticación — prefijo `/api/v1/auth`.
-// =============================================================
 //
 // | Método | Ruta                | Rol         | Descripción                  |
 // | ------ | ------------------- | ----------- | ---------------------------- |
@@ -9,11 +7,6 @@
 // | GET    | /auth/me            | Autenticado | Perfil y comunidades         |
 // | PATCH  | /auth/me            | Autenticado | Edición de datos personales  |
 // | PATCH  | /auth/me/password   | Autenticado | Cambio de contraseña         |
-//
-// Sin lógica de negocio: solo middlewares (rate limit y
-// autenticación) y controlador. El rate limit va antes del
-// controlador para que ni siquiera se evalúe la petición.
-// =============================================================
 
 import { Router } from "express";
 

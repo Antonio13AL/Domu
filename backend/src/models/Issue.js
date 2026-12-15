@@ -1,28 +1,4 @@
-// =============================================================
 // Modelo de incidencia
-// =============================================================
-//
-// Sin dependencias de Express ni de MySQL: solo define la forma de
-// los datos y las reglas de validación de los endpoints de
-// incidencias.
-//
-// Reglas de negocio que aquí se fijan:
-//   · `title` obligatorio, 1-200 caracteres (columna
-//     `issues.title VARCHAR(200)`).
-//   · `description` obligatoria, 1-5000 caracteres (columna
-//     `issues.description TEXT`).
-//   · `category` opcional y anulable, contra `IssueCategory`.
-//   · `priority` opcional (por defecto `MEDIUM`), contra
-//     `IssuePriority`.
-//   · `status` solo en `PATCH /issues/:issueId/status`, contra
-//     `IssueStatus` y la máquina de transiciones
-//     `ISSUE_TRANSITIONS`.
-//   · El historial (`issue_updates`): `comment` obligatorio de
-//     1-500 caracteres; el alta es de solo inserción.
-//   · Ninguna operación admite campos fuera de la lista blanca
-//     (anti mass-assignment): `id_user`, `id_community`,
-//     `resolved_at` y el propio `status` los decide el servidor.
-// =============================================================
 
 import {
   isIssueCategory,
@@ -43,12 +19,8 @@ const MAX_LENGTHS = Object.freeze({
 });
 
 /**
- * -----------------------------------------------------------------
- * Constante: ISSUE_SORT_FIELDS
- * Propósito: lista blanca de ordenación del listado de incidencias
- * (`parseSort` la exige como array).
+   * Lista blanca de ordenación del listado de incidencias (`parseSort` la exige como array).
  * @type {Readonly<string[]>}
- * -----------------------------------------------------------------
  */
 export const ISSUE_SORT_FIELDS = Object.freeze([
   "created_at",
@@ -59,13 +31,8 @@ export const ISSUE_SORT_FIELDS = Object.freeze([
 ]);
 
 /**
- * -----------------------------------------------------------------
- * Constante: ISSUE_WRITABLE_FIELDS
- * Propósito: campos que el alta y la edición admiten. Todo lo
- * demás (`status`, `id_user`, `resolved_at`…) se rechaza con
- * 400 para evitar mass-assignment.
+   * Campos que el alta y la edición admiten.
  * @type {Readonly<string[]>}
- * -----------------------------------------------------------------
  */
 export const ISSUE_WRITABLE_FIELDS = Object.freeze([
   "title",
@@ -77,34 +44,20 @@ export const ISSUE_WRITABLE_FIELDS = Object.freeze([
 ]);
 
 /**
- * Constante: ISSUE_ASSIGN_FIELDS
- * Propósito: único campo que admite
- * `PATCH /issues/:issueId/assign`.
+   * Único campo que admite `PATCH /issues/:issueId/assign`.
  * @type {Readonly<string[]>}
- * -----------------------------------------------------------------
  */
 export const ISSUE_ASSIGN_FIELDS = Object.freeze(["assigned_technician"]);
 
 /**
- * -----------------------------------------------------------------
- * Constante: ISSUE_UPDATE_WRITABLE_FIELDS
- * Propósito: único campo que admite el alta de historial
- * (`POST /issues/:issueId/updates`). El resto lo fija el servidor
- * (`id_issue`, `id_user`, `created_at`).
+   * Único campo que admite el alta de historial (`POST /issues/:issueId/updates`).
  * @type {Readonly<string[]>}
- * -----------------------------------------------------------------
  */
 export const ISSUE_UPDATE_WRITABLE_FIELDS = Object.freeze(["comment"]);
 
 /**
- * -----------------------------------------------------------------
- * Constante: ISSUE_TRANSITIONS
- * Propósito: máquina de transiciones de estado.
- *   PENDING     → IN_PROGRESS | REJECTED
- *   IN_PROGRESS → RESOLVED | REJECTED
- *   RESOLVED y REJECTED son estados finales.
+   * Máquina de transiciones de estado.
  * @type {Readonly<Record<string, readonly string[]>>}
- * -----------------------------------------------------------------
  */
 export const ISSUE_TRANSITIONS = Object.freeze({
   PENDING: Object.freeze(["IN_PROGRESS", "REJECTED"]),
@@ -119,7 +72,7 @@ function isPlainObject(value) {
 }
 
 /**
- * Valida `title` (obligatorio y con longitud máxima).
+   * Valida `title` (obligatorio y con longitud máxima).
  * @param {unknown} raw - Valor recibido.
  * @param {string[]} errors - Acumulador de errores.
  */
@@ -134,7 +87,7 @@ function validateTitle(raw, errors) {
 }
 
 /**
- * Valida `description` (obligatoria y con longitud máxima).
+   * Valida `description` (obligatoria y con longitud máxima).
  * @param {unknown} raw - Valor recibido.
  * @param {string[]} errors - Acumulador de errores.
  */
@@ -149,7 +102,7 @@ function validateDescription(raw, errors) {
 }
 
 /**
- * Valida `category` (opcional y anulable).
+   * Valida `category` (opcional y anulable).
  * @param {unknown} raw - Valor recibido.
  * @param {string[]} errors - Acumulador de errores.
  */
@@ -161,7 +114,7 @@ function validateCategory(raw, errors) {
 }
 
 /**
- * Valida `priority` (opcional; el alta aplica `MEDIUM`).
+   * Valida `priority` (opcional; el alta aplica `MEDIUM`).
  * @param {unknown} raw - Valor recibido.
  * @param {string[]} errors - Acumulador de errores.
  */
@@ -173,9 +126,7 @@ function validatePriority(raw, errors) {
 }
 
 /**
- * Valida un campo de texto opcional y anulable (`location` y
- * `assigned_technician`): si no viene, no se toca; si viene, debe
- * ser texto de como mucho `max` caracteres tras recortar.
+   * Valida un campo de texto opcional y anulable (`location` y `assigned_technician`): si no viene, no se toca; si viene, debe ser texto de como mucho `max` caracteres tras recortar.
  * @param {unknown} raw - Valor recibido.
  * @param {string[]} errors - Acumulador de errores.
  * @param {string} label - Nombre del campo para el mensaje.
@@ -194,13 +145,9 @@ function validateOptionalText(raw, errors, label, max) {
 
 export class IssueModel {
   /**
-   * -----------------------------------------------------------------
-   * Método: validateCreate
-   * Propósito: validar el cuerpo de
-   * `POST /issues/communities/:communityId`.
+   * Validar el cuerpo de `POST /issues/communities/:communityId`.
    * @param {unknown} data - `req.body`.
    * @returns {string[]} Errores en español (vacío si es válido).
-   * -----------------------------------------------------------------
    */
   static validateCreate(data) {
     const body = isPlainObject(data) ? data : {};
@@ -229,15 +176,9 @@ export class IssueModel {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: validateUpdate
-   * Propósito: validar el cuerpo de `PATCH /issues/:issueId`.
-   *   · Al menos un campo de la lista blanca.
-   *   · `status` no es editable por este endpoint (va en
-   *     `PATCH /issues/:issueId/status`).
+   * Validar el cuerpo de `PATCH /issues/:issueId`.
    * @param {unknown} data - `req.body`.
    * @returns {string[]} Errores en español (vacío si es válido).
-   * -----------------------------------------------------------------
    */
   static validateUpdate(data) {
     const body = isPlainObject(data) ? data : {};
@@ -275,15 +216,9 @@ export class IssueModel {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: validateStatusChange
-   * Propósito: validar el cuerpo de
-   * `PATCH /issues/:issueId/status`. Solo admite `status`; la
-   * transición en sí se comprueba en el servicio con el estado
-   * actual de la incidencia.
+   * Validar el cuerpo de `PATCH /issues/:issueId/status`.
    * @param {unknown} data - `req.body`.
    * @returns {string[]} Errores en español (vacío si es válido).
-   * -----------------------------------------------------------------
    */
   static validateStatusChange(data) {
     const body = isPlainObject(data) ? data : {};
@@ -308,16 +243,9 @@ export class IssueModel {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: validateAssign
-   * Propósito: validar el cuerpo de
-   * `PATCH /issues/:issueId/assign`. Solo admite
-   * `assigned_technician`: texto (≤100) para asignar o `null` para
-   * quitarlo. La membresía se comprueba en el servicio y el rol en
-   * la ruta.
+   * Validar el cuerpo de `PATCH /issues/:issueId/assign`.
    * @param {unknown} data - `req.body`.
    * @returns {string[]} Errores en español (vacío si es válido).
-   * -----------------------------------------------------------------
    */
   static validateAssign(data) {
     const body = isPlainObject(data) ? data : {};
@@ -351,16 +279,9 @@ export class IssueModel {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: validateCreateUpdate
-   * Propósito: validar el cuerpo de
-   * `POST /issues/:issueId/updates`. Solo admite `comment`
-   * (obligatorio, 1-500); `id_issue` e `id_user` los fija el
-   * servidor. El historial no es editable: no existe validación de
-   * edición.
+   * Validar el cuerpo de `POST /issues/:issueId/updates`.
    * @param {unknown} data - `req.body`.
    * @returns {string[]} Errores en español (vacío si es válido).
-   * -----------------------------------------------------------------
    */
   static validateCreateUpdate(data) {
     const body = isPlainObject(data) ? data : {};
@@ -384,14 +305,9 @@ export class IssueModel {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: toSafeIssue
-   * Propósito: proyectar la fila de `issues` a la forma que sale
-   * por la API. No hay secretos en este dominio, pero la proyección
-   * explícita evita que una columna nueva se filtre sin querer.
+   * Proyectar la fila de `issues` a la forma que sale por la API.
    * @param {null | object} row - Fila de la base de datos.
    * @returns {null | object} Incidencia en `snake_case`.
-   * -----------------------------------------------------------------
    */
   static toSafeIssue(row) {
     if (!row) return null;
@@ -414,14 +330,9 @@ export class IssueModel {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: toSafeIssueUpdate
-   * Propósito: proyectar una fila de `issue_updates` (con el autor
-   * resuelto por el `JOIN` del repositorio) a la forma que sale por
-   * la API.
+   * Proyectar una fila de `issue_updates` (con el autor resuelto por el `JOIN` del repositorio) a la forma que sale por la API.
    * @param {null | object} row - Fila de la base de datos.
    * @returns {null | object} Actualización en `snake_case`.
-   * -----------------------------------------------------------------
    */
   static toSafeIssueUpdate(row) {
     if (!row) return null;

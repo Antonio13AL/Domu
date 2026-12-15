@@ -1,23 +1,4 @@
-// =============================================================
 // Repositorio de usuarios — SQL parametrizado.
-// =============================================================
-//
-// Gestión de usuarios de la API de administración:
-// listado con filtros y paginación, detalle, alta, edición y
-// activación/desactivación.
-//
-// Reglas aplicadas aquí:
-//   · Todas las consultas usan placeholders `?` con `pool.query()`.
-//   · Nunca se selecciona `password`: las columnas están
-//     explícitas.
-//   · `sort`/`order` no admiten parámetros en MySQL: se interpolan
-//     únicamente después de comprobarlos contra la lista blanca
-//     `USER_SORT_FIELDS` (que el servicio ya validó) y con una
-//     columna de desempate (`id_user`) para que la paginación sea
-//     estable.
-//   · Los comodines `%`/`_` de `search` se escapan para que la
-//     búsqueda literal no se convierta en un patrón accidental.
-// =============================================================
 
 import { pool } from "../config/database.js";
 
@@ -37,29 +18,22 @@ const SORTABLE_FIELDS = Object.freeze({
 });
 
 /**
- * -----------------------------------------------------------------
- * Función: escapeLike
- * Propósito: escapar los comodines de `LIKE` para que `search` se
- * busque literalmente (MySQL usa `\` como escape por defecto).
+   * Escapar los comodines de `LIKE` para que `search` se busque literalmente (MySQL usa `\` como escape por defecto).
  * @param {string} value - Texto del usuario.
  * @returns {string} Patrón apto para `LIKE ?`.
- * -----------------------------------------------------------------
  */
 function escapeLike(value) {
   return value.replace(/[\\%_]/g, "\\$&");
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: buildWhere
- * Propósito: montar la cláusula `WHERE` con valores parametrizados.
+   * Montar la cláusula `WHERE` con valores parametrizados.
  * @param {object} filters - Filtros ya validados por el servicio.
  * @param {string} [filters.search] - Texto de búsqueda (≤ 100).
  * @param {string} [filters.role] - `NEIGHBOR` | `PRESIDENT`.
  * @param {boolean} [filters.isActive] - Estado de la cuenta.
  * @param {number} [filters.idCommunity] - Comunidad.
  * @returns {{ clause: string, values: unknown[] }} SQL y valores.
- * -----------------------------------------------------------------
  */
 function buildWhere(filters = {}) {
   const clauses = [];
@@ -94,12 +68,9 @@ function buildWhere(filters = {}) {
 
 export class UserRepository {
   /**
-   * -----------------------------------------------------------------
-   * Método: countAll
-   * Propósito: total de filas del listado para la paginación.
+   * Total de filas del listado para la paginación.
    * @param {object} [filters] - Filtros validados.
    * @returns {Promise<number>} Cantidad de usuarios.
-   * -----------------------------------------------------------------
    */
   async countAll(filters = {}) {
     const { clause, values } = buildWhere(filters);
@@ -109,9 +80,7 @@ export class UserRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: findAll
-   * Propósito: página de usuarios con filtros y ordenación.
+   * Página de usuarios con filtros y ordenación.
    * @param {object} params - Paginación, orden y filtros.
    * @param {number} params.limit - Tamaño de página (1-100).
    * @param {number} params.offset - Desplazamiento.
@@ -122,7 +91,6 @@ export class UserRepository {
    * @param {boolean} [params.isActive] - Estado.
    * @param {number} [params.idCommunity] - Comunidad.
    * @returns {Promise<object[]>} Filas sin `password`.
-   * -----------------------------------------------------------------
    */
   async findAll({ limit, offset, sort, order, ...filters }) {
     const { clause, values } = buildWhere(filters);
@@ -145,12 +113,9 @@ export class UserRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: findById
-   * Propósito: detalle de un usuario (sin `password`).
+   * Detalle de un usuario (sin `password`).
    * @param {number} userId - `users.id_user`.
    * @returns {Promise<null | object>} Fila o `null`.
-   * -----------------------------------------------------------------
    */
   async findById(userId) {
     const query = `
@@ -164,15 +129,11 @@ export class UserRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: findByEmail
-   * Propósito: comprobar unicidad del correo en el alta y en la
-   * edición (`excludeId` descarta al propio usuario).
+   * Comprobar unicidad del correo en el alta y en la edición (`excludeId` descarta al propio usuario).
    * @param {string} email - Correo normalizado.
    * @param {number} [excludeId] - `id_user` a excluir.
    * @returns {Promise<null | { id_user: number, email: string }>}
    *   Fila encontrada o `null`.
-   * -----------------------------------------------------------------
    */
   async findByEmail(email, excludeId = null) {
     const query = `
@@ -187,12 +148,9 @@ export class UserRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: create
-   * Propósito: alta de usuario desde la API de administración.
+   * Alta de usuario desde la API de administración.
    * @param {object} data - Datos ya validados.
    * @returns {Promise<number>} `users.id_user` insertado.
-   * -----------------------------------------------------------------
    */
   async create({ name, surname, email, password, phone, role, idCommunity, housing }) {
     const query = `
@@ -213,14 +171,11 @@ export class UserRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: update
-   * Propósito: actualizar los campos indicados (parcial).
+   * Actualizar los campos indicados (parcial).
    * @param {number} userId - `users.id_user`.
    * @param {object} fields - Campos ya validados por el servicio.
    * @returns {Promise<number>} Filas afectadas (0 si no cambia nada).
    * @throws {TypeError} Si aparece un campo fuera de la lista blanca.
-   * -----------------------------------------------------------------
    */
   async update(userId, fields) {
     const allowed = new Set(["name", "surname", "email", "phone", "role", "id_community", "housing"]);
@@ -246,13 +201,10 @@ export class UserRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: updateStatus
-   * Propósito: activar o desactivar una cuenta (`is_active`).
+   * Activar o desactivar una cuenta (`is_active`).
    * @param {number} userId - `users.id_user`.
    * @param {boolean} isActive - `true` para activar.
    * @returns {Promise<number>} Filas afectadas (0 si ya estaba así).
-   * -----------------------------------------------------------------
    */
   async updateStatus(userId, isActive) {
     const query = `
@@ -266,15 +218,10 @@ export class UserRepository {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: isCommunityMember
-   * Propósito: comprobar que el usuario es miembro activo de la
-   * comunidad (`users.id_community` + `is_active`). Es la comprobación
-   * de pertenencia que usan las rutas de incidencias.
+   * Comprobar que el usuario es miembro activo de la comunidad (`users.id_community` + `is_active`).
    * @param {number} userId - `users.id_user`.
    * @param {number} communityId - `communities.id_community`.
    * @returns {Promise<boolean>} `true` si es miembro activo.
-   * -----------------------------------------------------------------
    */
   async isCommunityMember(userId, communityId) {
     const query = `

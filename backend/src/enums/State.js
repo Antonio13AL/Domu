@@ -1,15 +1,6 @@
-// =============================================================
 // Enums de dominio
-// =============================================================
-//
-// Fuente única de verdad de los estados y categorías que la
-// aplicación acepta. Los valores coinciden literalmente con los
-// `CHECK` de `database/migrations/001_init.sql`:
 
 // Se añade `VoteOption` aunque no lo liste: existe en el
-// esquema y exige validar que la opción pertenece a la
-// votación. Todo se exporta congelado.
-// =============================================================
 
 /** Estado de una incidencia (`issues.status`). */
 export const IssueStatus = Object.freeze({
@@ -76,9 +67,7 @@ export const VoteOption = Object.freeze({
 });
 
 /**
- * Constantes: *_VALUES
- * Propósito: listas blancas congeladas, una por enum, para
- * validaciones en servicios y modelos.
+   * Listas blancas congeladas, una por enum, para validaciones en servicios y modelos.
  * @type {ReadonlyArray<string>}
  */
 export const ISSUE_STATUS_VALUES = Object.freeze(Object.values(IssueStatus));
@@ -91,11 +80,7 @@ export const VOTE_STATUS_VALUES = Object.freeze(Object.values(VoteStatus));
 export const VOTE_OPTION_VALUES = Object.freeze(Object.values(VoteOption));
 
 /**
- * Función: createValidator
- * Propósito: fabrica una función validadora de enum. Es una ayuda
- * interna del módulo: cada enum expone su propio validador con
- * nombre (`isIssueStatus`, `isBookingStatus`, …) para que los
- * servicios no tengan que importar listas y comparar a mano.
+   * Fabrica una función validadora de enum.
  * @param {ReadonlyArray<string>} values - Lista blanca congelada.
  * @returns {(value: unknown) => boolean} Validador de tipo.
  */

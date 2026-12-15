@@ -1,15 +1,4 @@
-// =============================================================
 // Configuración y pool de conexiones a MySQL.
-// =============================================================
-//
-// · La validación de las variables se hace en `env.js`
-//   (`validateDatabaseEnv`): aquí solo se consume el resultado.
-// · El pool se encapsula en un campo privado `#pool` de la clase
-//   `DatabaseConfig`: fuera solo se exporta la referencia y las
-//   funciones de acceso.
-// · Los scripts de BD (`migrate`, `seed`, `reset-test`) importan
-//   `pool`, `poolOptions`, `dbDestination` y `closePool` desde aquí.
-// =============================================================
 
 import dotenv from "dotenv";
 import mysql from "mysql2/promise";
@@ -28,6 +17,7 @@ class DatabaseConfig {
   #destination;
 
   /**
+   * Crea el pool con las opciones de entorno ya validadas.
    * @param {object} config - Salida de `validateDatabaseEnv()` (ya validada).
    */
   constructor(config) {
@@ -86,15 +76,9 @@ export async function closePool() {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: checkDatabaseConnection
- * Propósito: comprueba que MySQL responde antes de aceptar tráfico.
- * La llama a `server.js` al arrancar para fallar de forma clara si
- * el servidor no está disponible o las `DB_*` de `.env` son
- * incorrectas.
+   * Comprueba que MySQL responde antes de aceptar tráfico.
  * @returns {Promise<string>} Versión del servidor MySQL.
  * @throws {Error} Código `DATABASE_UNAVAILABLE`.
- * -----------------------------------------------------------------
  */
 export async function checkDatabaseConnection() {
   let connection;

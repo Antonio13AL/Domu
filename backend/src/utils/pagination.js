@@ -1,29 +1,10 @@
-// =============================================================
 // Paginación, ordenación y búsqueda centralizadas.
-// =============================================================
-//
-// Toda lista de la API valida sus parámetros aquí, en un único
-// sitio, para que los controladores solo reciban valores ya
-// convertidos y dentro de rango:
-//
-//   page   ≥ 1 (entero)
-//   limit  1–100 (entero)
-//   sort   solo campos de la lista blanca del recurso
-//   order  asc | desc
-//   search máximo 100 caracteres
-//
-// Los parámetros inválidos lanzan `AppError.validation` (400), en
-// lugar de ajustarlos fuera de los rangos permitidos.
-// =============================================================
 
 import { AppError } from "./AppError.js";
 
 /**
- * -----------------------------------------------------------------
- * Constante: PAGINATION_LIMITS
- * Propósito: límites por defecto y máximos de la paginación.
+   * Límites por defecto y máximos de la paginación.
  * @type {Readonly<{ defaultLimit: number, maxLimit: number, maxSearchLength: number }>}
- * -----------------------------------------------------------------
  */
 export const PAGINATION_LIMITS = Object.freeze({
   defaultLimit: 20,
@@ -32,11 +13,7 @@ export const PAGINATION_LIMITS = Object.freeze({
 });
 
 /**
- * -----------------------------------------------------------------
- * Función: parseIntegerParam
- * Propósito: convertir un parámetro de query a entero y validar su
- * rango. Devuelve `fallback` si el parámetro no llega (opcional
- * ausente); lanza `AppError.validation` si llega pero es inválido.
+   * Convertir un parámetro de query a entero y validar su rango.
  * @param {unknown} raw - Valor crudo de `req.query`.
  * @param {object} options - Opciones.
  * @param {string} options.name - Nombre del parámetro (para el mensaje).
@@ -44,7 +21,6 @@ export const PAGINATION_LIMITS = Object.freeze({
  * @param {number} options.maximum - Máximo admitido (opcional).
  * @param {number | null} options.fallback - Valor si `raw` es `undefined`.
  * @returns {number} Entero válido.
- * -----------------------------------------------------------------
  */
 function parseIntegerParam(raw, { name, minimum, maximum = null, fallback }) {
   if (raw === undefined || raw === "") {
@@ -85,15 +61,11 @@ function parseIntegerParam(raw, { name, minimum, maximum = null, fallback }) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: parsePagination
- * Propósito: extraer `page` y `limit` ya validados, junto con el
- * `offset` que necesitan las consultas SQL.
+   * Extraer `page` y `limit` ya validados, junto con el `offset` que necesitan las consultas SQL.
  * @param {object} [query] - `req.query`.
  * @param {object} [options] - Opciones.
  * @param {number} [options.defaultLimit] - Límite por defecto.
  * @returns {{ page: number, limit: number, offset: number }}
- * -----------------------------------------------------------------
  */
 export function parsePagination(query = {}, { defaultLimit = PAGINATION_LIMITS.defaultLimit } = {}) {
   const page = parseIntegerParam(query.page, {
@@ -113,10 +85,7 @@ export function parsePagination(query = {}, { defaultLimit = PAGINATION_LIMITS.d
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: parseSort
- * Propósito: extraer `sort` (solo campos de la lista blanca) y
- * `order` (`asc`/`desc`), con valores por defecto.
+   * Extraer `sort` (solo campos de la lista blanca) y `order` (`asc`/`desc`), con valores por defecto.
  * @param {object} [query] - `req.query`.
  * @param {object} options - Opciones.
  * @param {readonly string[]} options.allowed - Campos permitidos.
@@ -124,7 +93,6 @@ export function parsePagination(query = {}, { defaultLimit = PAGINATION_LIMITS.d
  * se indica y no llega `sort`, no se ordena (`sort: null`).
  * @param {"asc" | "desc"} [options.defaultOrder] - Orden por defecto.
  * @returns {{ sort: string | null, order: "asc" | "desc" }}
- * -----------------------------------------------------------------
  */
 export function parseSort(query = {}, { allowed, defaultField = null, defaultOrder = "asc" } = {}) {
   if (!Array.isArray(allowed) || allowed.length === 0) {
@@ -185,16 +153,11 @@ export function parseSort(query = {}, { allowed, defaultField = null, defaultOrd
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: parseSearch
- * Propósito: extraer y normalizar el texto de búsqueda. Devuelve
- * `null` si no llega o está vacío; recorta espacios y rechaza
- * cadenas de más de 100 caracteres.
+   * Extraer y normalizar el texto de búsqueda.
  * @param {object} [query] - `req.query`.
  * @param {object} [options] - Opciones.
  * @param {number} [options.maxLength] - Longitud máxima.
  * @returns {string | null} Término normalizado.
- * -----------------------------------------------------------------
  */
 export function parseSearch(query = {}, { maxLength = PAGINATION_LIMITS.maxSearchLength } = {}) {
   if (query.search === undefined || query.search === "") {
@@ -223,16 +186,12 @@ export function parseSearch(query = {}, { maxLength = PAGINATION_LIMITS.maxSearc
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: parseListParams
- * Propósito: punto de entrada único para los controladores de
- * listado: pagina, ordena y busca en una sola llamada.
+   * Punto de entrada único para los controladores de listado: pagina, ordena y busca en una sola llamada.
  * @param {object} [query] - `req.query`.
  * @param {object} [options] - Opciones de `parsePagination`,
  * `parseSort` y `parseSearch`.
  * @returns {{ page: number, limit: number, offset: number,
  *   sort: string | null, order: "asc" | "desc", search: string | null }}
- * -----------------------------------------------------------------
  */
 export function parseListParams(query = {}, options = {}) {
   const { allowed, defaultField, defaultOrder } = options;
@@ -247,16 +206,12 @@ export function parseListParams(query = {}, options = {}) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: buildPagination
- * Propósito: construir el bloque `page`, `limit`, `total` y
- * `total_pages` que acompaña a cada listado.
+   * Construir el bloque `page`, `limit`, `total` y `total_pages` que acompaña a cada listado.
  * @param {object} input - Datos de la consulta.
  * @param {number} input.page - Página actual (1-based).
  * @param {number} input.limit - Tamaño de página.
  * @param {number} input.total - Total de filas del listado.
  * @returns {{ page: number, limit: number, total: number, total_pages: number }}
- * -----------------------------------------------------------------
  */
 export function buildPagination({ page, limit, total }) {
   if (!Number.isInteger(page) || page < 1) {

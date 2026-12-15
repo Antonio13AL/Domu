@@ -1,28 +1,4 @@
-// =============================================================
 // Servicio del panel — cálculo de KPIs y filtrado por rol.
-// =============================================================
-//
-// Reglas de negocio:
-//   · `GET /dashboard/summary` es exclusivo para miembros activos
-//     de la comunidad: la comunidad ya no viaja en la ruta, así que
-//     se resuelve con `users.id_community` del usuario autenticado
-//     (`MembershipService.loadMember`); un usuario sin comunidad
-//     recibe 403 genérico.
-//   · El resumen se calcula por rol:
-//       - `NEIGHBOR`: sus propias incidencias abiertas, sus
-//         votaciones todavía sin responder, su próxima reserva y la
-//         próxima reunión de la comunidad.
-//       - `PRESIDENT`: métricas de la comunidad (incidencias y
-//         reservas por estado, miembros activos por rol, próximas
-//         reuniones y votaciones abiertas).
-//   · "Abierta" significa `PENDING` o `IN_PROGRESS` en incidencias;
-//     "pendiente de aprobar" es la reserva en `PENDING`.
-//   · El reloj (hoy, hora actual y marca UTC) se calcula aquí con
-//     `utils/datetime.js` y se pasa al repositorio, de modo que los
-//     tests pueden fijarlo sin tocar el sistema.
-//   · Sin objetos `req`/`res` y sin SQL: todo se delega en los
-//     repositorios.
-// =============================================================
 
 import { Role } from "../enums/Role.js";
 import { BookingStatus, IssueStatus } from "../enums/State.js";
@@ -58,13 +34,9 @@ const OPEN_VOTES_LIMIT = 5;
 const TIMESTAMP_PATTERN = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
 
 /**
- * -----------------------------------------------------------------
- * Función: countOpenIssues
- * Propósito: sumar los totales de los estados "abiertos" de una
- * agrupación `[{ status, total }]`.
+   * Sumar los totales de los estados "abiertos" de una agrupación `[{ status, total }]`.
  * @param {Array<{ status: string, total: number }>} rows - Agregados.
  * @returns {number} Cantidad de incidencias abiertas.
- * -----------------------------------------------------------------
  */
 function countOpenIssues(rows) {
   return rows.reduce(
@@ -74,15 +46,10 @@ function countOpenIssues(rows) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: toStatusMap
- * Propósito: convertir una agrupación `[{ status, total }]` en un
- * mapa con todas las claves del enum, a `0` cuando no hay filas:
- * el panel puede pintar la leyenda completa sin ramas en cliente.
+   * Convertir una agrupación `[{ status, total }]` en un mapa con todas las claves del enum, a `0` cuando no hay filas: el panel puede pintar la leyenda completa sin ramas en cliente.
  * @param {Array<{ status: string, total: number }>} rows - Agregados.
  * @param {ReadonlyArray<string>} statuses - Estados en orden fijo.
  * @returns {Record<string, number>} Mapa estado → total.
- * -----------------------------------------------------------------
  */
 function toStatusMap(rows, statuses) {
   const map = Object.fromEntries(statuses.map((status) => [status, 0]));
@@ -97,13 +64,9 @@ function toStatusMap(rows, statuses) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: toMembersSummary
- * Propósito: convertir la agrupación `[{ role, total }]` en el
- * bloque de miembros activos, con total y desglose por rol.
+   * Convertir la agrupación `[{ role, total }]` en el bloque de miembros activos, con total y desglose por rol.
  * @param {Array<{ role: string, total: number }>} rows - Agregados.
  * @returns {{ total: number, by_role: Record<string, number> }}
- * -----------------------------------------------------------------
  */
 function toMembersSummary(rows) {
   const byRole = {
@@ -123,13 +86,9 @@ function toMembersSummary(rows) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: toMeetingSummary
- * Propósito: forma de respuesta de una fila de `meetings` usada en
- * el panel (sin acta ni timestamps: el resumen no los necesita).
+   * Forma de respuesta de una fila de `meetings` usada en el panel (sin acta ni timestamps: el resumen no los necesita).
  * @param {object} row - Fila de `meetings`.
  * @returns {object} Reunión resumida.
- * -----------------------------------------------------------------
  */
 function toMeetingSummary(row) {
   return {
@@ -143,13 +102,9 @@ function toMeetingSummary(row) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: toBookingSummary
- * Propósito: forma de respuesta de una fila de `bookings` usada en
- * el panel (sin notas ni revisión: el resumen no los necesita).
+   * Forma de respuesta de una fila de `bookings` usada en el panel (sin notas ni revisión: el resumen no los necesita).
  * @param {object} row - Fila de `bookings`.
  * @returns {object} Reserva resumida.
- * -----------------------------------------------------------------
  */
 function toBookingSummary(row) {
   return {
@@ -163,13 +118,9 @@ function toBookingSummary(row) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: toVoteSummary
- * Propósito: forma de respuesta de una fila de `votes` usada en el
- * panel (sin descripción ni auditoría).
+   * Forma de respuesta de una fila de `votes` usada en el panel (sin descripción ni auditoría).
  * @param {object} row - Fila de `votes`.
  * @returns {object} Votación resumida.
- * -----------------------------------------------------------------
  */
 function toVoteSummary(row) {
   return {
@@ -191,16 +142,10 @@ export class DashboardService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: #buildClock
-   * Propósito: fijar la referencia temporal de los KPIs. Por
-   * defecto se usa el reloj actual en UTC; los tests pueden
-   * inyectar una marca exacta para que "próxima reunión" o "próxima
-   * reserva" no dependan del día en que se ejecuten.
+   * Fijar la referencia temporal de los KPIs.
    * @param {null | string} now - Marca `YYYY-MM-DD HH:mm:ss`.
    * @returns {{ now: string, fromDate: string, nowTime: string }}
    * @throws {AppError} 400 si la marca inyectada no tiene el formato.
-   * -----------------------------------------------------------------
    */
   #buildClock(now) {
     if (now === null || now === undefined) {
@@ -227,14 +172,11 @@ export class DashboardService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: #neighborSummary
-   * Propósito: KPIs del vecino (su actividad, sin métricas ajenas).
+   * KPIs del vecino (su actividad, sin métricas ajenas).
    * @param {number} communityId - Comunidad del resumen.
    * @param {number} userId - Vecino solicitante.
    * @param {object} clock - Reloj ya calculado.
    * @returns {Promise<object>} Resumen del vecino.
-   * -----------------------------------------------------------------
    */
   async #neighborSummary(communityId, userId, clock) {
     const [issueCounts, pendingVotes, upcomingMeetings, nextBooking] = await Promise.all([
@@ -263,24 +205,16 @@ export class DashboardService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: #presidentSummary
-   * Propósito: KPIs del presidente (métricas de la comunidad).
+   * KPIs del presidente (métricas de la comunidad).
    * @param {number} communityId - Comunidad del resumen.
    * @param {object} clock - Reloj ya calculado.
    * @returns {Promise<object>} Resumen del presidente.
-   * -----------------------------------------------------------------
    */
   /**
-   * -----------------------------------------------------------------
-   * Método: #monthWindows
-   * Propósito: ventanas UTC del mes anterior, actual y siguiente a
-   * partir de la marca del reloj, para el KPI de resueltas del
-   * panel de presidente.
+   * Ventanas UTC del mes anterior, actual y siguiente a partir de la marca del reloj, para el KPI de resueltas del panel de presidente.
    * @param {string} now - Marca `YYYY-MM-DD HH:mm:ss` (UTC).
    * @returns {{ prevStart: string, currentStart: string, nextStart: string }}
    *   Inicios de mes como `YYYY-MM-DD 00:00:00`.
-   * -----------------------------------------------------------------
    */
   #monthWindows(now) {
     const [year, month] = now.slice(0, 7).split("-").map(Number);
@@ -349,11 +283,7 @@ export class DashboardService {
   }
 
   /**
-   * -----------------------------------------------------------------
-   * Método: getSummary
-   * Propósito: resumen del panel `GET /dashboard/summary`. La
-   * comunidad ya no llega por la ruta: el endpoint es *Authenticated*
-   * y se resuelve con `users.id_community` del usuario autenticado.
+   * Resumen del panel `GET /dashboard/summary`.
    * @param {number} requesterId - `req.user.id`.
    * @param {null | string} [now] - Reloj de prueba
    * (`YYYY-MM-DD HH:mm:ss`); por defecto, el actual.
@@ -361,7 +291,6 @@ export class DashboardService {
    *   Resumen con el bloque `kpis` propio del rol.
    * @throws {AppError} 400 si el reloj inyectado no es válido;
    * 401/403 si no es miembro activo o no tiene comunidad asignada.
-   * -----------------------------------------------------------------
    */
   async getSummary(requesterId, now = null) {
     const user = await this.#membership.loadMember(requesterId);
