@@ -1,9 +1,14 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import Button from "../../components/ui/Button.jsx";
+import Input from "../../components/ui/Input.jsx";
 import { useAuth } from "../../hooks/useAuth.jsx";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle.jsx";
 import { resolveHomePath } from "../../utils/permissions.js";
 import { sanitizeInternalPath } from "../../utils/validators.js";
+// Los componentes del kit se importan ANTES de los estilos de la vista
+// para que `LoginView.module.css` se emita después y gane los conflictos
+// (p. ej. el radio del campo): el aspecto queda idéntico al anterior.
 import styles from "./LoginView.module.css";
 
 import VisibilityIcon from "../../assets/visibility.svg?react";
@@ -71,7 +76,7 @@ export default function LoginView() {
           <label className={styles.label} htmlFor="login-email">
             Correo electrónico
           </label>
-          <input
+          <Input
             className={styles.input}
             id="login-email"
             name="email"
@@ -92,7 +97,7 @@ export default function LoginView() {
             Contraseña
           </label>
           <div className={styles["password-field"]}>
-            <input
+            <Input
               className={styles.input}
               id="login-password"
               name="password"
@@ -104,9 +109,9 @@ export default function LoginView() {
               aria-invalid={showError ? "true" : undefined}
               aria-describedby={showError ? "login-error" : undefined}
             />
-            <button
+            <Button
+              variant="ghost"
               className={styles["password-toggle"]}
-              type="button"
               aria-controls="login-password"
               aria-label={
                 showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
@@ -114,7 +119,7 @@ export default function LoginView() {
               onClick={() => setShowPassword((visible) => !visible)}
             >
               {showPassword ? <VisibilityIcon /> : <VisibilityOffIcon />}
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -124,12 +129,12 @@ export default function LoginView() {
           </p>
         ) : null}
 
-        <button className={styles.submit} type="submit" disabled={isLoading}>
+        <Button className={styles.submit} type="submit" disabled={isLoading}>
           <span>{isLoading ? "Accediendo…" : "Iniciar sesión"}</span>
           <span className={styles.submit__arrow} aria-hidden="true">
             →
           </span>
-        </button>
+        </Button>
       </form>
 
       {/* Enlace recíproco al alta. */}

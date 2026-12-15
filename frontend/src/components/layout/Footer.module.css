@@ -1,0 +1,56 @@
+/* ------------------------------------------------------------
+   Footer
+   ------------------------------------------------------------ */
+.auth-footer {
+  background-color: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+}
+
+.auth-footer__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  width: 100%;
+  max-width: 64rem;
+  margin-inline: auto;
+  padding: var(--space-lg) var(--gutter);
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-slate);
+}
+
+.auth-footer__text {
+  margin: 0;
+}
+
+.auth-footer__link {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-secondary);
+}
+
+.auth-footer__link:hover {
+  color: var(--color-secondary-hover);
+}
+/* ------------------------------------------------------------
+   Variante ancha (área autenticada): la sidebar es fija y el
+   contenido se desplaza con `margin-left: --sidebar-width`, así
+   que el pie se desplaza igual y adopta el ancho máximo del
+   contenido (`app-main__container`) para que el texto quede
+   alineado con las vistas.
+   ------------------------------------------------------------ */
+.auth-footer--wide {
+  margin-left: var(--sidebar-width);
+}
+.auth-footer--wide .auth-footer__inner {
+  max-width: var(--content-max-width);
+  padding-inline: var(--space-lg);
+}
+/* Mismo corte que `.app-main`: bajo1024 px la sidebar es cajón. */
+@media (max-width: 1023px) {
+  .auth-footer--wide {
+    margin-left: 0;
+  }
+  .auth-footer--wide .auth-footer__inner {
+    padding-inline: var(--gutter);
+  }
+}

@@ -1,143 +1,382 @@
 /* ============================================================
-   ProfileView — perfil de usuario (/profile)
+   Perfil — ProfileView
    ------------------------------------------------------------
-   Cabecera (antetítulo + título + entradilla) y rejilla con la
-   tarjeta de edición de datos personales (formulario con
-   validación por campo) junto a la tarjeta de información de
-   cuenta (rol/vivienda de solo lectura). Tokens del design
-   system; sin colores literales.
+   Réplica del mockup `examples/perfil.html`: cabecera con
+   sello de cuenta, rejilla 8/4 (una columna en móvil) con
+   tarjetas de borde fino, cabeceras con subtítulo e icono,
+   formulario de datos en2 columnas con pie de acciones,
+   fila de seguridad plegable, resumen con iniciales y lista
+   de vivienda en filas etiqueta/valor. El cromado de las
+   tarjetas lo aporta el kit (`Card`).
    ============================================================ */
-
 .view {
   display: flex;
   flex-direction: column;
-  gap: var(--space-lg);
 }
-
+/* ------------------------------------------------------------
+   Cabecera de página: texto + sello de cuenta
+   ------------------------------------------------------------ */
 .header {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
 }
-
-.eyebrow {
-  margin: 0;
-  font-family: var(--font-family-code);
-  font-size: var(--font-size-label-sm);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-success-hover);
+.header-text {
+  min-width: 0;
 }
-
 .title {
   margin: 0;
-  color: var(--color-text-main);
   font-size: var(--font-size-h1);
-  font-weight: var(--font-weight-bold);
-  line-height: 1.25;
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
   letter-spacing: var(--tracking-tight);
+  color: var(--color-text-main);
 }
-
 .lead {
-  margin: 0;
+  margin: var(--space-xs) 0 0;
   max-width: 42rem;
-  color: var(--color-text-dark-slate);
+  font-size: var(--font-size-body-sm);
+  line-height: var(--line-height-body);
+  color: var(--color-text-slate);
 }
-
-/* Rejilla: formulario a la izquierda, información de cuenta a la
-   derecha; en móvil se apila. */
+/* ------------------------------------------------------------
+   Rejilla de columnas (8/4 en escritorio)
+   ------------------------------------------------------------ */
 .grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: 1fr;
   gap: var(--space-lg);
   align-items: start;
+  /* Separación respecto al listado de miembros (MembersSection):
+     la rejilla es un bloque y el listado otro apartado propio. */
+  margin-bottom: var(--space-xl);
 }
-
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  min-width: 0;
+}
 @media (min-width: 1024px) {
   .grid {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    /* Columna izquierda: datos + contraseña; derecha: cuenta +
-       comunidad. En móvil se apilan en orden de DOM. */
-    grid-template-areas:
-      "profile account"
-      "password community";
-  }
-
-  .card-profile {
-    grid-area: profile;
-  }
-
-  .card-password {
-    grid-area: password;
-  }
-
-  .card-account {
-    grid-area: account;
-  }
-
-  .card-community {
-    grid-area: community;
+    grid-template-columns: 8fr 4fr;
   }
 }
-
+/* ------------------------------------------------------------
+   Cabecera de tarjeta: título + subtítulo + icono, con divisor
+   ------------------------------------------------------------ */
+.card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding-bottom: var(--space-md);
+  margin-bottom: var(--space-lg);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+.card-head h2 {
+  margin: 0;
+  font-size: var(--font-size-h3);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  color: var(--color-text-main);
+}
+.card-head p {
+  margin: var(--space-xs) 0 0;
+  font-size: var(--font-size-body-sm);
+  line-height: var(--line-height-body);
+  color: var(--color-text-slate);
+}
+.card-icon {
+  display: flex;
+  flex: none;
+  color: var(--color-primary);
+}
+/* Los títulos de la columna lateral son más compactos (title-md). */
+.column-side .card-head h2 {
+  font-size: var(--font-size-title);
+}
+/* ------------------------------------------------------------
+   Formulario de datos: rejilla2→1 y pie de acciones
+   ------------------------------------------------------------ */
 .form {
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
 }
-
-/* Nombre y apellidos juntos en pantallas anchas. */
-.row {
+.form-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-md);
 }
-
-@media (min-width: 640px) {
-  .row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-}
-
-.actions {
+.form-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
-}
-
-/* ------------------------------------------------------------
-   Listas de datos (cuenta y comunidad): etiqueta + valor
-   ------------------------------------------------------------ */
-.info-list {
-  display: flex;
-  flex-direction: column;
   gap: var(--space-sm);
-  margin: 0;
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-border-subtle);
 }
-
-.info-row {
+/* ------------------------------------------------------------
+   Fila «Seguridad y Acceso» (contraseña plegable)
+   ------------------------------------------------------------ */
+.security-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-sm);
-  font-size: var(--font-size-body-sm);
+  gap: var(--space-md);
+  padding: var(--space-md);
+  background-color: var(--color-surface-dim);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
 }
-
-.info-row dt {
-  color: var(--color-text-slate);
+.security-info {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-width: 0;
 }
-
-.info-row dd {
+.security-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-md);
+  background-color: var(--color-info-bg);
+  color: var(--color-primary);
+}
+.security-title {
   margin: 0;
-  font-family: var(--font-family-code);
+  font-size: var(--font-size-title);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-main);
 }
-
-.note {
-  margin: var(--space-md) 0 0;
-  padding-top: var(--space-md);
-  border-top: 1px solid var(--color-surface-dim);
+.security-text {
+  margin: 2px 0 0;
   font-size: var(--font-size-body-sm);
+  line-height: var(--line-height-body);
+  /* Sobre `surface-dim` el slate se queda en4,36:1: dark-slate≈9,5:1
+     (mismo criterio que `.seal` de AuthLayout). */
+  color: var(--color-text-dark-slate);
+}
+/* `hidden` debe ganar al `display: flex` de `.form`. */
+.form[hidden] {
+  display: none;
+}
+/* ------------------------------------------------------------
+   Resumen de perfil: iniciales + nombre + rol (centrado)
+   ------------------------------------------------------------ */
+.summary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-sm);
+  text-align: center;
+}
+/* Avatar grande con anillo claro, como la foto del mockup. */
+.summary .summary-avatar {
+  width: 6rem;
+  height: 6rem;
+  font-size: 2rem;
+  border: 2px solid var(--color-info-bg);
+  box-shadow: var(--shadow-level-1);
+}
+.summary-name {
+  margin: var(--space-sm) 0 0;
+  font-size: var(--font-size-h3);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  color: var(--color-text-main);
+}
+/* Insignia de rol: mayúsculas y tamaño de etiqueta, como el mockup. */
+.role-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-full);
+  background-color: var(--color-info-bg);
+  font-size: var(--font-size-label-sm);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-info-text);
+}
+.summary-action {
+  margin-top: var(--space-md);
+}
+/* ------------------------------------------------------------
+   Filas etiqueta/valor (vivienda vinculada)
+   ------------------------------------------------------------ */
+.info-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+.info-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-sm) 0;
+  border-top: 1px solid var(--color-border-subtle);
+}
+.info-row:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.info-row dt {
+  margin: 0;
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-slate);
+}
+.info-row dd {
+  margin: 0;
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  text-align: right;
+  color: var(--color-text-main);
+  overflow-wrap: anywhere;
+}
+.muted {
+  margin: 0;
+  font-size: var(--font-size-body-sm);
+  line-height: var(--line-height-body);
+  color: var(--color-text-slate);
+}
+/* ------------------------------------------------------------
+   Privacidad y RGPD
+   ------------------------------------------------------------ */
+.privacy-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-sm);
+}
+.privacy-head h2 {
+  margin: 0;
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-main);
+}
+.privacy-text {
+  margin: 0 0 var(--space-md);
+  font-size: var(--font-size-body-sm);
+  line-height: var(--line-height-body);
+  color: var(--color-text-slate);
+}
+/* ------------------------------------------------------------
+   Botón primario con el color estándar de CTA de la app
+   (`--color-secondary`, como «Reportar nueva incidencia» de
+   IssuesView y «Nueva reserva» de BookingsView) en lugar del
+   navy `--color-primary` del kit. Va después de la importación
+   de `Button` en el JS, así que su CSS gana a `.variant-primary`.
+   ------------------------------------------------------------ */
+.btn-primary {
+  background-color: var(--color-secondary);
+  border-color: var(--color-secondary);
+  color: var(--color-surface);
+}
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--color-secondary-hover);
+  border-color: var(--color-secondary-hover);
+}
+/* ------------------------------------------------------------
+   Móvil: formulario a una columna
+   ------------------------------------------------------------ */
+@media (max-width: 639px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ============================================================
+   Diálogo «Vincular miembro» (AddMemberModal)
+   ------------------------------------------------------------
+   Formulario del modal: campos apilados, alerta de error y fila
+   de acciones alineada a la derecha (patrón de los formularios
+   del proyecto: `noValidate` + validación en cliente). La clase
+   `.form` del modal se renombró a `.modal-form` al fusionar los
+   CSS (colisión con el formulario de datos personales).
+   ============================================================ */
+.modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+}
+
+/* ============================================================
+   Listado y gestión de miembros (MembersSection)
+   ------------------------------------------------------------
+   Cabecera de sección (título + recuento + alta para la
+   presidencia), tabla con paginación en la URL y estilos de la
+   edición en línea de vivienda. Los estados los aporta
+   `AsyncState`, como en el resto de listas.
+   ============================================================ */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+.list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+.list-title {
+  margin: 0;
+  color: var(--color-text-main);
+  font-size: var(--font-size-headline-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  letter-spacing: var(--tracking-tight);
+}
+.list-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+/* ------------------------------------------------------------
+   Edición en línea de la vivienda (celda de la tabla)
+   ------------------------------------------------------------ */
+.housing-value {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+.housing-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.housing-field {
+  flex: 1 1 9rem;
+  min-width: 9rem;
+}
+/* El error de la celda ocupa toda la fila del editor. */
+.cell-error {
+  flex-basis: 100%;
+  /* Mismo rojo de texto que los errores del `Alert` del kit. */
+  color: var(--color-danger-text);
+  font-size: var(--font-size-label-sm);
+}
+/* Nota en la propia fila: sin botón de desvincular. */
+.self-note {
+  font-size: var(--font-size-label-sm);
   color: var(--color-text-slate);
 }

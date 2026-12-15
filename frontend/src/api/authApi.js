@@ -15,9 +15,10 @@
 import { get, patch, post } from './client.js';
 
 /**
- * Crea una cuenta y, si el cuerpo trae `invite_code`, la vincula a esa comunidad.
+ * Crea una cuenta vinculada a la comunidad del `invite_code`
+ * (**obligatorio**: sin él el backend responde `400`).
  *
- * @param {{name: string, surname: string, email: string, password: string, phone?: string|null, invite_code?: string|null}} credentials
+ * @param {{name: string, surname: string, email: string, password: string, phone?: string|null, invite_code: string|null}} credentials
  *   Cuerpo `RegisterRequest`: `additionalProperties: false`, contraseña ≥ 8 caracteres.
  * @param {{signal?: AbortSignal, timeout?: number}} [options] - Cancelación externa y timeout.
  * @returns {Promise<{token: string, user: object}>} Token JWT y usuario seguro (sin `password`).

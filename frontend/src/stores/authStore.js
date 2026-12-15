@@ -86,9 +86,9 @@ export const useAuthStore = create(
        * Registra una cuenta nueva contra `POST /auth/register` y fija
        * la sesión con el `201 { token, user }`.
        *
-       * Compone la membresía desde el usuario recién creado —
-       * `id_community`/`housing` nulos cuando no hay invitación (el
-       * backend los vincula solo si viene `invite_code`).
+       * Compone la membresía desde el usuario recién creado: el
+       * `invite_code` es **obligatorio** y el backend vincula la
+       * comunidad en el alta (`id_community`/`housing` del usuario).
        *
        * A diferencia de `login`, el store no retiene el mensaje de
        * error: el alta pinta sus errores en la vista, que necesita
@@ -97,7 +97,7 @@ export const useAuthStore = create(
        * El store vuelve a `idle` (listo para reintentar) y relanza el
        * `ApiError`.
        *
-       * @param {{name: string, surname: string, email: string, password: string, phone?: string|null, invite_code?: string|null}} credentials
+       * @param {{name: string, surname: string, email: string, password: string, phone?: string|null, invite_code: string|null}} credentials
        *   Cuerpo `RegisterRequest`.
        * @returns {Promise<{token: string, user: object}>} Sesión creada.
        * @throws {import('../api/client.js').ApiError} Error normalizado; el store queda en `status: 'idle'`.

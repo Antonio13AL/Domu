@@ -1,5 +1,11 @@
-import { Link, Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
+import Footer from "./Footer.jsx";
 import SkipLink from "./SkipLink.jsx";
+import ConciergeIcon from "../../assets/concierge.svg?react";
+import QrIcon from "../../assets/qr.svg?react";
+import MeetingsIcon from "../../assets/meetings.svg?react";
+import ListIcon from "../../assets/list.svg?react";
+import LockIcon from "../../assets/lock.svg?react";
 import styles from "./AuthLayout.module.css";
 
 /**
@@ -10,21 +16,15 @@ import styles from "./AuthLayout.module.css";
  * columnas —izquierda: la vista vía `<Outlet />`; derecha: el panel
  * lateral— y `<footer>`.
  *
- * Panel lateral opcional: por defecto muestra el bloque de confianza
- * (titular + lista de tres ventajas); una ruta puede inyectar el suyo con
- * `asideTitle` + `aside` (p. ej. el registro con su guía en tres pasos)
- * sin que la vista lleve su propio cromado. El titular sigue siendo el
- * `h2` asociado al `aside` mediante `aria-labelledby`.
- *
  * @param {Object} [props]
  * @param {import('react').ReactNode} [props.children] - Contenido alternativo al `Outlet`.
  * @param {{to: string, label: string}} [props.backLink] - Enlace de vuelta opcional.
- * @param {string} [props.asideTitle] - Titular del panel lateral (por defecto, el de confianza).
- * @param {import('react').ReactNode} [props.aside] - Contenido del panel lateral bajo el
- *   titular (por defecto, la lista de confianza).
  * @returns {JSX.Element} Estructura completa de las pantallas de acceso.
  */
-export default function AuthLayout({ children, backLink, asideTitle, aside }) {
+export default function AuthLayout({ children, backLink }) {
+  const { pathname } = useLocation();
+  const isRegister = pathname.startsWith("/register");
+
   return (
     <div className={styles["auth-shell"]}>
       <SkipLink />
@@ -55,23 +55,69 @@ export default function AuthLayout({ children, backLink, asideTitle, aside }) {
           >
             <div>
               <h2 id="auth-aside-title" className={styles["auth-aside__title"]}>
-                {asideTitle ?? "Tu comunidad, conectada y transparente"}
+                {isRegister
+                  ? "Alta segura en 3 pasos"
+                  : "Tu comunidad, conectada y transparente"}
               </h2>
-              {aside ?? (
+              {isRegister ? (
+                <>
+                  <p className={styles.intro}>
+                    Tu administración revisa cada alta para que solo los
+                    residentes autorizados accedan a la información de la
+                    finca.
+                  </p>
+
+                  <ol className={styles.steps}>
+                    <li className={styles.step}>
+                      <h3 className={styles.step__title}>
+                        Valida tu código de finca
+                      </h3>
+                      <p className={styles.step__text}>
+                        Introduce la clave alfanumérica única emitida por tu
+                        administrador para identificar tu edificio.
+                      </p>
+                    </li>
+                    <li className={styles.step}>
+                      <h3 className={styles.step__title}>
+                        Vincula tu vivienda
+                      </h3>
+                      <p className={styles.step__text}>
+                        Asocia tu portal, planta y puerta para participar en
+                        las juntas y votaciones de tu comunidad.
+                      </p>
+                    </li>
+                    <li className={styles.step}>
+                      <h3 className={styles.step__title}>
+                        Accede a reservas, juntas e incidencias
+                      </h3>
+                      <p className={styles.step__text}>
+                        Gestiona zonas comunes, consulta las actas convocadas
+                        y reporta incidencias desde un solo panel.
+                      </p>
+                    </li>
+                  </ol>
+
+                  <div className={styles.card}>
+                    <span className={styles.card__icon} aria-hidden="true">
+                      <ConciergeIcon />
+                    </span>
+                    <div>
+                      <h3 className={styles.card__title}>
+                        ¿No encuentras tu código?
+                      </h3>
+                      <p className={styles.card__text}>
+                        Si no dispones de tu invitación, solicítala a la
+                        administración de tu finca para verificar tu
+                        titularidad.
+                      </p>
+                    </div>
+                  </div>
+                </>
+              ) : (
               <ul className={styles["trust-list"]}>
                 <li className={styles["trust-item"]}>
                   <span className={styles["trust-item__icon"]}>
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="20"
-                      height="20"
-                      viewBox="0 0 24 24"
-                      fill="currentColor"
-                      aria-hidden="true"
-                      focusable="false"
-                    >
-                      <path d="M3,11V3h8v8H3ZM5,9H9V5H5V9ZM3,21V13h8v8H3Zm2-2H9V15H5v4Zm8-8V3h8v8H13Zm2-2h4V5H15V9Zm4,12V19h2v2H19Zm-6-6V13h2v2H13Zm2,2V15h2v2H15Zm-2,2V17h2v2H13Zm2,2V19h2v2H15Zm2-2V17h2v2H17Zm0-4V13h2v2H17Zm2,2V15h2v2H19Z" />
-                    </svg>
+                    <QrIcon />
                   </span>
                   <div>
                     <h3 className={styles["trust-item__title"]}>
@@ -85,17 +131,7 @@ export default function AuthLayout({ children, backLink, asideTitle, aside }) {
                 </li>
                 <li className={styles["trust-item"]}>
                   <span className={styles["trust-item__icon"]}>
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="20"
-                      height="20"
-                      viewBox="0 0 24 24"
-                      fill="currentColor"
-                      aria-hidden="true"
-                      focusable="false"
-                    >
-                      <path d="M4,20q-0.82,0-1.41-0.59T2,18V6Q2,5.18 2.59,4.59T4,4H20q0.83,0 1.41,0.59Q22,5.18 22,6V18q0,0.82-0.59,1.41T20,20H4Zm0-2H20V8H4V18Zm6.95-1.45L7.4,13l1.45-1.45l2.1,2.1l4.2-4.2L16.6,10.9l-5.65,5.65ZM4,18V6V18Z" />
-                    </svg>
+                    <MeetingsIcon />
                   </span>
                   <div>
                     <h3 className={styles["trust-item__title"]}>
@@ -109,17 +145,7 @@ export default function AuthLayout({ children, backLink, asideTitle, aside }) {
                 </li>
                 <li className={styles["trust-item"]}>
                   <span className={styles["trust-item__icon"]}>
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="20"
-                      height="20"
-                      viewBox="0 0 24 24"
-                      fill="currentColor"
-                      aria-hidden="true"
-                      focusable="false"
-                    >
-                      <path d="M3,18V16H9v2H3Zm0-5V11H15v2H3ZM3,8V6H21V8H3Z" />
-                    </svg>
+                    <ListIcon />
                   </span>
                   <div>
                     <h3 className={styles["trust-item__title"]}>
@@ -136,35 +162,14 @@ export default function AuthLayout({ children, backLink, asideTitle, aside }) {
             </div>
 
             <p className={styles.seal}>
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                aria-hidden="true"
-                focusable="false"
-              >
-                <path d="M6,22q-0.82,0-1.41-0.59T4,20V10Q4,9.17 4.59,8.59T6,8H7V6Q7,3.92 8.46,2.46T12,1t3.54,1.46T17,6V8h1q0.82,0 1.41,0.59T20,10V20q0,0.82-0.59,1.41T18,22H6Zm0-2H18V10H6V20Zm7.41-3.59Q14,15.83 14,15t-0.59-1.41T12,13t-1.41,0.59Q10,14.18 10,15t0.59,1.41T12,17t1.41-0.59ZM9,8h6V6q0-1.25-0.88-2.13T12,3T9.88,3.88T9,6V8ZM6,20V10V20Z" />
-              </svg>
+              <LockIcon />
               Conexión cifrada
             </p>
           </aside>
         </div>
       </main>
 
-      <footer className={styles["auth-footer"]}>
-        <div className={styles["auth-footer__inner"]}>
-          <p className={styles["auth-footer__text"]}>
-            © {new Date().getFullYear()} Domu. Todos los derechos reservados.
-          </p>
-          {backLink ? (
-            <Link className={styles["auth-footer__link"]} to={backLink.to}>
-              {backLink.label}
-            </Link>
-          ) : null}
-        </div>
-      </footer>
+      <Footer backLink={backLink} />
     </div>
   );
 }

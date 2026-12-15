@@ -42,7 +42,6 @@ const ForbiddenView = lazy(() => import("./views/common/ForbiddenView.jsx"));
 const NotFoundView = lazy(() => import("./views/common/NotFoundView.jsx"));
 const LoginView = lazy(() => import("./views/auth/LoginView.jsx"));
 const RegisterView = lazy(() => import("./views/auth/RegisterView.jsx"));
-const RegisterPanel = lazy(() => import("./views/auth/RegisterPanel.jsx"));
 
 /**
  * Fallback accesible mientras la vista de la ruta termina de cargar.
@@ -83,21 +82,12 @@ export default function App() {
     <BrowserRouter>
       <Suspense fallback={<RouteFallback />}>
         <Routes>
-          {/* Rutas públicas de acceso: sin sesión. El registro comparte
-              armazón con el acceso e inyecta su panel lateral (guía en
-              tres pasos) en lugar de llevar su propio cromado. */}
+          {/* Rutas públicas de acceso: sin sesión. Un único `AuthLayout`
+              decide el panel lateral con la ruta (confianza en
+              `/login`, guía de alta en `/register`). */}
           <Route element={<GuestRoute />}>
             <Route element={<AuthLayout />}>
               <Route path="/login" element={<LoginView />} />
-            </Route>
-            <Route
-              element={
-                <AuthLayout
-                  asideTitle="Alta segura en 3 pasos"
-                  aside={<RegisterPanel />}
-                />
-              }
-            >
               <Route path="/register" element={<RegisterView />} />
             </Route>
           </Route>

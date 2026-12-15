@@ -16,8 +16,7 @@ import styles from "./RegisterView.module.css";
 
 /**
  * Campos que el backend puede nombrar en `details.errors` del `400`,
- * en orden de coincisión ("código de invitación" va primero para no
- * pisar a ningún otro).
+ * en orden de coincisión.
  * @type {Array<[string, string]>}
  */
 const SERVER_ERROR_FIELDS = [
@@ -43,30 +42,6 @@ function matchErrorField(text) {
 
 /**
  * Vista de alta de usuario (`/register`).
- *
- * Columna izquierda de la tarjeta de `AuthLayout` con el flujo del mockup
- * `examples/registro.html` adaptado al contrato real `RegisterRequest`
- * (`additionalProperties: false`): código de invitación opcional y
- * destacado, `name` + `surname`, correo, teléfono opcional, contraseña con
- * confirmación y aceptación de términos. Sin `unit` ni `profile` del
- * mockup: no existen en el contrato y enviarlos sería `400`.
- *
- * Adaptaciones documentadas:
- * - "Nombre completo" del mockup → **dos campos** `Nombre` y `Apellidos`
- *   (el contrato exige las claves `name` y `surname`; no se divide ninguna
- *   cadena en cliente).
- * - Enlaces legales sin página propia: en lugar de `href="#"` son
- *   `<button type="button">` con `aria-expanded` que despliegan
- *   una nota honesta sobre la indisponibilidad del documento.
- *
- * Envío: `noValidate` + `validateRegisterForm` y cero peticiones
- * si hay errores. Con el formulario válido, `authStore.register` hace el
- * alta; el `ApiError` se pinta en la vista —`VALIDATION_ERROR` reparte
- * `details.errors` entre el campo que nombra y el bloque global,
- * `CONFLICT` -> "Ya existe una cuenta con este correo" (salvo aforo) y
- * `RATE_LIMITED` -> aviso de reintentos—. Tras el `201` navega a `/` con
- * `replace` (`RoleRedirect` resuelve el panel del rol): la sesión ya está
- * activa y persistida, y volver atrás no reabre el alta.
  *
  * @returns {JSX.Element} Formulario de registro.
  */
@@ -216,6 +191,7 @@ export default function RegisterView() {
         <div className={styles.invite}>
           <FormField
             error={fieldErrors.inviteCode}
+            required
             label={
               <>
                 Código de Invitación de la Finca

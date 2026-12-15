@@ -13,9 +13,17 @@
 /* ------------------------------------------------------------
    Área de contenido principal
    ------------------------------------------------------------ */
-.app-main {
-  margin-left: var(--sidebar-width);
+/* Shell en columna: el `main` crece y empuja el footer al final
+   de la página (sin hueco vacío en páginas cortas). La sidebar y
+   la topbar son `fixed`, así que salen del flujo. */
+.app-shell {
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
+}
+.app-main {
+  flex: 1 0 auto;
+  margin-left: var(--sidebar-width);
   background-color: var(--color-background);
   /* Evita que el contenido quede bajo la topbar fija */
   padding-top: var(--header-height);

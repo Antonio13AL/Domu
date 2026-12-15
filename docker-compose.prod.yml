@@ -86,7 +86,7 @@ services:
       - --mysqlx=OFF
 
     ports:
-      - "${DB_PORT:-3306}:3306"
+      - "${DB_PORT}:3306"
 
     volumes:
       - db-data:/var/lib/mysql
@@ -129,7 +129,7 @@ services:
     # Puerto de la API publicado (loopback por defecto en el
     # ejemplo; cambiar en `.env` si procede).
     ports:
-      - "${BACKEND_PORT:-3000}:${BACKEND_PORT:-3000}"
+      - "${BACKEND_PORT}:${BACKEND_PORT}"
 
     environment:
       # Igual que en desarrollo: el contenedor SIEMPRE habla con

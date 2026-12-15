@@ -5,8 +5,8 @@
 // Los límites NO se escriben aquí: se leen del entorno, que es
 // donde ya estaban definidos (y validados por `env.js`):
 //
-//   · `RATE_LIMIT_WINDOW_MS` = 900000 (15 minutos)
-//   · `RATE_LIMIT_MAX`       = 100    (peticiones por ventana e IP)
+//   · `RATE_LIMIT_WINDOW_MS` = 600000 (10 minutos)
+//   · `RATE_LIMIT_MAX`       = 500    (peticiones por ventana e IP)
 //   · `AUTH_RATE_LIMIT_MAX`  = 5      (intentos por ventana)
 //
 // Aplicación:

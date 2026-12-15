@@ -470,9 +470,8 @@ const INVITE_CODE_PATTERN = /^[A-Za-z0-9]{4,12}$/;
  * nombre y apellidos obligatorios ≤100, correo obligatorio ≤255 con
  * patrón, teléfono opcional con patrón, contraseña ≥8 con letra y
  * número (≤72 bytes), confirmación idéntica, código de invitación
- * opcional alfanumérico de 4 a 12 caracteres y términos aceptados.
- * Sin estos últimos dos el backend no los recibe: la aceptación y la
- * confirmación existen solo en cliente.
+ * **obligatorio** alfanumérico de 4 a 12 caracteres y términos
+ * aceptados. La aceptación y la confirmación existen solo en cliente.
  *
  * @param {{name?: string, surname?: string, email?: string, phone?: string,
  *   password?: string, confirmPassword?: string, inviteCode?: string,
@@ -533,11 +532,11 @@ export function validateRegisterForm({
   } else if (confirmPassword !== password) {
     errors.confirmPassword = "Las contraseñas no coinciden.";
   }
-  if (
-    typeof inviteCode === "string" &&
-    inviteCode.trim() !== "" &&
-    !INVITE_CODE_PATTERN.test(inviteCode.trim())
-  ) {
+  if (typeof inviteCode !== "string" || inviteCode.trim() === "") {
+    // Obligatorio (decisión de producto2026-12-15): una cuenta sin
+    // comunidad no tiene sentido en la aplicación.
+    errors.inviteCode = "El código de invitación es obligatorio.";
+  } else if (!INVITE_CODE_PATTERN.test(inviteCode.trim())) {
     errors.inviteCode =
       "El código de invitación debe tener entre 4 y 12 caracteres alfanuméricos.";
   }

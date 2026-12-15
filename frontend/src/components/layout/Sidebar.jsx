@@ -1,5 +1,6 @@
 import { useRef } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
+import { useAuth } from "../../hooks/useAuth.jsx";
 import { useFocusTrap } from "../../hooks/useFocusTrap.js";
 import { useUiStore } from "../../stores/uiStore.js";
 import styles from "./Sidebar.module.css";
@@ -8,6 +9,7 @@ import HomeIcon from "../../assets/home.svg?react";
 import IssuesIcon from "../../assets/issues.svg?react";
 import MeetingsIcon from "../../assets/vote.svg?react";
 import BookingsIcon from "../../assets/calendar.svg?react";
+import LogoutIcon from "../../assets/logout.svg?react";
 
 /**
  * Destinos del panel lateral.
@@ -61,12 +63,21 @@ const NAV_ITEMS = Object.freeze([
  */
 export default function Sidebar({ open = false }) {
   const closeSidebar = useUiStore((state) => state.closeSidebar);
+  const { logout } = useAuth();
+  const navigate = useNavigate();
   const asideRef = useRef(null);
 
   useFocusTrap(open, {
     containerRef: asideRef,
     onDismiss: closeSidebar,
   });
+
+  /** Cierra el cajón, cierra la sesión y vuelve al acceso. */
+  function handleLogout() {
+    closeSidebar();
+    logout();
+    navigate('/login', { replace: true });
+  }
 
   return (
     <>
@@ -113,6 +124,16 @@ export default function Sidebar({ open = false }) {
             ))}
           </ul>
         </nav>
+
+        <button
+          type="button"
+          className={styles.logout}
+          aria-label="Cerrar sesión"
+          onClick={handleLogout}
+        >
+          <LogoutIcon />
+          <span className={styles["logout__label"]}>Cerrar sesión</span>
+        </button>
       </aside>
 
       {open ? (

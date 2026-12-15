@@ -54,6 +54,8 @@ tags:
     description: Gestión de usuarios (solo `PRESIDENT`).
   - name: communities
     description: Comunidades, miembros e invitaciones.
+  - name: spaces
+    description: Catálogo de espacios comunes de cada comunidad.
   - name: issues
     description: Incidencias de la comunidad.
   - name: meetings
@@ -140,6 +142,33 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ProfileEnvelope' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    patch:
+      tags: [auth]
+      summary: Edición de datos personales del usuario autenticado
+      operationId: updateProfile
+      description: |
+        Edita los datos personales del propio usuario (`name`,
+        `surname`, `email` y `phone`). Debe venir al menos un campo;
+        `phone` vacío o `null` lo limpia. Cualquier otro campo
+        (`role`, `housing`, `id_community`, `password`…) responde
+        400, y un correo ya usado por otra cuenta responde 409.
+        Devuelve el perfil completo con la misma forma que
+        `GET /auth/me`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProfileUpdateRequest' }
+      responses:
+        '200':
+          description: Perfil actualizado (misma forma que GET /auth/me).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProfileEnvelope' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '429': { $ref: '#/components/responses/RateLimited' }
 
   /auth/me/password:
@@ -526,6 +555,123 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/RateLimited' }
 
+  /spaces/{communityId}:
+    parameters:
+      - { $ref: '#/components/parameters/communityId' }
+    get:
+      tags: [spaces]
+      summary: Catálogo de espacios comunes
+      operationId: listSpaces
+      description: |
+        Página del catálogo de la comunidad (capacidad, equipamiento,
+        horario, turnos, tarifa, fianza y cupo semanal). Exige
+        pertenencia a la comunidad.
+      parameters:
+        - { $ref: '#/components/parameters/page' }
+        - { $ref: '#/components/parameters/limit' }
+        - { $ref: '#/components/parameters/order' }
+        - { $ref: '#/components/parameters/search' }
+        - name: sort
+          in: query
+          description: 'Lista blanca: `name`, `price`, `created_at`.'
+          schema: { type: string, default: name, enum: [name, price, created_at] }
+      responses:
+        '200': { $ref: '#/components/responses/SpaceList' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    post:
+      tags: [spaces]
+      summary: Crear un espacio del catálogo
+      operationId: createSpace
+      description: |
+        Solo `PRESIDENT` y miembro de la comunidad. 409 si ya existe
+        un espacio con ese nombre en la comunidad.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SpaceCreateRequest' }
+      responses:
+        '201':
+          description: Espacio creado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SpaceEnvelope' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /spaces/{communityId}/{spaceId}:
+    parameters:
+      - { $ref: '#/components/parameters/communityId' }
+      - { $ref: '#/components/parameters/spaceId' }
+    get:
+      tags: [spaces]
+      summary: Detalle de un espacio del catálogo
+      operationId: getSpace
+      description: |
+        Exige pertenencia a la comunidad. Un espacio que no
+        pertenezca a `{communityId}` responde 404 (no revela su
+        existencia).
+      responses:
+        '200':
+          description: Espacio.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SpaceEnvelope' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    patch:
+      tags: [spaces]
+      summary: Editar un espacio del catálogo
+      operationId: updateSpace
+      description: |
+        Solo `PRESIDENT` y miembro de la comunidad. `open_time` y
+        `close_time` deben indicarse juntos (o ninguno de los dos).
+        409 si el nuevo nombre ya existe en la comunidad.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SpaceUpdateRequest' }
+      responses:
+        '200':
+          description: Espacio actualizado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SpaceEnvelope' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    delete:
+      tags: [spaces]
+      summary: Eliminar un espacio del catálogo
+      operationId: deleteSpace
+      description: |
+        Solo `PRESIDENT` y miembro de la comunidad. Borrado físico:
+        `bookings` referencia el espacio por nombre, sin FK.
+      responses:
+        '200':
+          description: Espacio eliminado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DeletedEnvelope' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
   # ========================== ISSUES ============================
   /issues/communities/{communityId}:
     parameters:
@@ -644,6 +790,78 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/RateLimited' }
 
+  /issues/{issueId}/updates:
+    parameters:
+      - { $ref: '#/components/parameters/issueId' }
+    get:
+      tags: [issues]
+      summary: Historial de actualizaciones
+      operationId: listIssueUpdates
+      description: |
+        Lista cronológica de las actualizaciones de la
+        incidencia. Exige pertenencia activa a la comunidad.
+      responses:
+        '200':
+          description: Historial de actualizaciones.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IssueUpdatesEnvelope' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    post:
+      tags: [issues]
+      summary: Añadir actualización
+      operationId: createIssueUpdate
+      description: |
+        Autor de la incidencia o `PRESIDENT` de la comunidad; el
+        resto de miembros solo leen. El historial es de solo
+        inserción.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IssueUpdateCreateRequest' }
+      responses:
+        '201':
+          description: Actualización creada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IssueUpdateEnvelope' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /issues/{issueId}/assign:
+    parameters:
+      - { $ref: '#/components/parameters/issueId' }
+    patch:
+      tags: [issues]
+      summary: Asignar técnico a una incidencia
+      operationId: assignIssueTechnician
+      description: |
+        Solo `PRESIDENT` de la comunidad. Asigna o reasigna el
+        técnico (`assigned_technician`); con `null` se quita.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IssueAssignRequest' }
+      responses:
+        '200':
+          description: Incidencia con el técnico actualizado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IssueEnvelope' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
   /issues/{issueId}/status:
     parameters:
       - { $ref: '#/components/parameters/issueId' }
@@ -709,7 +927,10 @@ paths:
       tags: [meetings]
       summary: Alta de reunión
       operationId: createMeeting
-      description: Solo `PRESIDENT`.
+      description: |
+        Solo `PRESIDENT`. El `number` (nº de junta) se autoasigna
+        como correlativo por comunidad (no se envía); `type`
+        (`ORDINARY`/`EXTRAORDINARY`) es opcional (B6.4d).
       requestBody:
         required: true
         content:
@@ -755,6 +976,7 @@ paths:
       description: |
         Solo `PRESIDENT`. `minutes` solo es editable cuando la
         reunión está `CLOSED` (en `POST` se rechaza con 400).
+        `type` es editable; `number` no (B6.4d).
       requestBody:
         required: true
         content:
@@ -828,8 +1050,11 @@ paths:
       summary: Confirmación de asistencia del propio vecino
       operationId: confirmAttendance
       description: |
-        Solo `NEIGHBOR` (su propia asistencia). Queda bloqueado si la
-        reunión está `CANCELLED`.
+        Solo `NEIGHBOR` (su propia asistencia). Asistencia binaria
+        (B6.4c): `ATTENDING` («Asistirá») o `NOT_ATTENDING`
+        («No asistirá»); el upsert deja una única fila por
+        (reunión, usuario). Queda bloqueado si la reunión está
+        `CANCELLED`.
       requestBody:
         required: true
         content:
@@ -986,8 +1211,14 @@ paths:
       summary: Recuento de una votación
       operationId: getVoteResults
       description: |
-        El `PRESIDENT` siempre; el `NEIGHBOR` solo cuando la
-        votación está `CLOSED` (403 en otro caso).
+        Recuento de todos (B6.4b): 1 vecino = 1 voto. Devuelve
+        `census` (miembros activos), `abstentions` (censo que no
+        votó a favor ni en contra: las explícitas `NULL` más las no
+        emitidas —«no vota en el límite = abstención») y `passed`
+        (a favor > 50 % del censo). **Cierre automático**: pasado
+        `closes_at` la votación se cierra sola (sin esperar al
+        presidente). El `PRESIDENT` siempre; el `NEIGHBOR` solo
+        cuando la votación está `CLOSED` (403 en otro caso).
       responses:
         '200':
           description: Votación, resultados y total de respuestas.
@@ -1079,7 +1310,11 @@ paths:
         de antelación, `start_time < end_time` y duración entre 30
         minutos y 4 horas. El solapamiento se comprueba dentro de una
         transacción con bloqueo: si la franja está ocupada responde
-        409.
+        409. Además: `space_name` debe pertenecer al
+        catálogo de la comunidad (400 si no) y, si el espacio tiene
+        `weekly_quota`, no puede superarse el cupo semanal de la
+        semana ISO (409). Cuando hay cupo, la respuesta incluye
+        `quota: { used, limit }`.
       requestBody:
         required: true
         content:
@@ -1087,10 +1322,10 @@ paths:
             schema: { $ref: '#/components/schemas/BookingCreateRequest' }
       responses:
         '201':
-          description: Reserva creada.
+          description: Reserva creada (con `quota` si el espacio tiene cupo semanal).
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/BookingEnvelope' }
+              schema: { $ref: '#/components/schemas/BookingCreatedEnvelope' }
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -1103,12 +1338,17 @@ paths:
       - { $ref: '#/components/parameters/communityId' }
     get:
       tags: [bookings]
-      summary: Franjas ocupadas de un espacio
+      summary: Turnos y franjas ocupadas de un espacio
       operationId: getBookingAvailability
       description: |
         Devuelve las reservas `PENDING`/`CONFIRMED` de un espacio y
-        fecha concretos; `CANCELLED` y `REJECTED` liberan la franja.
-        No expone `id_user` ni `notes`.
+        fecha concretos (`occupied`); `CANCELLED` y `REJECTED`
+        liberan la franja. Además genera los turnos del
+        catálogo (`slots[]`) con el horario y `slot_minutes` del
+        espacio —solo turnos completos, `FREE` u `OCCUPIED` según
+        se solapen con `occupied`— y devuelve `slot_minutes`. El
+        `space_name` debe estar en el catálogo (400 si no). No
+        expone `id_user` ni `notes`.
       parameters:
         - name: space_name
           in: query
@@ -1242,7 +1482,9 @@ paths:
           `next_meeting` y `next_booking`.
         - `PRESIDENT`: además `pending_bookings`, `issues_by_status`,
           `bookings_by_status`, `active_members`,
-          `upcoming_meetings` y `open_votes`.
+          `upcoming_meetings`, `open_votes`,
+          `resolved_this_month`, `resolved_change_pct` (variación %
+          frente al mes anterior; `null` sin base) y `urgent_open`.
         La marca `generated_at` la fija el servidor (`YYYY-MM-DD HH:mm:ss`).
       responses:
         '200':
@@ -1355,6 +1597,12 @@ components:
       in: path
       required: true
       description: Identificador de reserva.
+      schema: { type: integer, minimum: 1 }
+    spaceId:
+      name: spaceId
+      in: path
+      required: true
+      description: Identificador de espacio del catálogo.
       schema: { type: integer, minimum: 1 }
     page:
       name: page
@@ -1485,6 +1733,11 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/BookingListEnvelope' }
+    SpaceList:
+      description: Página de espacios del catálogo.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/SpaceListEnvelope' }
 
   schemas:
 
@@ -1597,9 +1850,14 @@ components:
       type: string
       enum: [SCHEDULED, IN_PROGRESS, CLOSED, CANCELLED]
 
+    MeetingType:
+      type: string
+      enum: [ORDINARY, EXTRAORDINARY]
+      description: 'Tipo de convocatoria (B6.4d): ordinaria o extraordinaria.'
+
     AttendanceStatus:
       type: string
-      enum: [PENDING, ATTENDED, ABSENT, EXCUSED]
+      enum: [PENDING, ATTENDING, NOT_ATTENDING]
 
     VoteStatus:
       type: string
@@ -1627,13 +1885,22 @@ components:
 
     Community:
       type: object
-      required: [id_community, name, address, city, postal_code]
+      required: [id_community, name, address, city, postal_code, unit_count]
       properties:
         id_community: { type: integer }
         name: { type: string }
         address: { type: string }
         city: { type: string }
         postal_code: { type: string }
+        unit_count:
+          type: integer
+          nullable: true
+          minimum: 1
+          maximum: 99999
+          description: >-
+            Nº de unidades del conjunto («128 Unidades»). `null` = no
+            informado. El presidente lo escribe con `PATCH
+            /communities/:id`.
         invite_code:
           type: string
           nullable: true
@@ -1658,15 +1925,17 @@ components:
         title: { type: string, maxLength: 200 }
         description: { type: string, maxLength: 5000 }
         category: { $ref: '#/components/schemas/IssueCategory' }
+        location: { type: string, nullable: true, maxLength: 100 }
         priority: { $ref: '#/components/schemas/IssuePriority' }
         status: { $ref: '#/components/schemas/IssueStatus' }
+        assigned_technician: { type: string, nullable: true, maxLength: 100 }
         resolved_at: { type: string, nullable: true }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
 
     Booking:
       type: object
-      required: [id_booking, id_community, id_user, space_name, booking_date, start_time, end_time, status]
+      required: [id_booking, id_community, id_user, space_name, booking_date, start_time, end_time, status, deposit_status, reference]
       properties:
         id_booking: { type: integer }
         id_community: { type: integer }
@@ -1676,18 +1945,49 @@ components:
         start_time: { type: string, pattern: '^\d{2}:\d{2}:\d{2}$' }
         end_time: { type: string, pattern: '^\d{2}:\d{2}:\d{2}$' }
         status: { $ref: '#/components/schemas/BookingStatus' }
+        deposit_status:
+          allOf:
+            - $ref: '#/components/schemas/DepositStatus'
+          description: >-
+            Estado de la fianza; se fija en el alta según
+            `spaces.deposit`. Las reservas históricas
+            anteriores a la migración quedan en `NOT_REQUIRED`.
+        reference:
+          type: string
+          nullable: true
+          pattern: '^REF-[0-9A-F]{8}$'
+          description: >-
+            Código REF único de la reserva (`REF-XXXXXXXX`),
+            generado en el alta. `NULL` en reservas históricas.
         notes: { type: string, nullable: true }
         reviewed_by: { type: integer, nullable: true }
         reviewed_at: { type: string, nullable: true }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
 
+    DepositStatus:
+      type: string
+      enum: [NOT_REQUIRED, PENDING, PAID, REFUNDED]
+      description: |
+        Estados de la fianza: `NOT_REQUIRED` (el espacio no tiene
+        fianza), `PENDING` (inicial cuando `spaces.deposit > 0`),
+        `PAID` (retenida) y `REFUNDED` («Fianza Devuelta» del
+        mockup).
+
     Meeting:
       type: object
-      required: [id_meeting, id_community, date, start_time, end_time, title, state]
+      required: [id_meeting, id_community, number, type, date, start_time, end_time, title, state]
       properties:
         id_meeting: { type: integer }
         id_community: { type: integer }
+        number:
+          type: integer
+          nullable: true
+          description: >-
+            Nº de junta, correlativo por comunidad, autoasignado en
+            el alta (B6.4d). `NULL` en el histórico anterior a la
+            migración. No es editable.
+        type: { $ref: '#/components/schemas/MeetingType' }
         date: { type: string, format: date }
         start_time: { type: string }
         end_time: { type: string }
@@ -1905,6 +2205,42 @@ components:
                       type: array
                       items: { $ref: '#/components/schemas/Issue' }
 
+    IssueUpdate:
+      type: object
+      required: [id_issue_update, id_issue, id_user, comment, created_at]
+      properties:
+        id_issue_update: { type: integer }
+        id_issue: { type: integer }
+        id_user: { type: integer, description: Autor de la actualización. }
+        comment: { type: string, maxLength: 500 }
+        author_name: { type: string, description: Nombre del autor. }
+        author_surname: { type: string }
+        created_at: { type: string, format: date-time }
+
+    IssueUpdateEnvelope:
+      type: object
+      required: [status, data]
+      properties:
+        status: { type: string, enum: [success] }
+        data:
+          type: object
+          required: [update]
+          properties:
+            update: { $ref: '#/components/schemas/IssueUpdate' }
+
+    IssueUpdatesEnvelope:
+      type: object
+      required: [status, data]
+      properties:
+        status: { type: string, enum: [success] }
+        data:
+          type: object
+          required: [updates]
+          properties:
+            updates:
+              type: array
+              items: { $ref: '#/components/schemas/IssueUpdate' }
+
     MeetingEnvelope:
       type: object
       required: [status, data]
@@ -1988,13 +2324,38 @@ components:
         status: { type: string, enum: [success] }
         data:
           type: object
-          required: [vote, results, total_responses]
+          required: [vote, results, census, abstentions, total_responses, passed]
           properties:
             vote: { $ref: '#/components/schemas/Vote' }
             results:
-              type: array
-              items: { $ref: '#/components/schemas/VoteResultItem' }
+              type: object
+              description: >-
+                Recuento simple (1 vecino = 1 voto, sin ponderar):
+                votos a favor, en contra y abstenciones explícitas.
+              required: [AGREE, DISAGREE, NULL]
+              properties:
+                AGREE: { type: integer, minimum: 0 }
+                DISAGREE: { type: integer, minimum: 0 }
+                NULL: { type: integer, minimum: 0 }
+            census:
+              type: integer
+              minimum: 0
+              description: >-
+                Miembros activos de la comunidad con derecho a voto
+                (B6.4b).
+            abstentions:
+              type: integer
+              minimum: 0
+              description: >-
+                Censo que no votó a favor ni en contra: abstenciones
+                explícitas (`NULL`) más las no emitidas —«no vota en
+                el límite de tiempo = abstención» (B6.4b).
             total_responses: { type: integer, minimum: 0 }
+            passed:
+              type: boolean
+              description: >-
+                Aprobada si los votos a favor superan el 50 % del
+                censo (mayoría absoluta; B6.4b).
 
     VoteResponseEnvelope:
       type: object
@@ -2017,6 +2378,24 @@ components:
           required: [booking]
           properties:
             booking: { $ref: '#/components/schemas/Booking' }
+
+    BookingCreatedEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/BookingEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                quota:
+                  type: object
+                  description: >-
+                    Consumo del cupo semanal del espacio; solo si el
+                    espacio tiene `weekly_quota`.
+                  required: [used, limit]
+                  properties:
+                    used: { type: integer, minimum: 1, description: Reservas activas de la semana, incluida la nueva. }
+                    limit: { type: integer, minimum: 1, description: '`spaces.weekly_quota`.' }
 
     BookingListEnvelope:
       allOf:
@@ -2044,10 +2423,29 @@ components:
           properties:
             availability:
               type: object
-              required: [space_name, booking_date, occupied]
+              required: [space_name, booking_date, occupied, slot_minutes, slots]
               properties:
                 space_name: { type: string }
                 booking_date: { type: string, format: date }
+                slot_minutes:
+                  type: integer
+                  minimum: 15
+                  maximum: 720
+                  description: Duración de cada turno (`spaces.slot_minutes`).
+                slots:
+                  type: array
+                  description: >-
+                    Turnos generados con el horario y `slot_minutes`
+                    del catálogo, solo turnos completos. Vacío
+                    si el espacio no tiene horario.
+                  items:
+                    type: object
+                    required: [slot, start_time, end_time, status]
+                    properties:
+                      slot: { type: integer, minimum: 1, description: 'Nº correlativo («Turno 01»).' }
+                      start_time: { type: string, example: '11:00:00' }
+                      end_time: { type: string, example: '13:00:00' }
+                      status: { type: string, enum: [FREE, OCCUPIED] }
                 occupied:
                   type: array
                   description: Reservas que ocupan la fecha; sin `id_user` ni `notes`.
@@ -2083,7 +2481,9 @@ components:
                     `PRESIDENT`: esas mismas métricas de comunidad más
                     `pending_bookings`, `issues_by_status`,
                     `bookings_by_status`, `active_members`,
-                    `upcoming_meetings` y `open_votes`.
+                    `upcoming_meetings`, `open_votes`,
+                    `resolved_this_month`, `resolved_change_pct`
+                    y `urgent_open`.
                   properties:
                     open_issues: { type: integer, minimum: 0 }
                     pending_votes: { type: integer, minimum: 0 }
@@ -2119,11 +2519,25 @@ components:
                       type: array
                       maxItems: 5
                       items: { $ref: '#/components/schemas/Vote' }
+                    resolved_this_month:
+                      type: integer
+                      minimum: 0
+                      description: Incidencias resueltas en el mes actual (solo `PRESIDENT`).
+                    resolved_change_pct:
+                      type: number
+                      nullable: true
+                      description: >
+                        Variación (%) frente al mes anterior; `null` si
+                        el mes anterior no tuvo resueltas (sin base).
+                    urgent_open:
+                      type: integer
+                      minimum: 0
+                      description: Incidencias `URGENT` aún abiertas (solo `PRESIDENT`).
 
     # ------------------- Cuerpos de petición -----------------
     RegisterRequest:
       type: object
-      required: [name, surname, email, password]
+      required: [name, surname, email, password, invite_code]
       additionalProperties: false
       properties:
         name: { type: string, maxLength: 100 }
@@ -2133,8 +2547,7 @@ components:
         phone: { type: string, nullable: true, maxLength: 20 }
         invite_code:
           type: string
-          nullable: true
-          description: Código de la comunidad a la que se vincula en el registro.
+          description: Código de la comunidad a la que se vincula en el registro (obligatorio).
 
     LoginRequest:
       type: object
@@ -2151,6 +2564,19 @@ components:
       properties:
         current_password: { type: string }
         new_password: { type: string, minLength: 8, description: Distinta de la actual. }
+
+    ProfileUpdateRequest:
+      type: object
+      additionalProperties: false
+      description: >-
+        Datos personales editables por el propio usuario. Al menos un
+        campo es obligatorio; `phone` admite `null` (o cadena vacía)
+        para vaciarlo.
+      properties:
+        name: { type: string, maxLength: 100 }
+        surname: { type: string, maxLength: 100 }
+        email: { type: string, maxLength: 255 }
+        phone: { type: string, maxLength: 20, nullable: true }
 
     UserCreateRequest:
       type: object
@@ -2219,6 +2645,92 @@ components:
           maxLength: 50
           description: '`null` o cadena vacía vacían la vivienda.'
 
+    Space:
+      type: object
+      required: [id_space, id_community, name, capacity, slot_minutes, price, deposit, is_active]
+      properties:
+        id_space: { type: integer }
+        id_community: { type: integer }
+        name: { type: string, maxLength: 100 }
+        capacity: { type: integer, minimum: 1, maximum: 65535 }
+        equipment: { type: string, nullable: true, maxLength: 255 }
+        open_time:
+          type: string
+          nullable: true
+          description: 'Apertura (`HH:MM` o `HH:MM:SS`); debe venir con `close_time`.'
+        close_time:
+          type: string
+          nullable: true
+          description: 'Cierre (`HH:MM` o `HH:MM:SS`); posterior a `open_time`.'
+        slot_minutes: { type: integer, minimum: 15, maximum: 720, default: 60 }
+        price: { type: number, minimum: 0, maximum: 999999.99, description: Tarifa en €. }
+        deposit: { type: number, minimum: 0, maximum: 999999.99, description: Fianza en €. }
+        weekly_quota:
+          type: integer
+          nullable: true
+          minimum: 1
+          maximum: 65535
+          description: 'Cupo semanal; `null` = sin límite.'
+        is_active: { type: boolean }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    SpaceEnvelope:
+      type: object
+      required: [status, data]
+      properties:
+        status: { type: string, enum: [success] }
+        data:
+          type: object
+          required: [space]
+          properties:
+            space: { $ref: '#/components/schemas/Space' }
+
+    SpaceListEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - type: object
+          properties:
+            data:
+              allOf:
+                - $ref: '#/components/schemas/PaginationFields'
+                - type: object
+                  required: [spaces]
+                  properties:
+                    spaces:
+                      type: array
+                      items: { $ref: '#/components/schemas/Space' }
+
+    SpaceCreateRequest:
+      type: object
+      required: [name, capacity]
+      additionalProperties: false
+      properties:
+        name: { type: string, maxLength: 100 }
+        capacity: { type: integer, minimum: 1, maximum: 65535 }
+        equipment: { type: string, nullable: true, maxLength: 255 }
+        open_time: { type: string, nullable: true, description: 'Debe venir junto con `close_time`.' }
+        close_time: { type: string, nullable: true }
+        slot_minutes: { type: integer, minimum: 15, maximum: 720, default: 60 }
+        price: { type: number, minimum: 0, maximum: 999999.99, default: 0 }
+        deposit: { type: number, minimum: 0, maximum: 999999.99, default: 0 }
+        weekly_quota: { type: integer, nullable: true, minimum: 1, maximum: 65535 }
+
+    SpaceUpdateRequest:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        name: { type: string, maxLength: 100 }
+        capacity: { type: integer, minimum: 1, maximum: 65535 }
+        equipment: { type: string, nullable: true, maxLength: 255 }
+        open_time: { type: string, nullable: true, description: 'Debe venir junto con `close_time`.' }
+        close_time: { type: string, nullable: true }
+        slot_minutes: { type: integer, minimum: 15, maximum: 720 }
+        price: { type: number, minimum: 0, maximum: 999999.99 }
+        deposit: { type: number, minimum: 0, maximum: 999999.99 }
+        weekly_quota: { type: integer, nullable: true, minimum: 1, maximum: 65535 }
+
     IssueCreateRequest:
       type: object
       required: [title, description]
@@ -2228,6 +2740,8 @@ components:
         description: { type: string, maxLength: 5000 }
         category: { $ref: '#/components/schemas/IssueCategory' }
         priority: { $ref: '#/components/schemas/IssuePriority' }
+        location: { type: string, nullable: true, maxLength: 100 }
+        assigned_technician: { type: string, nullable: true, maxLength: 100 }
 
     IssueUpdateRequest:
       type: object
@@ -2240,6 +2754,26 @@ components:
           allOf: [{ $ref: '#/components/schemas/IssueCategory' }]
           nullable: true
         priority: { $ref: '#/components/schemas/IssuePriority' }
+        location: { type: string, nullable: true, maxLength: 100 }
+        assigned_technician: { type: string, nullable: true, maxLength: 100 }
+
+    IssueUpdateCreateRequest:
+      type: object
+      required: [comment]
+      additionalProperties: false
+      properties:
+        comment: { type: string, minLength: 1, maxLength: 500 }
+
+    IssueAssignRequest:
+      type: object
+      required: [assigned_technician]
+      additionalProperties: false
+      properties:
+        assigned_technician:
+          type: string
+          nullable: true
+          maxLength: 100
+          description: Texto del técnico o `null` para quitarlo.
 
     IssueStatusRequest:
       type: object
@@ -2258,6 +2792,10 @@ components:
         end_time: { type: string, example: '20:00:00' }
         title: { type: string, maxLength: 200 }
         agenda: { type: string, nullable: true }
+        type:
+          allOf:
+            - $ref: '#/components/schemas/MeetingType'
+          description: 'Tipo de convocatoria; por defecto `ORDINARY` (B6.4d).'
 
     MeetingUpdateRequest:
       type: object
@@ -2269,6 +2807,7 @@ components:
         end_time: { type: string }
         title: { type: string, maxLength: 200 }
         agenda: { type: string, nullable: true }
+        type: { $ref: '#/components/schemas/MeetingType' }
         minutes:
           type: string
           nullable: true
@@ -2288,7 +2827,10 @@ components:
       properties:
         attendance_status:
           type: string
-          enum: [ATTENDED, ABSENT, EXCUSED]
+          enum: [ATTENDING, NOT_ATTENDING]
+          description: >-
+            Asistencia binaria (B6.4c): «Asistirá» / «No asistirá».
+            `PENDING` no se envía: es el estado por defecto.
 
     VoteCreateRequest:
       type: object
@@ -2329,7 +2871,13 @@ components:
       required: [space_name, booking_date, start_time, end_time]
       additionalProperties: false
       properties:
-        space_name: { type: string, maxLength: 100 }
+        space_name:
+          type: string
+          maxLength: 100
+          description: >-
+            Debe pertenecer al catálogo de la comunidad (400 si no);
+            si el espacio tiene `weekly_quota`, se respeta el cupo
+            semanal (409). Ver `GET /spaces/{communityId}`.
         booking_date:
           type: string
           format: date

@@ -11,8 +11,9 @@
 //   · Contraseña: mínimo 8 caracteres, al menos una letra y un
 //     número, y máximo 72 bytes (límite práctico de bcrypt).
 //   · Teléfono opcional: dígitos, espacios, guiones o `+`.
-//   · `invite_code` opcional: 4-12 caracteres alfanuméricos
-//     (columna `communities.invite_code VARCHAR(12)`).
+//   · `invite_code` obligatorio:4-12 caracteres alfanuméricos
+//     (columna `communities.invite_code VARCHAR(12)`); sin él no se
+//     crea la cuenta.
 //   · Nombres y apellidos: 1-100 caracteres (columnas de `users`).
 //
 // Los identificadores en el cuerpo de la petición van en
@@ -195,12 +196,17 @@ export class UserModel {
   /**
    * -----------------------------------------------------------------
    * Función: validateRegister
-   * Propósito: validar `POST /auth/register`.
+   * Propósito: validar `POST /auth/register` (y, con
+   *   `requireInvite: false`, el alta administrativa `validateAdminCreate`).
    * @param {object} data - Cuerpo de la petición.
+   * @param {Object} [options]
+   * @param {boolean} [options.requireInvite=true] - Exigir `invite_code`
+   *   (obligatorio en el registro público; el alta administrativa la
+   *   desactiva porque la comunidad llega en `id_community`).
    * @returns {string[]} Errores en español (vacío si es válido).
    * -----------------------------------------------------------------
    */
-  static validateRegister(data) {
+  static validateRegister(data, { requireInvite = true } = {}) {
     const errors = [];
     const body = typeof data === "object" && data !== null ? data : {};
 
@@ -241,15 +247,16 @@ export class UserModel {
       }
     }
 
-    if (
-      body.invite_code !== undefined &&
-      body.invite_code !== null &&
-      body.invite_code !== ""
-    ) {
+    // `invite_code` obligatorio en el registro público: una cuenta
+    // sin comunidad no tiene sentido. El alta administrativa lo 
+    // omite (`requireInvite: false`): la comunidad llega en `id_community`.
+    if (requireInvite) {
       if (
         typeof body.invite_code !== "string" ||
-        !INVITE_CODE_PATTERN.test(body.invite_code.trim())
+        body.invite_code.trim() === ""
       ) {
+        errors.push("El código de invitación es obligatorio.");
+      } else if (!INVITE_CODE_PATTERN.test(body.invite_code.trim())) {
         errors.push(
           `El código de invitación debe tener entre 4 y ${MAX_LENGTHS.inviteCode} caracteres alfanuméricos.`,
         );
@@ -397,14 +404,18 @@ export class UserModel {
     const body = isPlainObject(data) ? data : {};
 
     // Nombre, apellidos, correo, contraseña y teléfono: mismas reglas
-    // que el registro público (sin `invite_code`, que no aplica aquí).
-    const errors = UserModel.validateRegister({
-      name: body.name,
-      surname: body.surname,
-      email: body.email,
-      password: body.password,
-      phone: body.phone,
-    });
+    // que el registro público (sin `invite_code`, que no aplica aquí:
+    // la comunidad llega en `id_community` → `requireInvite: false`).
+    const errors = UserModel.validateRegister(
+      {
+        name: body.name,
+        surname: body.surname,
+        email: body.email,
+        password: body.password,
+        phone: body.phone,
+      },
+      { requireInvite: false },
+    );
 
     pushUnknownFields(body, USER_CREATE_FIELDS, errors);
 

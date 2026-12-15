@@ -6,6 +6,7 @@ import { selectSidebarOpen, useUiStore } from "../../stores/uiStore.js";
 import Sidebar from "./Sidebar.jsx";
 import SkipLink from "./SkipLink.jsx";
 import Topbar from "./Topbar.jsx";
+import Footer from "./Footer.jsx";
 
 /**
  * Posiciones de scroll por clave de historial.
@@ -115,6 +116,7 @@ export default function AppLayout({ children }) {
             )}
           </div>
         </main>
+        <Footer wide />
       </div>
     </>
   );
