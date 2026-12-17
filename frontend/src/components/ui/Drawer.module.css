@@ -1,13 +1,7 @@
-/* ============================================================
-   Drawer — panel lateral accesible (kit UI)
-   ------------------------------------------------------------
-   Mismo esqueleto que Modal pero anclado a un lateral, a sangre
-   completa en vertical.
-   ============================================================ */
+   /* Drawer — panel lateral accesible (kit UI) */
 
 .overlay {
   position: fixed;
-  /* Sin token de z-index en ADR-002: valor alto y estable. */
   z-index: 1000;
   inset: 0;
   background-color: var(--color-scrim);

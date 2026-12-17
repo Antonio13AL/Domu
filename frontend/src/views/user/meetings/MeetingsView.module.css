@@ -1,35 +1,13 @@
-/* ============================================================
-   MeetingsView — listado de juntas y votaciones (archivo único)
-   ------------------------------------------------------------
-   Estilo completo de la vista y sus subcomponentes internos
-   (MeetingsHeader, MeetingsTabs, MeetingsList, ConvocatoriaHero,
-   MeetingCard, MeetingsAside), replica del mockup examples/
-   juntas.html con tokens de DESIGN.md.
+   /* MeetingsView — listado de juntas y votaciones (archivo único) */
 
-   Índice:
-     1. Marco general
-     2. MeetingsHeader — cabecera (antetítulo, píldoras, CTA)
-     3. MeetingsTabs — tabs de vidrio
-     4. MeetingsList — rejilla 8+4 y cabecera de sección
-     5. ConvocatoriaHero — hero de la próxima convocatoria
-     6. MeetingCard — tarjetas numeradas
-     7. MeetingsAside — panel lateral (resumen, actas, cuenta)
-   ============================================================ */
-
-/* ------------------------------------------------------------
-   1. Marco general
-   ------------------------------------------------------------ */
+   /* 1. Marco general */
 .view {
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);
 }
 
-/* ------------------------------------------------------------
-   2. MeetingsHeader — cabecera del mockup: antetítulo (etiqueta
-   esmeralda + punto + código en monoespaciada), título,
-   entradilla y columna derecha con píldoras + CTA
-   ------------------------------------------------------------ */
+   /* 2. MeetingsHeader — cabecera: antetítulo (etiqueta esmeralda + punto + código en monoespaciada), título, entradilla y columna derecha con píldoras + CTA */
 .header {
   display: flex;
   align-items: flex-start;
@@ -38,8 +16,6 @@
   gap: var(--space-md);
 }
 
-/* En escritorio la columna derecha (píldoras + CTA) se alinea al
-   pie de la cabecera, como en el mockup (`md:items-end`). */
 @media (min-width: 768px) {
   .header {
     align-items: flex-end;
@@ -112,9 +88,6 @@
   gap: var(--space-sm);
 }
 
-/* Píldora de estado (mockup: píldora esmeralda con punto
-   pulsante `animate-ping`; aquí con `prefers-reduced-motion`
-   para cumplir WCAG 2.2.2). */
 .status-pill {
   display: inline-flex;
   align-items: center;
@@ -161,8 +134,6 @@
   }
 }
 
-/* Píldora de identidad blanca con icono (mockup: píldora de
-   censo con icono `groups`; aquí, la vivienda real). */
 .id-pill {
   display: inline-flex;
   align-items: center;
@@ -185,10 +156,6 @@
   color: var(--color-secondary);
 }
 
-/* CTA azul compartido (cabecera "Convocar junta" y hero "Ver
-   convocatoria"): estilo del mockup, superficie azul, radio
-   medio, sombra sutil e icono. Es un enlace de navegación, por
-   lo que se estila aquí en vez de usar `Button` (un `<button>`). */
 .action {
   display: inline-flex;
   align-items: center;
@@ -197,7 +164,7 @@
   min-height: 42px;
   padding-inline: 1.25rem;
   border-radius: var(--radius-md);
-  background-color: var(--color-secondary);
+  background-color: var(--color-primary);
   color: var(--color-surface);
   font-size: var(--font-size-body-sm);
   font-weight: var(--font-weight-semibold);
@@ -207,7 +174,7 @@
 }
 
 .action:hover {
-  background-color: var(--color-secondary-hover);
+  background-color: var(--color-primary-hover);
 }
 
 .action svg {
@@ -216,29 +183,21 @@
   height: 1rem;
 }
 
-/* Objetivo táctil ≥ 44 px en móvil o puntero grueso (como Button). */
 @media (max-width: 767px), (pointer: coarse) {
   .action {
     min-height: 44px;
   }
 
-  /* El CTA del hero pasa a todo el ancho en móvil (mockup:
-     `w-full md:w-auto`). */
   .hero .action {
     width: 100%;
   }
 
-  /* En móvil la columna derecha de la cabecera se apila y se
-     alinea a la izquierda (mockup: `self-start`). */
   .header-side {
     align-items: flex-start;
   }
 }
 
-/* ------------------------------------------------------------
-   3. MeetingsTabs — tabs de vidrio (mockup: grupo slate con
-   pestaña activa blanca, borde, sombra y punto azul)
-   ------------------------------------------------------------ */
+   /* 3. MeetingsTabs — tabs de vidrio (grupo slate con pestaña activa blanca, borde, sombra y punto azul) */
 .tab-bar {
   overflow-x: auto;
   padding-bottom: var(--space-xs);
@@ -278,8 +237,6 @@
   height: 1.25rem;
 }
 
-/* El hover no debe pisar la pestaña activa: `.tab.tab--active`
-   (misma especificidad) va después en el fichero y gana. */
 .tab:hover {
   background-color: var(--color-border);
   color: var(--color-text-main);
@@ -297,7 +254,6 @@
   color: var(--color-secondary);
 }
 
-/* Punto indicador de la pestaña activa (mockup: bg-blue-600). */
 .tab-dot {
   flex: none;
   width: 6px;
@@ -312,10 +268,7 @@
   }
 }
 
-/* ------------------------------------------------------------
-   4. MeetingsList — rejilla del mockup (`xl:grid-cols-12`,
-   8 + 4) y cabecera de sección con píldora de recuento
-   ------------------------------------------------------------ */
+   /* 4. MeetingsList — rejilla (`xl:grid-cols-12`, 8 + 4) y cabecera de sección con píldora de recuento */
 .grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -360,7 +313,6 @@
   letter-spacing: var(--tracking-tight);
 }
 
-/* Píldora de recuento (mockup: chip slate "3 Acuerdos" en mono). */
 .chip {
   padding: 0.125rem 0.5rem;
   border: 1px solid var(--color-border);
@@ -372,25 +324,13 @@
   font-weight: var(--font-weight-medium);
 }
 
-/* Matiz a la derecha (mockup: "Voto ponderado por coeficiente…"). */
-.list-hint {
-  font-family: var(--font-family-code);
-  font-size: var(--font-size-label-sm);
-  color: var(--color-text-slate);
-}
-
-/* Pila de tarjetas de convocatoria (mockup: acuerdos apilados). */
 .cards {
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
 }
 
-/* ------------------------------------------------------------
-   5. ConvocatoriaHero — hero SECTION 1 del mockup: tarjeta
-   blanca con blob degradado, fila de etiquetas, especificaciones
-   con iconos y franja de acceso con CTA
-   ------------------------------------------------------------ */
+   /* 5. ConvocatoriaHero — hero SECTION 1: tarjeta blanca con blob degradado, fila de etiquetas, especificaciones con iconos y franja de acceso con CTA */
 .hero {
   position: relative;
   overflow: hidden;
@@ -410,8 +350,6 @@
   }
 }
 
-/* Decoración: blob degradado en la esquina superior derecha
-   (mockup: círculo desenfocado azul/índigo). */
 .blob {
   position: absolute;
   top: -6rem;
@@ -430,7 +368,6 @@
   z-index: 0;
 }
 
-/* El contenido queda por encima del blob decorativo. */
 .hero > *:not(.blob) {
   position: relative;
   z-index: 1;
@@ -451,8 +388,6 @@
   gap: var(--space-sm);
 }
 
-/* Chip azul del número de convocatoria (mockup: "Convocatoria
-   Oficial Nº …", label-sm mono uppercase). */
 .tag-blue {
   padding: 0.25rem 0.625rem;
   border: 1px solid var(--color-info-border);
@@ -466,8 +401,6 @@
   text-transform: uppercase;
 }
 
-/* Chip de estado con color semántico (mockup: chip slate
-   "Híbrida Presencial / Online"). */
 .tag-chip {
   padding: 0.25rem 0.625rem;
   border: 1px solid var(--color-border);
@@ -493,7 +426,7 @@
   color: var(--color-info-text);
 }
 
-.tag-chip--closed {
+.tag-chip--completed {
   background-color: var(--color-success-bg);
   border-color: var(--color-success-border);
   color: var(--color-success-text);
@@ -505,8 +438,6 @@
   color: var(--color-danger-text);
 }
 
-/* Código mono a la derecha con icono (mockup: "Quórum Notarial
-   Abierto" con icono verified_user). */
 .tag-code {
   display: inline-flex;
   align-items: center;
@@ -580,12 +511,10 @@
   font-weight: var(--font-weight-semibold);
 }
 
-/* Orden del día: se admite salto de línea larga (agenda real). */
 .agenda {
   overflow-wrap: anywhere;
 }
 
-/* Franja de acceso (mockup: live broadcast strip). */
 .strip {
   display: flex;
   align-items: center;
@@ -605,7 +534,6 @@
   min-width: 0;
 }
 
-/* Caja de icono azul (mockup: bg-blue-100 + icono videocam). */
 .strip-icon {
   display: inline-flex;
   flex: none;
@@ -640,9 +568,7 @@
   font-size: var(--font-size-label-sm);
 }
 
-/* ------------------------------------------------------------
-   6. MeetingCard — tarjetas numeradas (mockup: orden del día)
-   ------------------------------------------------------------ */
+   /* 6. MeetingCard — tarjetas numeradas (orden del día) */
 .card {
   display: flex;
   flex-direction: column;
@@ -680,7 +606,6 @@
   min-width: 0;
 }
 
-/* Caja numerada (mockup: w-8 h-8 mono bold). */
 .num {
   display: inline-flex;
   flex: none;
@@ -697,8 +622,7 @@
   font-weight: var(--font-weight-bold);
 }
 
-/* Caja numerada verde para juntas celebradas (mockup: 03 emerald). */
-.num--closed {
+.num--completed {
   background-color: var(--color-success-bg);
   border-color: var(--color-success-border);
   color: var(--color-success-hover);
@@ -718,7 +642,6 @@
   gap: var(--space-sm);
 }
 
-/* Kicker mono uppercase (compartido con el panel lateral). */
 .kicker {
   font-family: var(--font-family-code);
   font-size: var(--font-size-label-sm);
@@ -728,7 +651,6 @@
   color: var(--color-text-slate);
 }
 
-/* Kicker azul (mockup: "Garantía Jurídica" en azul). */
 .kicker--blue {
   font-size: var(--font-size-label);
   letter-spacing: 0.04em;
@@ -743,8 +665,6 @@
   background-color: var(--color-border-strong);
 }
 
-/* Estado con color semántico (mockup: texto azul "Mayoría
-   Simple" tras el punto). */
 .state {
   font-family: var(--font-family-code);
   font-size: var(--font-size-label-sm);
@@ -761,7 +681,7 @@
   color: var(--color-info-text);
 }
 
-.state--closed {
+.state--completed {
   color: var(--color-success-hover);
 }
 
@@ -776,8 +696,6 @@
   line-height: 1.4;
 }
 
-/* El título es el enlace principal de la tarjeta (nombre de
-   enlace descriptivo; el foco usa el `:focus-visible` global). */
 .link {
   color: var(--color-text-main);
   text-decoration: none;
@@ -796,7 +714,6 @@
   overflow-wrap: anywhere;
 }
 
-/* Cápsula lateral (mockup: cápsula de documento). */
 .capsule {
   display: flex;
   flex: none;
@@ -857,7 +774,6 @@
   color: var(--color-text-main);
 }
 
-/* Bloque de métricas (mockup: mini-dashboard slate 3 columnas). */
 .metrics {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -911,7 +827,6 @@
   font-weight: var(--font-weight-medium);
 }
 
-/* Fila de acciones (mockup: nota + botones). */
 .actions {
   display: flex;
   align-items: center;
@@ -944,8 +859,6 @@
   color: var(--color-success);
 }
 
-/* Botón outline de la tarjeta (mockup: botón blanco con hover
-   azul). */
 .card-action {
   display: inline-flex;
   align-items: center;
@@ -968,8 +881,8 @@
 }
 
 .card-action:hover {
-  background-color: var(--color-secondary);
-  border-color: var(--color-secondary);
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
   color: var(--color-surface);
 }
 
@@ -985,10 +898,7 @@
   }
 }
 
-/* ------------------------------------------------------------
-   7. MeetingsAside — panel lateral: Resumen (Garantía
-   Jurídica), Actas publicadas y Tu cuenta (Administración)
-   ------------------------------------------------------------ */
+   /* 7. MeetingsAside — panel lateral: Resumen (Garantía Jurídica), Actas publicadas y Tu cuenta (Administración) */
 .aside {
   display: flex;
   flex-direction: column;
@@ -996,14 +906,12 @@
   min-width: 0;
 }
 
-/* Icono del `meta` del `Card` (mockup: shield a la derecha). */
 .kicker-icon {
   width: 1.25rem;
   height: 1.25rem;
   color: var(--color-secondary);
 }
 
-/* Heading con icono (mockup: folder_shared + "Actas & …"). */
 .card-heading {
   display: inline-flex;
   align-items: center;
@@ -1023,7 +931,6 @@
   color: var(--color-text-slate);
 }
 
-/* Código mono a la derecha (mockup: "COL. 3.491 MAD"). */
 .code {
   font-family: var(--font-family-code);
   font-size: var(--font-size-label);
@@ -1031,8 +938,6 @@
   color: var(--color-secondary-hover);
 }
 
-/* Título grande del bloque (mockup: "Voto Electrónico
-   Homologado", headline-sm bold). */
 .aside-title {
   margin: 0;
   color: var(--color-text-main);
@@ -1048,7 +953,6 @@
   color: var(--color-text-dark-slate);
 }
 
-/* Caja de datos slate (mockup: filas label/valor). */
 .stats {
   display: flex;
   flex-direction: column;
@@ -1080,8 +984,6 @@
   color: var(--color-text-main);
 }
 
-/* Filas de documento (mockup: filas slate con icono verified y
-   flecha; hover azul). */
 .doc-list {
   display: flex;
   flex-direction: column;
@@ -1164,7 +1066,6 @@
   color: var(--color-text-slate);
 }
 
-/* Cuenta: avatar de iniciales + filas de contacto. */
 .account-head {
   display: flex;
   align-items: center;
@@ -1172,7 +1073,6 @@
   margin-bottom: var(--space-md);
 }
 
-/* Caja de avatar (mockup: caja azul rounded-xl con icono). */
 .avatar {
   display: inline-flex;
   flex: none;
@@ -1212,7 +1112,6 @@
   color: var(--color-text-slate);
 }
 
-/* Filas con icono (mockup: person/call/mail). */
 .contact-rows {
   display: flex;
   flex-direction: column;
@@ -1258,7 +1157,6 @@
   white-space: nowrap;
 }
 
-/* Acción full-width a pie de tarjeta (mockup: botones slate). */
 .footer-action {
   display: inline-flex;
   align-items: center;
@@ -1289,6 +1187,51 @@
 
 @media (max-width: 767px), (pointer: coarse) {
   .footer-action {
+    min-height: 44px;
+  }
+}
+
+.actions-right {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.card-cancel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  min-height: 40px;
+  padding-inline: 0.875rem;
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-danger-bg);
+  color: var(--color-danger-text);
+  font-family: inherit;
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-semibold);
+  box-shadow: var(--shadow-xs);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.card-cancel:hover {
+  background-color: var(--color-danger);
+  border-color: var(--color-danger);
+  color: var(--color-surface);
+}
+
+.card-cancel:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .card-cancel {
     min-height: 44px;
   }
 }

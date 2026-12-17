@@ -1,12 +1,4 @@
-/* ============================================================
-   MeetingEditView — edición de una junta
-   ------------------------------------------------------------
-   Réplica del mockup examples/juntaseditar.html: enlace de
-   vuelta, cabecera con antetítulo azul, secciones blancas con
-   cabecera (icono + h2 + código/contador) separadas por bordes,
-   rejilla de12 columnas para los campos y pie con Cancelar +
-   Guardar sobre línea divisoria. Tokens de DESIGN.md.
-   ============================================================ */
+   /* MeetingEditView — edición de una junta */
 
 .view {
   display: flex;
@@ -16,7 +8,6 @@
   margin-inline: auto;
 }
 
-/* Vuelta al detalle (mockup: "← Volver a Detalles de Reunión"). */
 .back-link {
   display: inline-flex;
   align-items: center;
@@ -33,9 +24,7 @@
   color: var(--color-info-text);
 }
 
-/* ------------------------------------------------------------
-   Cabecera: antetítulo azul + h1
-   ------------------------------------------------------------ */
+   /* Cabecera: antetítulo azul + h1 */
 .header {
   display: flex;
   flex-direction: column;
@@ -61,10 +50,7 @@
   letter-spacing: var(--tracking-tight);
 }
 
-/* ------------------------------------------------------------
-   Formulario y secciones blancas (mockup: `card-shadow`,
-   cabecera con `border-b`)
-   ------------------------------------------------------------ */
+   /* Formulario y secciones blancas (`card-shadow`, cabecera con `border-b`) */
 .form {
   display: flex;
   flex-direction: column;
@@ -106,8 +92,6 @@
   color: var(--color-secondary);
 }
 
-/* Título de sección (mockup: headline-sm; el look de la vista de
-   detalle lo aporta el kicker mono, aquí va en el peso del mockup). */
 .card-title {
   margin: 0;
   color: var(--color-text-main);
@@ -139,9 +123,7 @@
   font-weight: var(--font-weight-bold);
 }
 
-/* ------------------------------------------------------------
-   Rejilla de campos (mockup: `md:grid-cols-12` con span 6/3/4)
-   ------------------------------------------------------------ */
+   /* Rejilla de campos (`md:grid-cols-12` con span 6/3/4) */
 .field-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -166,7 +148,6 @@
   }
 }
 
-/* Nota de estado terminal (sin transiciones disponibles). */
 .state-note {
   display: flex;
   height: 100%;
@@ -194,7 +175,6 @@
   font-weight: var(--font-weight-semibold);
 }
 
-/* Chip de convocatoria/contador (mockup: badge slate). */
 .chip {
   padding: 0.25rem 0.625rem;
   border: 1px solid var(--color-border);
@@ -206,10 +186,7 @@
   font-weight: var(--font-medium);
 }
 
-/* ------------------------------------------------------------
-   Votaciones: rejilla de tarjetas en solo lectura (mockup:
-   grid-cols-3 con badge, título y acción)
-   ------------------------------------------------------------ */
+   /* Votaciones: rejilla de tarjetas en solo lectura (grid-cols-3 con badge, título y acción) */
 .vote-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -242,7 +219,6 @@
   box-shadow: var(--shadow-md);
 }
 
-/* Badge de estado de votación con punto (estilo mockup). */
 .vote-badge {
   display: inline-flex;
   align-items: center;
@@ -322,10 +298,7 @@
   color: var(--color-secondary);
 }
 
-/* ------------------------------------------------------------
-   Asistentes: fichas en solo lectura (mockup: grid de fichas
-   con avatar, vivienda y control a la derecha)
-   ------------------------------------------------------------ */
+   /* Asistentes: fichas en solo lectura (grid de fichas con avatar, vivienda y control a la derecha) */
 .attendee-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -438,10 +411,7 @@
   color: var(--color-warning-text);
 }
 
-/* ------------------------------------------------------------
-   Pie de acciones (mockup: Cancelar outline + Guardar azul
-   sobre `border-t`)
-   ------------------------------------------------------------ */
+   /* Pie de acciones (Cancelar outline + Guardar azul sobre `border-t`) */
 .form-footer {
   display: flex;
   align-items: center;
@@ -452,14 +422,12 @@
   border-top: 1px solid var(--color-border);
 }
 
-/* Texto secundario genérico de las secciones. */
 .muted {
   margin: 0;
   font-size: var(--font-size-body-sm);
   color: var(--color-text-slate);
 }
 
-/* Lista de errores que devuelve el backend en details.errors. */
 .errors {
   margin: 0;
   padding-inline-start: var(--space-md);

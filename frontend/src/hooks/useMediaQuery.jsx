@@ -1,10 +1,5 @@
 /**
  * Hook `useMediaQuery`: consulta de media query reactiva.
- *
- * Para cuando el CSS por sí solo no basta (p. ej. decidir si montar un
- * `Drawer` móvil). Se suscribe a `matchMedia` con `useSyncExternalStore`,
- * de modo que no hay `setState` dentro de efectos y la suscripción se retira
- * automáticamente al desmontar o al cambiar la consulta.
  */
 import { useCallback, useSyncExternalStore } from 'react';
 

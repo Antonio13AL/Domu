@@ -1,11 +1,5 @@
 /**
  * Utilidades de formato del frontend.
- *
- * Formatos en español para fechas, horas y etiquetas de los
- * enums del backend, según la capa de utilidades de `frontend-rules.md`.
- * Sin librerías de fechas: solo manipulación de las cadenas que ya
- * envía la API (`YYYY-MM-DD`, `HH:mm:ss`) y mapas de etiquetas.
- *
  */
 
 /** Etiquetas de estado de incidencia (enum del backend). */
@@ -16,12 +10,11 @@ const ISSUE_STATUS_LABELS = Object.freeze({
   REJECTED: 'Rechazada',
 });
 
-/** Etiquetas de estado de reserva (enum del backend). */
+/** Etiquetas de estado de reserva (enum del backend: tres estados). */
 const BOOKING_STATUS_LABELS = Object.freeze({
-  PENDING: 'Pendiente',
-  CONFIRMED: 'Confirmada',
+  IN_PROGRESS: 'En curso',
+  COMPLETED: 'Completada',
   CANCELLED: 'Cancelada',
-  REJECTED: 'Rechazada',
 });
 
 /** Etiquetas de rol (enum del backend). */
@@ -50,6 +43,7 @@ const ISSUE_CATEGORY_LABELS = Object.freeze({
 
 /**
  * Formatea una fecha ISO a `dd/MM/yyyy`.
+ *
  * @param {string} [value] - Cadena de fecha del backend.
  * @returns {string|null} Fecha en español o `null` si no es válida.
  */
@@ -62,8 +56,7 @@ export function formatDate(value) {
 }
 
 /**
- * Extrae la hora `HH:mm` de una cadena `HH:mm:ss`, timestamp con
- * espacio o con `T`.
+ * Extrae la hora `HH:mm` de una cadena `HH:mm:ss` o timestamp.
  *
  * @param {string} [value] - Cadena de hora o timestamp del backend.
  * @returns {string|null} Hora en español o `null` si no hay horas.
@@ -76,6 +69,7 @@ export function formatTime(value) {
 
 /**
  * Formatea un timestamp a `dd/MM/yyyy HH:mm`.
+ *
  * @param {string} [value] - Cadena de timestamp del backend.
  * @returns {string|null} Fecha y hora en español o `null`.
  */
@@ -90,16 +84,20 @@ export function formatDateTime(value) {
 /**
  * Etiqueta de tiempo relativo en español ("hace 3 horas", "ayer").
  *
- * Usa `Intl.RelativeTimeFormat` con `numeric: 'auto'`, que en español
- * produce la forma natural ("ahora", "hace 2 días", "ayer"). El
- * resultado se usa junto a la fecha absoluta, nunca en su lugar.
- *
  * @param {string|number|Date} value - Instante a describir.
  * @param {Date} [now] - Instante de referencia (por defecto, el actual).
  * @returns {string} Texto relativo o cadena vacía si la fecha no es válida.
  */
 export function getRelativeTimeLabel(value, now = new Date()) {
-  const date = value instanceof Date ? value : new Date(value);
+  // La marca del backend es UTC naive: se interpreta como UTC para que la diferencia relativa no se desplace en otra zona.
+  let parsed = value;
+  if (typeof value === 'string') {
+    let iso = value.includes('T') ? value : value.replace(' ', 'T');
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(iso)) iso += ':00';
+    if (!/Z$|[+-]\d{2}:?\d{2}$/.test(iso)) iso += 'Z';
+    parsed = iso;
+  }
+  const date = parsed instanceof Date ? parsed : new Date(parsed);
   if (Number.isNaN(date.getTime())) return '';
   const diffMinutes = Math.round((date.getTime() - now.getTime()) / 60000);
   const abs = Math.abs(diffMinutes);
@@ -139,8 +137,7 @@ export function getPriorityLabel(priority) {
  * Etiqueta en español de una categoría de incidencia.
  *
  * @param {string} [category] - Categoría del enum del backend.
- * @returns {string|null} Etiqueta, el valor crudo si es desconocida o
- *   `null` si no hay categoría (es anulable).
+ * @returns {string|null} Etiqueta, el valor crudo si es desconocida o `null` si no hay categoría (es anulable).
  */
 export function getIssueCategoryLabel(category) {
   if (!category) return null;
@@ -161,7 +158,7 @@ export function getBookingStatusLabel(status) {
 const MEETING_STATE_LABELS = Object.freeze({
   SCHEDULED: 'Programada',
   IN_PROGRESS: 'En curso',
-  CLOSED: 'Cerrada',
+  COMPLETED: 'Completada',
   CANCELLED: 'Cancelada',
 });
 
@@ -179,19 +176,12 @@ export function getMeetingStateLabel(state) {
 const ATTENDANCE_LABELS = Object.freeze({
   ATTENDING: 'Asistirá',
   NOT_ATTENDING: 'No asistirá',
-  // El listado del backend devuelve `COALESCE(…, 'PENDING')` para
-  // quien aún no tiene fila: sin etiqueta quedaría el crudo en
-  // inglés «PENDING» en la tabla del presidente.
+  // El listado del backend devuelve `COALESCE(…, 'PENDING')` para quien aún no tiene fila: sin etiqueta quedaría el crudo en inglés «PENDING» en la tabla del presidente.
   PENDING: 'Sin confirmar',
 });
 
 /**
  * Etiqueta en español de un estado de asistencia.
- *
- * Tiempo futuro porque la confirmación ocurre antes de la junta
- * (el acta posterior es texto libre, no un estado). El backend solo
- * acepta `ATTENDING`/`NOT_ATTENDING`; quien no ha confirmado llega
- * como `null` y se etiqueta "Sin confirmar".
  *
  * @param {string|null} [status] - Estado del enum del backend.
  * @returns {string} Etiqueta (o el valor crudo si es desconocido).
@@ -228,9 +218,6 @@ const VOTE_OPTION_LABELS = Object.freeze({
 /**
  * Etiqueta en español de una opción de voto.
  *
- * `NULL` es "voto en blanco" (distinto de la abstención: el backend
- * exige una de las tres opciones como respuesta).
- *
  * @param {string} option - Opción del enum del backend.
  * @returns {string} Etiqueta (o el valor crudo si es desconocido).
  */
@@ -242,8 +229,7 @@ export function getVoteOptionLabel(option) {
  * Etiqueta en español de un rol.
  *
  * @param {string} [role] - Rol del enum del backend.
- * @returns {string|null} Etiqueta, el valor crudo si es desconocido o
- *   `null` si no hay rol.
+ * @returns {string|null} Etiqueta, el valor crudo si es desconocido o `null` si no hay rol.
  */
 export function getRoleLabel(role) {
   if (!role) return null;
@@ -252,10 +238,6 @@ export function getRoleLabel(role) {
 
 /**
  * Hoy en formato `YYYY-MM-DD` según el reloj local.
- *
- * Se usa para límites de calendario en la interfaz (fechas pasadas y
- * antelación máxima): la fecha local nunca es anterior a la del
- * servidor (que trabaja en UTC), de modo que no bloquea reservas válidas.
  *
  * @returns {string} Fecha ISO de calendario.
  */
@@ -281,4 +263,105 @@ export function addDaysIso(iso, days) {
   const nextMonth = String(date.getMonth() + 1).padStart(2, '0');
   const nextDay = String(date.getDate()).padStart(2, '0');
   return `${nextYear}-${nextMonth}-${nextDay}`;
+}
+
+/**
+ * Marca del backend (UTC naive o ISO con zona) a `yyyy-MM-dd HH:mm:ss`
+ *
+ * @param {string} value - Marca del backend.
+ * @returns {string|null} Marca local o `null` si no es reconocible.
+ */
+export function toLocalStamp(value) {
+  if (typeof value !== 'string' || value === '') return null;
+  let iso = value.includes('T') ? value : value.replace(' ', 'T');
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(iso)) iso += ':00';
+  if (!/Z$|[+-]\d{2}:?\d{2}$/.test(iso)) iso += 'Z';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  const seconds = String(date.getSeconds()).padStart(2, '0');
+  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+}
+/**
+ * Fila con fecha y horas convertidas de UTC a hora local (patrón
+ *
+ * @param {object|null} row - Fila del backend.
+ * @param {Object} [keys] - Nombres de columna de la fila.
+ * @param {string} [keys.dateKey] - Columna de fecha (`date`, `booking_date`…).
+ * @param {string} [keys.startKey] - Columna de hora de inicio.
+ * @param {string} [keys.endKey] - Columna de hora de fin.
+ * @returns {object|null} Fila en hora local o el valor original.
+ */
+export function toLocalSchedule(row, keys = {}) {
+  const {
+    dateKey = 'date',
+    startKey = 'start_time',
+    endKey = 'end_time',
+  } = keys;
+  if (!row || typeof row[dateKey] !== 'string') return row;
+  const start = toLocalStamp(`${row[dateKey]}T${row[startKey] ?? '00:00'}`);
+  if (!start) return row;
+  const end = toLocalStamp(`${row[dateKey]}T${row[endKey] ?? '00:00'}`);
+  return {
+    ...row,
+    [dateKey]: start.slice(0, 10),
+    [startKey]: start.slice(11, 19),
+    [endKey]: end ? end.slice(11, 19) : row[endKey],
+    created_at: row.created_at
+      ? toLocalStamp(row.created_at) ?? row.created_at
+      : row.created_at,
+    updated_at: row.updated_at
+      ? toLocalStamp(row.updated_at) ?? row.updated_at
+      : row.updated_at,
+  };
+}
+/**
+ * Votación con `opens_at`/`closes_at`/`created_at`/`updated_at`
+ *
+ * @param {object|null} vote - Votación del backend.
+ * @returns {object|null} Votación en hora local o el valor original.
+ */
+export function toLocalVote(vote) {
+  if (!vote) return vote;
+  const stamp = (v) => (v ? toLocalStamp(v) ?? v : v);
+  return {
+    ...vote,
+    opens_at: stamp(vote.opens_at),
+    closes_at: stamp(vote.closes_at),
+    created_at: stamp(vote.created_at),
+    updated_at: stamp(vote.updated_at),
+  };
+}
+/**
+ * Fila con `created_at`/`updated_at` convertidos de UTC a hora local
+ *
+ * @param {object|null} row - Fila del backend.
+ * @returns {object|null} Fila en hora local o el valor original.
+ */
+export function toLocalTimestamps(row) {
+  if (!row) return row;
+  return {
+    ...row,
+    created_at: row.created_at
+      ? toLocalStamp(row.created_at) ?? row.created_at
+      : row.created_at,
+    updated_at: row.updated_at
+      ? toLocalStamp(row.updated_at) ?? row.updated_at
+      : row.updated_at,
+  };
+}
+/**
+ * Fecha y hora LOCALES del formulario a `{date, time}` en UTC para el backend.
+ *
+ * @param {string} dateStr - `YYYY-MM-DD` local.
+ * @param {string} timeStr - `HH:mm[:ss]` local.
+ * @returns {{date: string, time: string}} Partes en UTC.
+ */
+export function toUtcSchedule(dateStr, timeStr) {
+  const iso = new Date(`${dateStr}T${timeStr}`).toISOString();
+  return { date: iso.slice(0, 10), time: iso.slice(11, 19) };
 }

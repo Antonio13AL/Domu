@@ -22,11 +22,6 @@ function getInitials(name) {
 /**
  * Avatar de iniciales del kit de UI.
  *
- * Sin imágenes remotas: dibuja las iniciales sobre un círculo con el color de
- * marca. Es decorativo por diseño (`aria-hidden`): el nombre de la persona
- * siempre debe acompañarlo como texto visible en la vista (así lo hace ya el
- * `Topbar`), evitando anuncios duplicados por lectores de pantalla.
- *
  * @param {Object} props
  * @param {string} [props.name=''] - Nombre del usuario (fuente de las iniciales).
  * @param {'sm'|'md'|'lg'} [props.size='md'] - Tamaño: 32, 40 o 56 px.

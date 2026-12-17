@@ -4,21 +4,8 @@ import styles from './Tabs.module.css';
 /**
  * Pestañas del kit de UI (patrón APG con activación manual).
  *
- * `role="tablist"` con nombre accesible, `role="tab"` con
- * `aria-selected` y `aria-controls`, y `role="tabpanel"` etiquetado
- * por la pestaña activa. Solo la pestaña seleccionada tiene
- * `tabindex="0"` (navegación móvil de foco); las flechas mueven el
- * foco sin seleccionar —la selección ocurre con clic, `Enter` o
- * `Espacio` (activación manual, segura cuando el panel tarda en
- * cargar)— y `Home`/`End` van a los extremos.
- *
- * El componente es controlado: `value` debe ser uno de los `id` de
- * `tabs` (si no coincide, se toma el primero) y `onChange` recibe el
- * `id` elegido. Cada pestaña aporta su `content` para el panel.
- *
  * @param {Object} props
- * @param {{id: string, label: import('react').ReactNode, content?: import('react').ReactNode}[]} props.tabs
- *   Definición de las pestañas.
+ * @param {{id: string, label: import('react').ReactNode, content?: import('react').ReactNode}[]} props.tabs Definición de las pestañas.
  * @param {string} props.value - `id` de la pestaña activa.
  * @param {(id: string) => void} [props.onChange] - Notifica la selección.
  * @param {string} props.label - Nombre accesible del `tablist`.
@@ -31,8 +18,6 @@ export default function Tabs({ tabs = [], value, onChange, label, className }) {
 
   /**
    * Mueve el foco entre pestañas sin seleccionar (activación manual).
-   * Se suscribe en cada botón: los botones son elementos interactivos
-   * y evitan las restricciones de manejadores sobre elementos estáticos.
    *
    * @param {KeyboardEvent} event - Tecla pulsada con foco en la pestaña.
    */

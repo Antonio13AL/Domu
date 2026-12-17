@@ -1,10 +1,4 @@
-/* ============================================================
-   Tooltip — ayuda contextual del kit UI
-   ------------------------------------------------------------
-   Burbuja oscura (`--color-text-main`) anclada al desencadenante
-   con `position: relative` en el contenedor. Se monta solo
-   cuando está visible: sin elementos ocultos en el DOM.
-   ============================================================ */
+   /* Tooltip — ayuda contextual del kit UI */
 
 .wrapper {
   position: relative;

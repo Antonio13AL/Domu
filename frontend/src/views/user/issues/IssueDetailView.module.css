@@ -1,11 +1,4 @@
-/* ============================================================
-   IssueDetailView — ficha de incidencia (maestro-detalles)
-   ------------------------------------------------------------
-   Mismo lenguaje visual que la cola/ficha del listado y el alta
-   de la referencia: enlace de vuelta con flecha, cabecera técnica
-   con id en mono, rejilla de metadatos, traza de etapas, bitácora
-   y bandeja de acciones. La edición inline conserva su bloque.
-   ============================================================ */
+   /* IssueDetailView — ficha de incidencia (maestro-detalles) */
 
 .view {
   display: flex;
@@ -13,9 +6,7 @@
   gap: var(--space-lg);
 }
 
-/* ------------------------------------------------------------
-   Cabecera de la página
-   ------------------------------------------------------------ */
+   /* Cabecera de la página */
 .header {
   display: flex;
   flex-direction: column;
@@ -55,9 +46,7 @@
   line-height: var(--line-height-body);
 }
 
-/* ------------------------------------------------------------
-   Panel de la ficha
-   ------------------------------------------------------------ */
+   /* Panel de la ficha */
 .panel {
   display: flex;
   flex-direction: column;
@@ -111,7 +100,6 @@
   color: var(--color-text-dark-slate);
 }
 
-/* Id en mono azul, como "ID INCIDENCIA #INC-204" de la referencia. */
 .idMono {
   font-family: var(--font-family-code);
   font-size: var(--font-size-label);
@@ -181,7 +169,6 @@
   background-color: var(--color-surface-dim);
 }
 
-/* Control de estado (presidente): rótulo + selector + aviso. */
 .statusField {
   display: flex;
   flex-direction: column;
@@ -197,17 +184,13 @@
   color: var(--color-text-dark-slate);
 }
 
-/* Aviso de estado final para el presidente: no hay transiciones
-   posibles (el backend respondería 409 en cualquier intento). */
 .statusHint {
   margin: 0;
   color: var(--color-text-dark-slate);
   font-size: var(--font-size-body-sm);
 }
 
-/* ------------------------------------------------------------
-   Rejilla de metadatos (2 columnas → 3 en pantallas anchas)
-   ------------------------------------------------------------ */
+   /* Rejilla de metadatos (2 columnas → 3 en pantallas anchas) */
 .metaGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -232,8 +215,6 @@
   border-radius: var(--radius-md);
 }
 
-/* Rótulo mono en mayúsculas (etiqueta de la referencia). `dark-slate`
-   cumple AA sobre `--color-surface-dim` (el `slate` queda en 4,34). */
 .metaLabel {
   margin: 0;
   font-family: var(--font-family-code);
@@ -258,9 +239,7 @@
   font-size: var(--font-size-label-sm);
 }
 
-/* ------------------------------------------------------------
-   Bloques de contenido
-   ------------------------------------------------------------ */
+   /* Bloques de contenido */
 .block {
   display: flex;
   flex-direction: column;
@@ -305,9 +284,7 @@
   border-radius: var(--radius-md);
 }
 
-/* ------------------------------------------------------------
-   Traza horizontal
-   ------------------------------------------------------------ */
+   /* Traza horizontal */
 .stepper {
   display: flex;
   flex-direction: column;
@@ -424,9 +401,7 @@
   font-weight: var(--font-weight-bold);
 }
 
-/* ------------------------------------------------------------
-   Bitácora de comunicaciones
-   ------------------------------------------------------------ */
+   /* Bitácora de comunicaciones */
 .logBlock {
   display: flex;
   flex-direction: column;
@@ -567,8 +542,8 @@
   font-family: var(--font-family-body);
   font-size: var(--font-size-body-sm);
   font-weight: var(--font-weight-semibold);
-  color: #ffffff;
-  background-color: var(--color-secondary);
+  color: var(--color-surface);
+  background-color: var(--color-primary);
   border: 0;
   border-radius: var(--radius-md);
   cursor: pointer;
@@ -576,7 +551,7 @@
 }
 
 .send:hover:not(:disabled) {
-  background-color: var(--color-secondary-hover);
+  background-color: var(--color-primary-hover);
 }
 
 .send:disabled {
@@ -586,9 +561,7 @@
   cursor: not-allowed;
 }
 
-/* ------------------------------------------------------------
-   Bandeja de acciones
-   ------------------------------------------------------------ */
+   /* Bandeja de acciones */
 .tray {
   display: flex;
   flex-direction: column;
@@ -644,9 +617,7 @@
   gap: var(--space-sm);
 }
 
-/* ------------------------------------------------------------
-   Historial de hitos
-   ------------------------------------------------------------ */
+   /* Historial de hitos */
 .history {
   display: flex;
   flex-direction: column;
@@ -656,9 +627,7 @@
   list-style: none;
 }
 
-/* ------------------------------------------------------------
-   Edición inline (formulario dentro del panel)
-   ------------------------------------------------------------ */
+   /* Edición inline (formulario dentro del panel) */
 .editForm {
   display: flex;
   flex-direction: column;
@@ -673,7 +642,6 @@
   gap: var(--space-md);
 }
 
-/* Categoría y prioridad en dos columnas (una en móvil). */
 .formRow {
   display: grid;
   grid-template-columns: 1fr 1fr;

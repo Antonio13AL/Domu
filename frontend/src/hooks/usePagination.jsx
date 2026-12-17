@@ -1,10 +1,5 @@
 /**
  * Hook `usePagination`: estado de paginación de listados.
- *
- * Mantiene `page`, `limit` y `total`, calcula `totalPages` y expone `change`
- * (actualización parcial) y `reset` (vuelve a los valores iniciales).
- * El límite superior de página lo decide la vista con `totalPages`, para no
- * pisar un `total` que aún esté cargando.
  */
 import { useCallback, useState } from 'react';
 
@@ -13,14 +8,7 @@ import { useCallback, useState } from 'react';
  *
  * @param {number} [initialPage=1] - Página inicial (mínimo 1).
  * @param {number} [initialLimit=10] - Tamaño de página inicial.
- * @returns {{
- *   page: number, limit: number, total: number, totalPages: number,
- *   setPage: (page: number) => void,
- *   setLimit: (limit: number) => void,
- *   setTotal: (total: number) => void,
- *   change: (patch: {page?: number, limit?: number, total?: number}) => void,
- *   reset: () => void
- * }}
+ * @returns {{ page: number, limit: number, total: number, totalPages: number, setPage: (page: number) => void, setLimit: (limit: number) => void, setTotal: (total: number) => void, change: (patch: {page?: number, limit?: number, total?: number}) => void, reset: () => void }}
  */
 export function usePagination(initialPage = 1, initialLimit = 10) {
   const [page, setPageState] = useState(Math.max(1, initialPage));

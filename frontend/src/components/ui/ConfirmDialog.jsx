@@ -6,12 +6,6 @@ import styles from './ConfirmDialog.module.css';
 /**
  * Diálogo de confirmación del kit de UI (patrón APG `alertdialog`).
  *
- * Compone `Modal` con `role="alertdialog"` para pedir una decisión
- * explícita antes de una acción (p. ej. eliminar una incidencia). El
- * foco inicial va al botón **Cancelar** (opción segura por defecto en
- * acciones destructivas) y `loading` deshabilita ambos botones para
- * evitar dobles envíos mientras la vista confirma en el servidor.
- *
  * @param {Object} props
  * @param {boolean} props.open - ¿Diálogo visible?
  * @param {() => void} props.onClose - Cancela (también `Escape` y el scrim).

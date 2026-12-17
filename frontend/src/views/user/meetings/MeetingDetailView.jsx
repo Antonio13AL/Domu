@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
+  changeMeetingStatus,
   confirmAttendance,
   getAttendance,
   getMeeting,
@@ -12,15 +13,20 @@ import ClockIcon from "../../../assets/clock.svg?react";
 import AsyncState from "../../../components/states/AsyncState.jsx";
 import Alert from "../../../components/ui/Alert.jsx";
 import Button from "../../../components/ui/Button.jsx";
+import ConfirmDialog from "../../../components/ui/ConfirmDialog.jsx";
 import { useApi } from "../../../hooks/useApi.jsx";
 import { useAuth } from "../../../hooks/useAuth.jsx";
 import { useDocumentTitle } from "../../../hooks/useDocumentTitle.jsx";
+import { useUiStore } from "../../../stores/uiStore.js";
 import {
   formatDateTime,
   formatTime,
   getAttendanceStatusLabel,
   getMeetingStateLabel,
   getVoteStatusLabel,
+  toLocalSchedule,
+  toLocalStamp,
+  toLocalVote,
 } from "../../../utils/formatters.js";
 import { ROLES } from "../../../utils/permissions.js";
 import styles from "./MeetingDetailView.module.css";
@@ -29,7 +35,7 @@ import styles from "./MeetingDetailView.module.css";
 const STATE_CLASS = Object.freeze({
   SCHEDULED: "scheduled",
   IN_PROGRESS: "in_progress",
-  CLOSED: "closed",
+  COMPLETED: "completed",
   CANCELLED: "cancelled",
 });
 
@@ -46,7 +52,7 @@ const ATTENDANCE_CLASS = Object.freeze({
   NOT_ATTENDING: "not_attending",
 });
 
-/** Días de la semana en español (formato largo del mockup). */
+/** Días de la semana en español (formato largo). */
 const WEEKDAYS = Object.freeze([
   "domingo",
   "lunes",
@@ -57,7 +63,7 @@ const WEEKDAYS = Object.freeze([
   "sábado",
 ]);
 
-/** Meses en español (formato largo del mockup). */
+/** Meses en español (formato largo). */
 const MONTHS = Object.freeze([
   "enero",
   "febrero",
@@ -74,10 +80,7 @@ const MONTHS = Object.freeze([
 ]);
 
 /**
- * Fecha larga en español estilo mockup («Viernes, 24 de Noviembre
- * de 2023»): tablas propias en vez de `Intl.DateTimeFormat` para
- * no depender del soporte ICU del entorno; componentes locales en
- * `Date` para que el día nunca se desplace por la zona horaria.
+ * Fecha larga en español («Viernes, 24 de Noviembre
  *
  * @param {string} [value] - Fecha `YYYY-MM-DD` del backend.
  * @returns {string} Fecha legible o `—`.
@@ -95,8 +98,6 @@ function formatLongDate(value) {
 
 /**
  * Puntos del orden del día: el backend guarda `agenda` como texto
- * libre; cada línea no vacía es un punto numerado de la lista del
- * mockup (se limpia la numeración manual inicial si existe).
  *
  * @param {string} [agenda] - Texto del orden del día.
  * @returns {string[]} Líneas/puntos a mostrar.
@@ -109,8 +110,7 @@ function splitAgenda(agenda) {
 }
 
 /**
- * Subtítulo real de una votación del listado: descripción si la
- * trae; si no, el cierre publicado según el estado.
+ * Subtítulo real de una votación del listado: descripción si la hay, si no, el estado.
  *
  * @param {object} item - Votación del payload.
  * @returns {string} Subtítulo honesto para la fila.
@@ -130,41 +130,13 @@ function voteSubtitle(item) {
   return "Borrador: aún sin abrir";
 }
 
-/** Iniciales de un asistente para el avatar (mockup: «ÁM»). */
+/** Iniciales de un asistente para el avatar («ÁM»). */
 function attendeeInitials(name, surname) {
   return `${(name ?? "").charAt(0)}${(surname ?? "").charAt(0)}`.toUpperCase() || "—";
 }
 
 /**
  * Detalle de una junta (`/meetings/:meetingId`).
- *
- * Estructura del mockup `examples/juntasdetalle.html`: enlace de
- * vuelta, cabecera con antetítulo azul, `h1` + píldora de estado y
- * secciones blancas con cabecera kicker/contador — Datos de la
- * Reunión (título, fecha larga y horario en cajas slate), Orden
- * del día (puntos numerados), Acta, Votaciones Asignadas (filas
- * con badge y enlace al detalle), Tu asistencia (vecino) y
- * Asistentes (presidente, fichas con avatar en vez de tabla).
- *
- * Tres bloques con permisos distintos, tal y como los expone la API:
- *
- * - **Detalle** (`GET /meetings/:id`): cualquier miembro. Acta
- *   (`minutes`) y orden del día (`agenda`) con texto libre; sin acta
- *   todavía se indica que la publicará la presidencia.
- * - **Confirmación de asistencia** (`PUT …/attendance`): solo
- *   `NEIGHBOR` (la ruta es `neighborOnly`) y solo si la junta no está
- *   cancelada (el backend responde `409`; el formulario se oculta como
- *   anticipación de esa regla y el `409` se pinta si llega igual — la
- *   carrera entre carga y clic). La respuesta confirma el estado
- *   registrado (`attendance_status` + `confirmed_at`); **no existe un
- *   GET de "mi asistencia"**, así que antes de confirmar no se puede
- *   mostrar el estado previo.
- * - **Listado de asistencia** (`GET …/attendance`): solo `PRESIDENT`
- *   (la ruta es `presidentOnly`); sin esta comprobación el backend
- *   respondería 403, así que la vista no lo pide nunca a un vecino.
- *
- * El `h1` (título de la junta, con "Detalle de junta" mientras carga)
- * vive fuera de `AsyncState` para que la página siempre tenga encabezado.
  *
  * @returns {JSX.Element} Detalle con un único `h1`.
  */
@@ -183,7 +155,19 @@ export default function MeetingDetailView() {
   useDocumentTitle(detail.data?.meeting?.title ?? "Detalle de junta");
 
   const fetchAttendanceList = useCallback(
-    (options) => getAttendance(meetingId, options),
+    async (options) => {
+      const payload = await getAttendance(meetingId, options);
+      // Estándar de fechas: `confirmed_at` del backend en hora local.
+      return {
+        ...payload,
+        attendees: (payload.attendees ?? []).map((person) => ({
+          ...person,
+          confirmed_at: person.confirmed_at
+            ? toLocalStamp(person.confirmed_at) ?? person.confirmed_at
+            : person.confirmed_at,
+        })),
+      };
+    },
     [meetingId],
   );
   const list = useApi(fetchAttendanceList, { immediate: false });
@@ -196,11 +180,16 @@ export default function MeetingDetailView() {
   );
   const confirm = useApi(fetchConfirm, { immediate: false });
 
-  // `limit: 100` (máximo del backend): son las votaciones de UNA junta
-  // y el listado no tiene paginación; con el límite por defecto (20)
-  // podrían ocultarse sin aviso.
+  // `limit: 100` (máximo del backend): son las votaciones de UNA junta y el listado no tiene paginación; con el límite por defecto (20) podrían ocultarse sin aviso.
   const fetchVotes = useCallback(
-    (options) => getVotes(meetingId, { limit: 100 }, options),
+    async (options) => {
+      const payload = await getVotes(meetingId, { limit: 100 }, options);
+      // Estándar de fechas: ventana de la votación en hora local.
+      return {
+        ...payload,
+        votes: (payload.votes ?? []).map(toLocalVote),
+      };
+    },
     [meetingId],
   );
   const votes = useApi(fetchVotes, { immediate: false });
@@ -228,20 +217,49 @@ export default function MeetingDetailView() {
   async function handleConfirm(attendanceStatus) {
     const result = await confirm.execute(attendanceStatus);
     if (result) {
-      setMyAttendance(result.attendance);
+      setMyAttendance({
+        ...result.attendance,
+        // Estándar de fechas: `confirmed_at` del backend en hora local.
+        confirmed_at: result.attendance.confirmed_at
+          ? toLocalStamp(result.attendance.confirmed_at) ??
+            result.attendance.confirmed_at
+          : result.attendance.confirmed_at,
+      });
     }
   }
 
   const meeting = detail.data?.meeting ?? null;
   const isCancelled = meeting?.state === "CANCELLED";
+  const isCancellable =
+    meeting?.state === "SCHEDULED" || meeting?.state === "IN_PROGRESS";
+  // Anular junta (solo presidencia): confirmación + refetch.
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const showToast = useUiStore((s) => s.showToast);
+  /** Anula la junta y recarga el detalle. */
+  const handleCancelConfirm = useCallback(async () => {
+    setCancelling(true);
+    try {
+      await changeMeetingStatus(meetingId, "CANCELLED");
+      showToast({ message: "Junta anulada correctamente.", type: "success" });
+      setCancelOpen(false);
+      await executeDetail();
+    } catch (err) {
+      showToast({
+        message: err?.message || "No se pudo anular la junta.",
+        type: "error",
+      });
+    } finally {
+      setCancelling(false);
+    }
+  }, [meetingId, executeDetail, showToast]);
   const stateClass = meeting ? STATE_CLASS[meeting.state] ?? "scheduled" : "";
 
   return (
     <section className={styles.view} aria-labelledby="meeting-title">
-      {/* Vuelta al listado (mockup: "← Volver a Juntas y Votos"). */}
       <div>
         <Link className={styles["back-link"]} to="/meetings">
-          ← Volver a Juntas y Votos
+          ← Volver a Juntas
         </Link>
       </div>
 
@@ -251,8 +269,7 @@ export default function MeetingDetailView() {
           <h1 id="meeting-title" className={styles.title}>
             {meeting?.title ?? "Detalle de junta"}
           </h1>
-          {/* Píldora de estado real (mockup: píldora emerald con
-              punto; aquí, color semántico del estado). */}
+                        {/* Píldora de estado real (píldora emerald con punto; aquí, color semántico del estado). */}
           {meeting ? (
             <span
               className={`${styles["state-pill"]} ${
@@ -273,7 +290,7 @@ export default function MeetingDetailView() {
         onRetry={detail.refetch}
       >
         {(payload) => {
-          const current = payload.meeting;
+          const current = toLocalSchedule(payload.meeting);
           const schedule = current.end_time
             ? `${formatTime(current.start_time)} – ${formatTime(current.end_time)}`
             : formatTime(current.start_time);
@@ -281,8 +298,7 @@ export default function MeetingDetailView() {
 
           return (
             <>
-              {/* Datos de la Reunión (mockup: h2 kicker + código de
-                  convocatoria y tres cajas slate). */}
+                                {/* Datos de la Reunión (h2 kicker + código de convocatoria y tres cajas slate). */}
               <section className={styles.card}>
                 <div className={styles["card-head"]}>
                   <h2 className={styles["card-title"]}>
@@ -320,8 +336,7 @@ export default function MeetingDetailView() {
                 </div>
               </section>
 
-              {/* Orden del día: puntos numerados del mockup; el
-                  backend guarda texto libre, cada línea es un punto. */}
+                                {/* Orden del día: puntos numerados; el backend guarda texto libre, cada línea es un punto. */}
               <section className={styles.card}>
                 <div className={styles["card-head"]}>
                   <h2 className={styles["card-title"]}>Orden del día</h2>
@@ -375,8 +390,7 @@ export default function MeetingDetailView() {
                 )}
               </section>
 
-              {/* Votaciones asignadas (mockup: filas con badge y
-                  acción; sin resultados inventados). */}
+                                {/* Votaciones asignadas (filas con badge y acción; sin resultados inventados). */}
               <section className={styles.card}>
                 <div className={styles["card-head"]}>
                   <h2 className={styles["card-title"]}>Votaciones</h2>
@@ -492,9 +506,7 @@ export default function MeetingDetailView() {
                       >
                         ¿Asistirás a esta junta?
                       </p>
-                      {/* Grupo con nombre accesible: los lectores de
-                          pantalla anuncian el contexto antes de cada
-                          opción (WCAG 1.3.1 / 4.1.2). */}
+                                                {/* Grupo con nombre accesible: los lectores de pantalla anuncian el contexto antes de cada opción (WCAG 1.3.1 / 4.1.2). */}
                       <div
                         className={styles["attendance-actions"]}
                         role="group"
@@ -520,8 +532,7 @@ export default function MeetingDetailView() {
                 </section>
               ) : null}
 
-              {/* Asistentes (solo PRESIDENT): fichas con avatar en
-                  vez de tabla, como el mockup. */}
+                                {/* Asistentes (solo PRESIDENT): fichas con avatar en vez de tabla. */}
               {isPresident ? (
                 <section className={styles.card}>
                   <div className={styles["card-head"]}>
@@ -594,35 +605,51 @@ export default function MeetingDetailView() {
                 </section>
               ) : null}
 
-              {/* Pie de navegación (mockup: botón «Volver» sobre
-                  línea divisoria; «Editar» abre el formulario de
-                  edición —PATCH real— solo para presidencia). */}
+                                {/* Pie de navegación (botón «Volver» sobre línea divisoria; «Editar» abre el formulario de edición —PATCH real— solo para presidencia). */}
               <div className={styles["footer-actions"]}>
                 <Link className={styles["back-btn"]} to="/meetings">
                   <ArrowIcon aria-hidden="true" />
                   Volver
                 </Link>
                 {isPresident ? (
-                  <Link
-                    className={styles["edit-btn"]}
-                    to={`/meetings/${meetingId}/edit`}
-                  >
-                    Editar
-                  </Link>
+                  <div className={styles["footer-right"]}>
+                    {isCancellable ? (
+                      <button
+                        type="button"
+                        className={styles["cancel-btn"]}
+                        onClick={() => setCancelOpen(true)}
+                      >
+                        Anular junta
+                      </button>
+                    ) : null}
+                    <Link
+                      className={styles["edit-btn"]}
+                      to={`/meetings/${meetingId}/edit`}
+                    >
+                      Editar
+                    </Link>
+                  </div>
                 ) : null}
               </div>
             </>
           );
         }}
       </AsyncState>
+      <ConfirmDialog
+        open={cancelOpen}
+        onClose={() => setCancelOpen(false)}
+        onConfirm={handleCancelConfirm}
+        title="Anular junta"
+        message={`Se anulará la junta «${meeting?.title ?? ""}». Esta acción no se puede deshacer.`}
+        confirmLabel="Anular junta"
+        loading={cancelling}
+      />
     </section>
   );
 }
 
 /**
  * Contador real de asistencia en la cabecera de la sección
- * (mockup: «54 propietarios confirmados · …»): total de la lista
- * y desglose por estados reales del backend.
  *
  * @param {Object} props
  * @param {{attendees?: object[]}|null} props.value - Payload.

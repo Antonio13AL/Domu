@@ -30,6 +30,7 @@ import {
   getIssueCategoryLabel,
   getIssueStatusLabel,
   getPriorityLabel,
+  toLocalTimestamps,
 } from "../../../utils/formatters.js";
 import {
   ISSUE_MAX_DESCRIPTION,
@@ -37,6 +38,16 @@ import {
   validateIssueForm,
 } from "../../../utils/validators.js";
 import styles from "./IssueDetailView.module.css";
+import ArrowLeftIcon from "../../../assets/issues/arrow_left.svg?react";
+import ShareIcon from "../../../assets/issues/share.svg?react";
+import FileIcon from "../../../assets/issues/file.svg?react";
+import TimelineIcon from "../../../assets/issues/timeline.svg?react";
+import CheckIcon from "../../../assets/issues/check.svg?react";
+import RepairIcon from "../../../assets/issues/repair.svg?react";
+import ClockIcon from "../../../assets/issues/clock.svg?react";
+import PhotoIcon from "../../../assets/issues/photo.svg?react";
+import TerminalIcon from "../../../assets/issues/terminal.svg?react";
+import SendIcon from "../../../assets/issues/send.svg?react";
 
 /** Variante del `Badge` por estado de incidencia. */
 const STATUS_VARIANTS = Object.freeze({
@@ -48,10 +59,6 @@ const STATUS_VARIANTS = Object.freeze({
 
 /**
  * Máquina de transiciones de estado: espejo de `ISSUE_TRANSITIONS`
- * del backend (`PENDING → IN_PROGRESS | REJECTED`,
- * `IN_PROGRESS → RESOLVED | REJECTED`; `RESOLVED` y `REJECTED` son
- * finales). La autoridad sigue siendo el servidor: ante una carrera
- * responde `409` y la vista lo muestra.
  */
 const ISSUE_TRANSITIONS = Object.freeze({
   PENDING: ["IN_PROGRESS", "REJECTED"],
@@ -88,9 +95,6 @@ const STEP_LABELS = ["Reportada", "Revisada", "Asignada", "Reparación", "Cierre
 /**
  * Estado de cada etapa según el estado de la incidencia.
  *
- * `done` completada, `current` en curso, `pending` pendiente y
- * `stopped` descartada (la traza se corta ahí).
- *
  * @param {string} status - Estado de la incidencia.
  * @returns {string[]} Estados por etapa.
  */
@@ -109,10 +113,6 @@ function stepStates(status) {
 
 /**
  * Traza de la incidencia: etapas con su marca de tiempo real.
- *
- * Solo se fechan los hitos que el backend registra (alta, última
- * actualización, resolución); el resto queda sin hora en lugar de
- * inventarla.
  *
  * @param {object} issue - Incidencia cargada.
  * @returns {{label: string, state: string, time: string|null}[]} Etapas.
@@ -146,150 +146,22 @@ function isForbidden(candidate) {
   );
 }
 
-/* ============================================================
-   Iconos en línea del módulo
-   ============================================================ */
-/** Atributos comunes de los iconos (SVG local, sin fuentes). */
-const ICON_ATTRS = {
-  xmlns: "http://www.w3.org/2000/svg",
-  viewBox: "0 0 24 24",
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: 2,
-  strokeLinecap: "round",
-  strokeLinejoin: "round",
-  "aria-hidden": true,
-  focusable: false,
-};
+   /* Iconos en línea del módulo */
 
+
+
+
+
+
+
+
+
+
+
+
+   /* Registro de comunicaciones de una incidencia */
 /**
- * Envoltorio de icono con tamaño uniforme.
- *
- * @param {Object} props
- * @param {number} [props.size=16] - Lado del icono en píxeles.
- * @param {import('react').ReactNode} props.children - Trazos.
- * @returns {JSX.Element} SVG decorativo.
- */
-function Icon({ size = 16, children }) {
-  return (
-    <svg {...ICON_ATTRS} width={size} height={size}>
-      {children}
-    </svg>
-  );
-}
-
-/** Flecha del enlace de vuelta. */
-function ArrowLeftIcon({ size }) {
-  return (
-    <Icon size={size}>
-      <path d="M19 12H5" />
-      <path d="m11 6-6 6 6 6" />
-    </Icon>
-  );
-}
-
-/** Compartir la ficha (copia el enlace). */
-function ShareIcon({ size }) {
-  return (
-    <Icon size={size}>
-      <circle cx="18" cy="5" r="2.5" />
-      <circle cx="6" cy="12" r="2.5" />
-      <circle cx="18" cy="19" r="2.5" />
-      <path d="m8.3 10.8 7.4-4.3M8.3 13.2l7.4 4.3" />
-    </Icon>
-  );
-}
-
-/** Documento de la descripción. */
-function FileIcon({ size }) {
-  return (
-    <Icon size={size}>
-      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" />
-      <path d="M14 3v5h5" />
-    </Icon>
-  );
-}
-
-/** Hitos de la traza. */
-function TimelineIcon({ size }) {
-  return (
-    <Icon size={size}>
-      <circle cx="5" cy="6" r="2" />
-      <circle cx="12" cy="12" r="2" />
-      <circle cx="19" cy="18" r="2" />
-      <path d="m6.6 7.4 3.8 3.8M13.6 13.6l3.8 3.8" />
-    </Icon>
-  );
-}
-
-/** Palomita de etapas completadas. */
-function CheckIcon({ size }) {
-  return (
-    <Icon size={size}>
-      <path d="m5 13 4 4 10-10" />
-    </Icon>
-  );
-}
-
-/** Ciclo de reparación en curso. */
-function RepairIcon({ size }) {
-  return (
-    <Icon size={size}>
-      <path d="M20.5 12a8.5 8.5 0 1 1-2.5-6" />
-      <path d="M20.5 4v5h-5" />
-    </Icon>
-  );
-}
-
-/** Reloj de etapas pendientes. */
-function ClockIcon({ size }) {
-  return (
-    <Icon size={size}>
-      <circle cx="12" cy="12" r="8" />
-      <path d="M12 8v4.5l3 1.5" />
-    </Icon>
-  );
-}
-
-/** Marco de fotografía de evidencias. */
-function PhotoIcon({ size }) {
-  return (
-    <Icon size={size}>
-      <rect x="3" y="5" width="18" height="14" rx="2" />
-      <circle cx="9" cy="10" r="2" />
-      <path d="m4 17 5-4 4 3 3-2 4 3" />
-    </Icon>
-  );
-}
-
-/** Consola de la bitácora. */
-function TerminalIcon({ size }) {
-  return (
-    <Icon size={size}>
-      <rect x="3" y="4" width="18" height="16" rx="2" />
-      <path d="m7 9 3 3-3 3M13 15h4" />
-    </Icon>
-  );
-}
-
-/** Avión de papel del envío de comentarios. */
-function SendIcon({ size }) {
-  return (
-    <Icon size={size}>
-      <path d="m4 12 16-7-7 16-2.6-6.4L4 12Z" />
-    </Icon>
-  );
-}
-
-/* ============================================================
-   Registro de comunicaciones de una incidencia
-   ============================================================ */
-/**
- * Registro de comunicaciones + campo de envío (mismo bloque que la
- * ficha del listado, con los estilos propios de esta vista).
- *
- * Usa el historial real de la API (`GET/POST /issues/:id/updates`):
- * cualquier miembro lee, y solo el autor o el presidente escriben.
+ * Registro de comunicaciones + campo de envío de la incidencia.
  *
  * @param {Object} props
  * @param {number|string} props.issueId - Incidencia de la que mostrar el historial.
@@ -297,8 +169,7 @@ function SendIcon({ size }) {
  * @returns {JSX.Element} Bloque de historial y formulario de comentario.
  */
 function IssueUpdatesLog({ issueId, canComment }) {
-  // `useApi` antepone el contexto `{ signal }`: el envoltorio recoloca
-  // los argumentos para que la función de la API reciba el id primero.
+  // `useApi` antepone el contexto `{ signal }`: el envoltorio recoloca los argumentos para que la función de la API reciba el id primero.
   const fetchUpdates = useCallback(
     (options, id) => listIssueUpdates(id, options),
     [],
@@ -342,7 +213,7 @@ function IssueUpdatesLog({ issueId, canComment }) {
     <div className={styles.logBlock}>
       <div className={styles.logHead}>
         <span className={styles.logLabel}>
-          <TerminalIcon size={16} />
+          <TerminalIcon width={16} height={16} />
           Registro de comunicaciones
         </span>
         <span className={styles.note}>Historial de la incidencia</span>
@@ -404,7 +275,7 @@ function IssueUpdatesLog({ issueId, canComment }) {
           className={styles.send}
           disabled={!canComment || sending || comment.trim() === ""}
         >
-          <SendIcon size={14} />
+          <SendIcon width={14} height={14} />
           Enviar
         </button>
       </form>
@@ -415,19 +286,6 @@ function IssueUpdatesLog({ issueId, canComment }) {
 /**
  * Detalle de una incidencia (`/issues/:issueId`).
  *
- * Ficha con el mismo lenguaje visual que el maestro-detalles del
- * listado y el alta de la referencia: enlace de vuelta, cabecera
- * técnica (`ID INCIDENCIA #n` + prioridad + estado + compartir),
- * rejilla de metadatos, descripción, **traza de cinco etapas**,
- * evidencias, **bitácora de comunicaciones** y bandeja de acciones;
- * por debajo, el **historial** de hitos. La edición sigue siendo
- * inline (bandeja "Editar") con las mismas reglas que el backend:
- * presidente siempre, autor solo en `PENDING`.
- *
- * Un `403` de lectura o de escritura lo resuelve `OwnerGuard`
- * navegando a `/403`; el resto de errores siguen el patrón
- * (`AsyncState` con reintento).
- *
  * @returns {JSX.Element} Sección del detalle con un único `h1`.
  */
 export default function IssueDetailView() {
@@ -437,7 +295,18 @@ export default function IssueDetailView() {
   const { user, hasRole } = useAuth();
   const showToast = useUiStore((state) => state.showToast);
 
-  const fetchIssue = useCallback((options, id) => getIssue(id, options), []);
+  const fetchIssue = useCallback(
+    async (options, id) => {
+      const payload = await getIssue(id, options);
+      // Estándar de fechas: timestamps del backend en hora local.
+      return {
+        ...payload,
+        issue: toLocalTimestamps(payload.issue),
+        updates: (payload.updates ?? []).map(toLocalTimestamps),
+      };
+    },
+    [],
+  );
   const { data, loading, error, execute } = useApi(fetchIssue, {
     immediate: false,
   });
@@ -538,9 +407,7 @@ export default function IssueDetailView() {
   }
 
   /**
-   * Cambia el estado con las transiciones válidas (`PRESIDENT`) y
-   * refresca la ficha; el backend responde `409` si la transición
-   * ya no cabe (carrera con otra gestión).
+   * Cambia el estado con las transiciones válidas (`PRESIDENT`) y controla la carga.
    */
   async function changeStatusTo(next) {
     setStatusError(null);
@@ -597,7 +464,7 @@ export default function IssueDetailView() {
     <section className={styles.view} aria-labelledby="issue-detail-title">
       <header className={styles.header}>
         <Link className={styles.back} to="/issues">
-          <ArrowLeftIcon size={16} />
+          <ArrowLeftIcon width={16} height={16} />
           Volver a Incidencias
         </Link>
         <h1 id="issue-detail-title" className={styles.title}>
@@ -640,9 +507,7 @@ export default function IssueDetailView() {
                 {statusAlert}
               </Alert>
             ) : null;
-            // Estados finales: no hay transiciones posibles (el
-            // backend respondería 409); se explica en lugar de
-            // dejar un hueco sin explicación.
+            // Estados finales: no hay transiciones posibles (el backend respondería 409); se explica en lugar de dejar un hueco sin explicación.
             const terminalHint =
               isPresident && nextStates.length === 0 ? (
                 <p className={styles.statusHint}>
@@ -687,7 +552,7 @@ export default function IssueDetailView() {
                         title="Copiar enlace de la ficha"
                         onClick={copyLink}
                       >
-                        <ShareIcon />
+                        <ShareIcon width={16} height={16} />
                       </button>
                     </div>
                   </div>
@@ -757,8 +622,7 @@ export default function IssueDetailView() {
                         </Alert>
                       ) : null}
 
-                      {/* Estado al alcance del formulario (solo
-                          presidente; en modo vista vive en la cabecera). */}
+                                                {/* Estado al alcance del formulario (solo presidente; en modo vista vive en la cabecera). */}
                       {canChangeStatus ? (
                         <span className={styles.statusField}>
                           <span className={styles.statusLabel}>Estado</span>
@@ -881,7 +745,7 @@ export default function IssueDetailView() {
                       {/* Descripción reportada */}
                       <div className={styles.block}>
                         <span className={styles.blockLabel}>
-                          <FileIcon size={16} />
+                          <FileIcon width={16} height={16} />
                           Descripción
                         </span>
                         <p className={styles.descriptionText}>
@@ -893,7 +757,7 @@ export default function IssueDetailView() {
                       <div className={styles.stepper}>
                         <div className={styles.stepperHead}>
                           <span className={styles.blockLabel}>
-                            <TimelineIcon size={16} />
+                            <TimelineIcon width={16} height={16} />
                             Traza de la incidencia
                           </span>
                           <span className={styles.stepperNote}>
@@ -910,12 +774,12 @@ export default function IssueDetailView() {
                             >
                               <span className={styles.stepDot}>
                                 {step.state === "done" ? (
-                                  <CheckIcon size={14} />
+                                  <CheckIcon width={14} height={14} />
                                 ) : step.state === "current" ||
                                   step.state === "stopped" ? (
-                                  <RepairIcon size={14} />
+                                  <RepairIcon width={14} height={14} />
                                 ) : (
-                                  <ClockIcon size={14} />
+                                  <ClockIcon width={14} height={14} />
                                 )}
                               </span>
                               <span className={styles.stepLabel}>
@@ -932,7 +796,7 @@ export default function IssueDetailView() {
                       {/* Evidencias: sin endpoint todavía */}
                       <div className={styles.block}>
                         <span className={styles.blockLabel}>
-                          <PhotoIcon size={16} />
+                          <PhotoIcon width={16} height={16} />
                           Evidencias fotográficas (0)
                         </span>
                         <p className={styles.mutedNote}>

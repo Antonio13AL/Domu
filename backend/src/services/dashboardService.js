@@ -5,6 +5,9 @@ import { BookingStatus, IssueStatus } from "../enums/State.js";
 import { AppError } from "../utils/AppError.js";
 import { currentTimestamp, formatDate, formatTime, toUtcString } from "../utils/datetime.js";
 import { DashboardRepository } from "../repositories/dashboardRepository.js";
+import { BookingRepository } from "../repositories/bookingRepository.js";
+import { MeetingRepository } from "../repositories/meetingRepository.js";
+import { VoteRepository } from "../repositories/voteRepository.js";
 import { MembershipService } from "./membershipService.js";
 
 /** Estados de incidencia que cuentan como "abiertas". */
@@ -12,10 +15,9 @@ const OPEN_ISSUE_STATES = Object.freeze([IssueStatus.PENDING, IssueStatus.IN_PRO
 
 /** Estados de reserva, en el orden en que se devuelven los totales. */
 const BOOKING_STATES = Object.freeze([
-  BookingStatus.PENDING,
-  BookingStatus.CONFIRMED,
+  BookingStatus.IN_PROGRESS,
+  BookingStatus.COMPLETED,
   BookingStatus.CANCELLED,
-  BookingStatus.REJECTED,
 ]);
 
 /** Estados de incidencia, en el orden en que se devuelven los totales. */
@@ -46,7 +48,7 @@ function countOpenIssues(rows) {
 }
 
 /**
-   * Convertir una agrupación `[{ status, total }]` en un mapa con todas las claves del enum, a `0` cuando no hay filas: el panel puede pintar la leyenda completa sin ramas en cliente.
+   * Agrupación `[{status,total}]` → mapa con todas las claves del enum a `0` si faltan.
  * @param {Array<{ status: string, total: number }>} rows - Agregados.
  * @param {ReadonlyArray<string>} statuses - Estados en orden fijo.
  * @returns {Record<string, number>} Mapa estado → total.
@@ -134,10 +136,16 @@ function toVoteSummary(row) {
 
 export class DashboardService {
   #dashboardRepository;
+  #bookingRepository;
+  #meetingRepository;
+  #voteRepository;
   #membership;
 
   constructor() {
     this.#dashboardRepository = new DashboardRepository();
+    this.#bookingRepository = new BookingRepository();
+    this.#meetingRepository = new MeetingRepository();
+    this.#voteRepository = new VoteRepository();
     this.#membership = new MembershipService();
   }
 
@@ -179,6 +187,10 @@ export class DashboardService {
    * @returns {Promise<object>} Resumen del vecino.
    */
   async #neighborSummary(communityId, userId, clock) {
+    // Avanza las juntas por reloj antes de leer: el panel nunca
+    // debe mostrar una junta ya iniciada como programada.
+    await this.#meetingRepository.advanceMeetingStates();
+    await this.#voteRepository.advanceVoteStates();
     const [issueCounts, pendingVotes, upcomingMeetings, nextBooking] = await Promise.all([
       this.#dashboardRepository.countIssuesByStatusForUser(communityId, userId),
       this.#dashboardRepository.countOpenVotesForUser(communityId, userId, { now: clock.now }),
@@ -211,7 +223,7 @@ export class DashboardService {
    * @returns {Promise<object>} Resumen del presidente.
    */
   /**
-   * Ventanas UTC del mes anterior, actual y siguiente a partir de la marca del reloj, para el KPI de resueltas del panel de presidente.
+   * Ventanas UTC del mes anterior, actual y siguiente para el KPI de resueltas.
    * @param {string} now - Marca `YYYY-MM-DD HH:mm:ss` (UTC).
    * @returns {{ prevStart: string, currentStart: string, nextStart: string }}
    *   Inicios de mes como `YYYY-MM-DD 00:00:00`.
@@ -225,8 +237,11 @@ export class DashboardService {
     };
   }
 
-  async #presidentSummary(communityId, clock) {
+  async #presidentSummary(communityId, clock, userId) {
     const monthWindows = this.#monthWindows(clock.now);
+    await this.#bookingRepository.completeExpiredBookings();
+    await this.#meetingRepository.advanceMeetingStates();
+    await this.#voteRepository.advanceVoteStates();
     const [
       issueCounts,
       bookingCounts,
@@ -235,6 +250,7 @@ export class DashboardService {
       openVotes,
       resolvedByMonth,
       urgentOpen,
+      nextBooking,
     ] = await Promise.all([
         this.#dashboardRepository.countIssuesByStatus(communityId),
         this.#dashboardRepository.countBookingsByStatus(communityId),
@@ -249,6 +265,11 @@ export class DashboardService {
         }),
         this.#dashboardRepository.countResolvedByMonth(communityId, monthWindows),
         this.#dashboardRepository.countUrgentOpenIssues(communityId),
+        // Próxima reserva del propio presidente: la tarjeta «Reserva activa» del panel la muestra igual que a un vecino (el contrato del resumen promete `next_booking` en ambos roles).
+        this.#dashboardRepository.findNextBookingForUser(communityId, userId, {
+          fromDate: clock.fromDate,
+          nowTime: clock.nowTime,
+        }),
       ]);
 
     const issuesByStatus = toStatusMap(issueCounts, ISSUE_STATES);
@@ -269,7 +290,13 @@ export class DashboardService {
       generated_at: clock.now,
       kpis: {
         open_issues: countOpenIssues(issueCounts),
-        pending_bookings: bookingsByStatus[BookingStatus.PENDING],
+        // Mismas métricas de la tarjeta del panel que un vecino
+        // (openapi: «esas mismas métricas») + las suyas de comunidad.
+        next_meeting: upcomingMeetings[0]
+          ? toMeetingSummary(upcomingMeetings[0])
+          : null,
+        next_booking: nextBooking ? toBookingSummary(nextBooking) : null,
+        in_progress_bookings: bookingsByStatus[BookingStatus.IN_PROGRESS],
         issues_by_status: issuesByStatus,
         bookings_by_status: bookingsByStatus,
         active_members: activeMembers,
@@ -296,9 +323,7 @@ export class DashboardService {
     const user = await this.#membership.loadMember(requesterId);
     const id = Number(user.id_community);
 
-    // El endpoint no recibe comunidad por la ruta, así que el único
-    // caso de fallo es un usuario sin comunidad asignada. Se responde
-    // con 403 genérico, sin revelar nada más sobre la cuenta.
+    // El endpoint no recibe comunidad por la ruta, así que el único caso de fallo es un usuario sin comunidad asignada. Se responde con 403 genérico, sin revelar nada más sobre la cuenta.
     if (!Number.isSafeInteger(id) || id < 1) {
       throw AppError.forbidden("No pertenece a ninguna comunidad activa.");
     }
@@ -306,7 +331,7 @@ export class DashboardService {
     const clock = this.#buildClock(now);
 
     if (user.role === Role.PRESIDENT) {
-      return this.#presidentSummary(id, clock);
+      return this.#presidentSummary(id, clock, Number(user.id_user));
     }
 
     return this.#neighborSummary(id, Number(user.id_user), clock);

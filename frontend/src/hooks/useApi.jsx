@@ -1,41 +1,16 @@
 /**
  * Hook `useApi`: envoltorio genérico de llamadas asíncronas a la API.
- *
- * Expone `{ data, loading, error, execute, refetch, reset }` con:
- *
- *  - estados derivados de la última ejecución;
- *  - cancelación de la petición en curso al desmontar o al volver a
- *    ejecutar (mediante `AbortController`, propagando el `signal` a la función);
- *  - sin actualizaciones de estado tras el desmontar (tampoco si una
- *    respuesta antigua llega después que una nueva);
- *  - `refetch()` que repite los últimos argumentos usados.
- *
- * La función recibe primero un objeto de contexto `{ signal }` y después los
- * argumentos pasados a `execute(...)`; así encaja con los módulos de `src/api/`,
- * cuya firma es `fn(params, options)`:
- *
- * const { data, loading, error, execute } = useApi(
- *   (opts, page) => getIssues({ page }, opts),
- *   { immediate: true },
- * );
- *
- * Los errores se guardan en `error` y no se relanzan: las vistas deciden
- * cómo mostrarlos (`ErrorState`, `ApiError.code`, etc.).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
  * Envuelve una función asíncrona de la API con estados de carga.
  *
- * @param {(context: {signal: AbortSignal}, ...args: any[]) => Promise<any>} fn
- * Función asíncrona; recibe `{ signal }` como primer argumento.
+ * @param {(context: {signal: AbortSignal}, ...args: any[]) => Promise<any>} fn Función asíncrona; recibe `{ signal }` como primer argumento.
  * @param {Object} [options]
  * @param {boolean} [options.immediate=false] - Ejecuta en el primer montaje.
  * @param {any} [options.initialData=null] - Valor inicial de `data`.
- * @returns {{data: any, loading: boolean, error: Error|null,
- *   execute: (...args: any[]) => Promise<any>,
- *   refetch: () => Promise<any>,
- *   reset: () => void}}
+ * @returns {{data: any, loading: boolean, error: Error|null, execute: (...args: any[]) => Promise<any>, refetch: () => Promise<any>, reset: () => void}}
  */
 export function useApi(fn, options = {}) {
   const { immediate = false, initialData = null } = options;
@@ -59,10 +34,7 @@ export function useApi(fn, options = {}) {
     fnRef.current = fn;
   }, [fn]);
 
-  // Cancelación al desmontar y marcado de no-montado. Cada montaje
-  // rearmará la ejecución inmediata: en `StrictMode` (desarrollo) el
-  // primer intento se cancela al remontar y, sin rearmarlo, la carga
-  // se quedaría eterna en el esqueleto.
+  // Cancelación al desmontar y marcado de no-montado. Cada montaje rearmará la ejecución inmediata: en `StrictMode` (desarrollo) el primer intento se cancela al remontar y, sin rearmarlo, la carga se quedaría eterna en el esqueleto.
   useEffect(() => {
     mountedRef.current = true;
     startedRef.current = false;
@@ -80,20 +52,16 @@ export function useApi(fn, options = {}) {
    */
   const execute = useCallback(async (...args) => {
     argsRef.current = args;
-
     // Cancela la petición anterior: solo una en vuelo a la vez.
     controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
-
     if (mountedRef.current) {
       setLoading(true);
       setError(null);
     }
-
     try {
       const result = await fnRef.current({ signal: controller.signal }, ...args);
-
       // Descarta respuestas obsoletas o llegadas tras el desmontar.
       if (mountedRef.current && controllerRef.current === controller) {
         setData(result);
@@ -103,10 +71,8 @@ export function useApi(fn, options = {}) {
     } catch (err) {
       const aborted =
         controller.signal.aborted || err?.code === 'ABORTED' || err?.name === 'AbortError';
-
       // Una cancelación no es un error visible para la vista.
       if (aborted) return undefined;
-
       if (mountedRef.current && controllerRef.current === controller) {
         setError(err);
         setLoading(false);
@@ -114,7 +80,6 @@ export function useApi(fn, options = {}) {
       return undefined;
     }
   }, []);
-
   /**
    * Repite la última ejecución con los mismos argumentos.
    *
@@ -127,16 +92,14 @@ export function useApi(fn, options = {}) {
    */
   const reset = useCallback(() => {
     controllerRef.current?.abort();
-    // Anula el controlador para que la respuesta pendiente (ya cancelada)
-    // no pueda reescribir el estado tras el reset.
+    // Anula el controlador para que la respuesta pendiente (ya cancelada) no pueda reescribir el estado tras el reset.
     controllerRef.current = null;
     setData(initialData);
     setLoading(false);
     setError(null);
   }, [initialData]);
 
-  // Ejecución inmediata en el primer montaje (una por montaje: si el
-  // montaje se cancela —StrictMode— el siguiente vuelve a lanzarla).
+  // Ejecución inmediata en el primer montaje (una por montaje: si el montaje se cancela —StrictMode— el siguiente vuelve a lanzarla).
   useEffect(() => {
     if (immediate && !startedRef.current) {
       startedRef.current = true;

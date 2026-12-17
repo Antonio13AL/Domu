@@ -28,24 +28,22 @@ export const IssueCategory = Object.freeze({
   OTHER: "OTHER",
 });
 
-/** Estado de una reserva (`bookings.status`). */
+/** Estado de `bookings.status`: `IN_PROGRESS` → `COMPLETED` (sistema) o `CANCELLED` (manual). */
 export const BookingStatus = Object.freeze({
-  PENDING: "PENDING",
-  CONFIRMED: "CONFIRMED",
+  IN_PROGRESS: "IN_PROGRESS",
+  COMPLETED: "COMPLETED",
   CANCELLED: "CANCELLED",
-  REJECTED: "REJECTED",
 });
 
-/** Estado de una reunión (`meetings.state`). */
+/** Estado de `meetings.state`: avanza por reloj a `IN_PROGRESS`/`COMPLETED`; `CANCELLED` es terminal. */
 export const MeetingStatus = Object.freeze({
   SCHEDULED: "SCHEDULED",
   IN_PROGRESS: "IN_PROGRESS",
-  CLOSED: "CLOSED",
+  COMPLETED: "COMPLETED",
   CANCELLED: "CANCELLED",
 });
 
-/** Asistencia a una reunión (`meeting_attendees.attendance_status`).
- * Binaria: "Asistirá" / "No asistirá". */
+/** Asistencia binaria (`meeting_attendees.attendance_status`): asistirá / no asistirá. */
 export const AttendanceStatus = Object.freeze({
   PENDING: "PENDING",
   ATTENDING: "ATTENDING",

@@ -1,10 +1,4 @@
-/* ============================================================
-   FormField — campo de formulario del kit UI
-   ------------------------------------------------------------
-   Etiqueta arriba, control debajo y textos de ayuda/error
-   bajo el control. El cableado de `id`/`aria-describedby`/
-   `aria-invalid` lo hace el componente; aquí solo el aspecto.
-   ============================================================ */
+   /* FormField — campo de formulario del kit UI */
 
 .field {
   display: flex;

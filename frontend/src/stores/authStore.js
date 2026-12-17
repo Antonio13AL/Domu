@@ -1,17 +1,5 @@
 /**
  * Store de autenticación (`authStore`) de Domu.
- *
- * Sesión mínima: `token` y `user` — lo único que se persiste en
- * `localStorage` — más los campos transitorios `status`, `error` e
- * `isHydrating`, que jamás se guardan (`partialize`).
- *
- * El cliente HTTP no importa este store: el cableado real se hace en
- * `main.jsx` mediante `registerAuthContext({ getToken, onUnauthorized })`,
- * lo que evita el ciclo `authStore` ↔ `client`. La redirección a
- * `/login` ante un `401` la resuelven los guards de rutas.
- *
- * `hydrate()` revalida el token persistido contra `GET /auth/me`
- * al arrancar la aplicación y expone `isAuthenticated()` / `hasRole()`.
  */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -49,8 +37,6 @@ export const useAuthStore = create(
 
       /**
        * Actualiza el usuario en sesión sin tocar el token (p. ej.
-       * tras `PATCH /auth/me`); el `partialize` lo persiste igual
-       * que el resto de la sesión.
        *
        * @param {object} user - Usuario seguro actualizado.
        */
@@ -84,21 +70,8 @@ export const useAuthStore = create(
       },
       /**
        * Registra una cuenta nueva contra `POST /auth/register` y fija
-       * la sesión con el `201 { token, user }`.
        *
-       * Compone la membresía desde el usuario recién creado: el
-       * `invite_code` es **obligatorio** y el backend vincula la
-       * comunidad en el alta (`id_community`/`housing` del usuario).
-       *
-       * A diferencia de `login`, el store no retiene el mensaje de
-       * error: el alta pinta sus errores en la vista, que necesita
-       * `code`/`details` para mapear código y campo, y así un fallo de
-       * registro no se cuelga en `LoginView` vía el estado compartido.
-       * El store vuelve a `idle` (listo para reintentar) y relanza el
-       * `ApiError`.
-       *
-       * @param {{name: string, surname: string, email: string, password: string, phone?: string|null, invite_code: string|null}} credentials
-       *   Cuerpo `RegisterRequest`.
+       * @param {{name: string, surname: string, email: string, password: string, phone?: string|null, invite_code: string|null}} credentials Cuerpo `RegisterRequest`.
        * @returns {Promise<{token: string, user: object}>} Sesión creada.
        * @throws {import('../api/client.js').ApiError} Error normalizado; el store queda en `status: 'idle'`.
        */
@@ -122,13 +95,6 @@ export const useAuthStore = create(
 
       /**
        * Revalida la sesión persistida contra `GET /auth/me`.
-       *
-       * - Sin token: no llama a la API y deja la tienda en `idle`.
-       * - Token válido: actualiza `user` y fija `authenticated`.
-       * - Token inválido o cuenta desactivada (`401`): purga la sesión.
-       * - Fallo transitorio (red, timeout, `5xx`): conserva `token`/`user`
-       *   y publica el mensaje en `error` sin lanzar, para no romper el
-       *   arranque de la aplicación.
        *
        * @returns {Promise<object|null>} Usuario revalidado o `null`.
        */
@@ -207,8 +173,7 @@ export const useAuthStore = create(
     {
       // Clave de la sesión en localStorage.
       name: 'domu-auth',
-      // Solo `token` y `user` sobreviven a la recarga: `status`,
-      // `error` e `isHydrating` son transitorios y no se escriben.
+      // Solo `token` y `user` sobreviven a la recarga: `status`, `error` e `isHydrating` son transitorios y no se escriben.
       partialize: (state) => ({ token: state.token, user: state.user }),
     },
   ),

@@ -1,10 +1,4 @@
-/* ============================================================
-   Badge — insignia semántica del kit UI
-   ------------------------------------------------------------
-   Pills de radio completo con los pares de color de (fondo/borde
-   /texto). La variante `neutral` es el identificador
-   de unidad: `label-sm` en mayúsculas.
-   ============================================================ */
+   /* Badge — insignia semántica del kit UI */
 
 .badge {
   display: inline-flex;
@@ -27,16 +21,13 @@
   background-color: currentColor;
 }
 
-/* ------------------------------------------------------------
-   Variantes semánticas
-   ------------------------------------------------------------ */
+   /* Variantes semánticas */
 .variant-success {
   background-color: var(--color-success-bg);
   border-color: var(--color-success-border);
   color: var(--color-success-text);
 }
 
-/* El punto esmeralda solo para el estado aprobado. */
 .variant-success .dot {
   background-color: var(--color-success);
 }
@@ -62,7 +53,7 @@
 .variant-neutral {
   background-color: var(--color-surface-dim);
   border-color: var(--color-border);
-  color: var(--color-text-slate);
+  color: var(--color-text-dark-slate);
   font-size: var(--font-size-label-sm);
   letter-spacing: 0.04em;
   text-transform: uppercase;

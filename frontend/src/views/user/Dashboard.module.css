@@ -1,6 +1,4 @@
-/* ============================================================
-   Panel de inicio (Dashboard)
-   ============================================================ */
+   /* Panel de inicio (Dashboard) */
 .dashboard {
   position: relative;
   display: flex;
@@ -9,9 +7,7 @@
   overflow-x: clip;
 }
 
-/* ------------------------------------------------------------
-   HUD de bienvenida
-   ------------------------------------------------------------ */
+   /* HUD de bienvenida */
 .hud {
   position: relative;
   display: flex;
@@ -19,7 +15,6 @@
   gap: var(--space-md);
 }
 
-/* Halo azul decorativo detrás del saludo (decorativo: aria-hidden) */
 .glow {
   position: absolute;
   top: -3rem;
@@ -37,7 +32,6 @@
   gap: var(--space-xs);
 }
 
-/* Fila de etiquetas: rol (badge) + matrícula en mono */
 .tags {
   display: flex;
   flex-wrap: wrap;
@@ -45,7 +39,6 @@
   align-items: center;
 }
 
-/* Matrícula hardcodeada: texto plano en mono */
 .unit {
   font-family: var(--font-family-code);
   font-size: var(--font-size-label-sm);
@@ -55,7 +48,6 @@
   color: var(--color-text-slate);
 }
 
-/* Saludo: el nombre lleva degradado de marca */
 .title {
   position: relative;
   margin: 0;
@@ -85,7 +77,6 @@
   -webkit-text-fill-color: transparent;
 }
 
-/* Navegadores sin soporte de `background-clip: text`: color plano */
 @supports not ((background-clip: text) or (-webkit-background-clip: text)) {
   .name {
     color: var(--color-primary);
@@ -107,7 +98,6 @@
   color: var(--color-text-main);
 }
 
-/* Columna derecha del HUD: estado de cuotas + recibos */
 .actions {
   position: relative;
   display: flex;
@@ -116,7 +106,6 @@
   align-items: center;
 }
 
-/* Píldora de cuotas en mono, sobre el Badge kit */
 .status {
   padding: 0.375rem 0.875rem;
   font-family: var(--font-family-code);
@@ -125,7 +114,6 @@
   letter-spacing: 0.04em;
 }
 
-/* En pantalla ancha, la acción se alinea al borde derecho del HUD */
 @media (min-width: 1024px) {
   .hud {
     flex-direction: row;
@@ -138,9 +126,7 @@
   }
 }
 
-/* ------------------------------------------------------------
-   Rejilla principal: 1 columna (móvil) → 7/5 desde `lg`
-   ------------------------------------------------------------ */
+   /* Rejilla principal: 1 columna (móvil) → 7/5 desde `lg` */
 .grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -154,14 +140,12 @@
   }
 }
 
-/* Columna de tarjetas apiladas */
 .column {
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);
 }
 
-/* Skeleton de la fila de indicadores (1 / 2 / 4 tarjetas) */
 .skeletonGrid {
   display: grid;
   grid-template-columns: 1fr;
@@ -180,9 +164,7 @@
   }
 }
 
-/* ------------------------------------------------------------
-   Fila de indicadores (StatCard + barra de acento)
-   ------------------------------------------------------------ */
+   /* Fila de indicadores (StatCard + barra de acento) */
 .row {
   display: block;
 }
@@ -205,7 +187,6 @@
   }
 }
 
-/* Widget: barra de acento + padding (16 px) */
 .widget {
   position: relative;
   overflow: hidden;
@@ -236,7 +217,6 @@
   );
 }
 
-/* Convocatoria: franja de dos columnas */
 .stats {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -270,12 +250,10 @@
   color: var(--color-text-main);
 }
 
-/* El selector compite con `.stat dd` */
 .stat .quorum {
   color: var(--color-success-text);
 }
 
-/* Incidencias: filas mock sobre `ListRow` */
 .list {
   display: flex;
   flex-direction: column;
@@ -300,7 +278,6 @@
   background-color: var(--color-tertiary);
 }
 
-/* Etiqueta de avance de la incidencia (chip compacto) */
 .issueStatus {
   flex-shrink: 0;
   padding: 0.125rem 0.5rem;
@@ -313,7 +290,6 @@
   border-radius: var(--radius-sm);
 }
 
-/* Enlace con aspecto de botón secundario del kit */
 .cta {
   display: flex;
   flex: 1;
@@ -343,12 +319,10 @@
   color: var(--color-secondary);
 }
 
-/* Acciones a partes iguales (reserva y votación) */
 .action {
   flex: 1;
 }
 
-/* Reserva: bloque del PIN */
 .pin {
   display: flex;
   gap: var(--space-sm);
@@ -384,7 +358,6 @@
   color: var(--color-success-text);
 }
 
-/* Estado real de la reserva (la API no expone PIN de acceso). */
 .pinStatus {
   font-family: var(--font-family-code);
   font-size: var(--font-size-title);
@@ -405,7 +378,6 @@
   border-radius: var(--radius-md);
 }
 
-/* Finanzas: bloque del fondo de reserva */
 .reserve {
   display: flex;
   flex-direction: column;
@@ -436,9 +408,7 @@
   color: var(--color-info-text);
 }
 
-/* ------------------------------------------------------------
-   Columna izquierda: aviso, votación y actividad
-   ------------------------------------------------------------ */
+   /* Columna izquierda: aviso, votación y actividad */
 .notice {
   align-items: flex-start;
 }
@@ -447,7 +417,7 @@
   margin: 0 0 0.25rem;
   font-family: var(--font-family-code);
   font-size: var(--font-size-label-sm);
-  color: var(--color-text-slate);
+  color: var(--color-danger-text);
 }
 
 .noticeTitle {
@@ -471,7 +441,7 @@
   gap: var(--space-xs);
   margin-top: var(--space-sm);
   padding: 0 var(--space-sm);
-  color: var(--color-secondary);
+  color: var(--color-danger-text);
   text-decoration: none;
 }
 
@@ -485,7 +455,6 @@
   font-weight: var(--font-weight-medium);
 }
 
-/* Votación activa. */
 .kicker {
   font-family: var(--font-family-code);
   font-size: var(--font-size-label-sm);
@@ -495,7 +464,6 @@
   color: var(--color-text-slate);
 }
 
-/* Punto de estado esmeralda */
 .live {
   display: inline-block;
   width: 0.625rem;
@@ -523,7 +491,6 @@
   color: var(--color-text-slate);
 }
 
-/* Panel de telemetría de la votación */
 .telemetry {
   display: flex;
   flex-direction: column;
@@ -593,7 +560,6 @@
   background-color: var(--color-danger);
 }
 
-/* Acciones del pie de la votación */
 .voteActions {
   display: flex;
   flex-direction: column;
@@ -607,7 +573,6 @@
   }
 }
 
-/* Registro de actividad. */
 .activity {
   padding: var(--space-md);
 }
@@ -621,7 +586,6 @@
   list-style: none;
 }
 
-/* Icono en cuadro (azul por defecto, índigo en la segunda fila) */
 .icon {
   display: flex;
   align-items: center;
@@ -640,7 +604,6 @@
   border-color: var(--color-border);
 }
 
-/* Métricas de comunidad (solo PRESIDENT). */
 .metrics {
   display: flex;
   flex-direction: column;
@@ -675,19 +638,18 @@
   color: var(--color-text-dark-slate);
 }
 
-/* ------------------------------------------------------------
-   Columna derecha: contactos, calendario y eficiencia
-   ------------------------------------------------------------ */
-/* Icono de cabecera (rojo en contactos, azul en calendario) */
+   /* Columna derecha: contactos, calendario y eficiencia */
 .headIcon {
+  display: inline-block;
   color: var(--color-secondary);
+  vertical-align: -0.15em;
+  margin-right: var(--space-sm);
 }
 
 .contacts .headIcon {
   color: var(--color-danger);
 }
 
-/* Punto de estado rojo a la derecha de la cabecera (estático) */
 .contactLive {
   display: inline-block;
   width: 0.5rem;
@@ -712,7 +674,6 @@
   list-style: none;
 }
 
-/* Icono en cuadro para los contactos sin avatar */
 .contactIcon {
   display: flex;
   align-items: center;
@@ -731,7 +692,6 @@
   border-color: var(--color-danger-border);
 }
 
-/* Botón de llamada circular (enlace `tel:`) */
 .call {
   display: flex;
   align-items: center;
@@ -752,11 +712,10 @@
 
 .call:hover {
   color: var(--color-surface);
-  background-color: var(--color-secondary);
-  border-color: var(--color-secondary);
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
 }
 
-/* Calendario vecinal. */
 .events {
   display: flex;
   flex-direction: column;
@@ -766,12 +725,10 @@
   list-style: none;
 }
 
-/* Fila normal: la casilla de fecha es alta, se alinea arriba */
 .event {
   align-items: flex-start;
 }
 
-/* Hito destacado (junta): fondo y borde azules */
 .eventHighlight {
   align-items: flex-start;
   background-color: var(--color-info-bg);
@@ -782,7 +739,6 @@
   background-color: var(--color-info-bg);
 }
 
-/* Casilla de fecha. */
 .date {
   display: flex;
   flex-direction: column;
@@ -812,7 +768,6 @@
   color: var(--color-text-main);
 }
 
-/* Casilla del evento destacado: fondo azul y texto blanco */
 .eventHighlight .date {
   background-color: var(--color-secondary);
   border-color: var(--color-secondary);
@@ -830,14 +785,11 @@
   color: var(--color-surface);
 }
 
-/* Meta del hito destacado: el color lo aporta el span propio
-   (no se puede apuntar a la clase hasheada de `ListRow`) */
 .eventMetaHi {
   font-weight: var(--font-weight-semibold);
-  color: var(--color-secondary);
+  color: var(--color-info-text);
 }
 
-/* Eficiencia energética (fila compacta). */
 .energy {
   padding: var(--space-md);
 }
@@ -852,11 +804,13 @@
 }
 
 .energyIcon {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 2.5rem;
   height: 2.5rem;
+  vertical-align: middle;
+  margin-right: var(--space-sm);
   color: var(--color-tertiary);
   background-color: var(--color-success-bg);
   border: 1px solid var(--color-success-border);
@@ -868,5 +822,5 @@
   font-family: var(--font-family-code);
   font-size: var(--font-size-label-sm);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-tertiary);
+  color: var(--color-success-text);
 }

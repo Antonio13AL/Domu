@@ -72,7 +72,7 @@ export class VoteRepository {
   }
 
   /**
-   * Detalle de una votación junto con los datos que el servicio necesita para autorizar (comunidad y estado de la reunión) en una sola consulta.
+   * Detalle de la votación con los datos de autorización (comunidad y junta) en una consulta.
    * @param {number} voteId - `votes.id_vote`.
    * @returns {Promise<null | object>} Fila o `null`.
    */
@@ -144,20 +144,68 @@ export class VoteRepository {
   }
 
   /**
-   * Cierre en cascada de las votaciones abiertas de una reunión.
+   * Cierre en cascada de todas las votaciones de una reunión cancelada.
    * @param {number} meetingId - `meetings.id_meeting`.
    * @param {object} connection - Conexión con la transacción abierta.
    * @returns {Promise<number>} Filas afectadas en `votes`.
    */
-  async closeOpenByMeetingId(meetingId, connection) {
-    // Las votaciones en DRAFT se conservan como borradores: ya no
-    // podrán abrirse porque el servicio exige una reunión activa
-    // para pasar a OPEN.
+  async closeVotesByMeetingId(meetingId, connection) {
+    // Cancelación: se cierra todo (`OPEN` y `DRAFT`); al completarse la junta no se cierra nada (lo hace el reloj en la primera lectura).
     const [result] = await connection.query(
-      "UPDATE votes SET status = 'CLOSED' WHERE id_meeting = ? AND status = 'OPEN';",
+      "UPDATE votes SET status = 'CLOSED' WHERE id_meeting = ? AND status IN ('OPEN', 'DRAFT');",
       [meetingId],
     );
     return result.affectedRows;
+  }
+
+  /**
+   * Avanzar las votaciones por reloj (apertura y cierre automáticos en lectura).
+   * @returns {Promise<number>} Filas actualizadas.
+   */
+  async advanceVoteStates() {
+    const openByWindow = `
+      UPDATE votes v
+      JOIN meetings m ON m.id_meeting = v.id_meeting
+      SET v.status = 'OPEN'
+      WHERE v.status = 'DRAFT'
+        AND v.opens_at IS NOT NULL
+        AND v.opens_at <= UTC_TIMESTAMP()
+        AND m.state IN ('SCHEDULED', 'IN_PROGRESS');
+    `;
+    const openAfterMeeting = `
+      UPDATE votes v
+      JOIN meetings m ON m.id_meeting = v.id_meeting
+      SET v.status = 'OPEN'
+      WHERE v.status = 'DRAFT'
+        AND m.state = 'COMPLETED';
+    `;
+    const closeByWindow = `
+      UPDATE votes
+      SET status = 'CLOSED'
+      WHERE status = 'OPEN'
+        AND closes_at IS NOT NULL
+        AND closes_at <= UTC_TIMESTAMP();
+    `;
+    const closeExpiredDraft = `
+      UPDATE votes
+      SET status = 'CLOSED'
+      WHERE status = 'DRAFT'
+        AND closes_at IS NOT NULL
+        AND closes_at <= UTC_TIMESTAMP();
+    `;
+    const closeOnCancelled = `
+      UPDATE votes v
+      JOIN meetings m ON m.id_meeting = v.id_meeting
+      SET v.status = 'CLOSED'
+      WHERE v.status IN ('OPEN', 'DRAFT')
+        AND m.state = 'CANCELLED';
+    `;
+    const [a] = await pool.query(openByWindow);
+    const [b] = await pool.query(openAfterMeeting);
+    const [c] = await pool.query(closeByWindow);
+    const [d] = await pool.query(closeExpiredDraft);
+    const [e] = await pool.query(closeOnCancelled);
+    return a.affectedRows + b.affectedRows + c.affectedRows + d.affectedRows + e.affectedRows;
   }
 
   /**

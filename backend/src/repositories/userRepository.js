@@ -95,9 +95,7 @@ export class UserRepository {
   async findAll({ limit, offset, sort, order, ...filters }) {
     const { clause, values } = buildWhere(filters);
 
-    // `sort`/`order` llegan ya validados de `USER_SORT_FIELDS` y del
-    // validador `asc`/`desc` de `pagination.js`; se vuelve a mirar la
-    // lista blanca aquí por si se invoca el repositorio directamente.
+    // `sort`/`order` llegan ya validados de `USER_SORT_FIELDS` y del validador `asc`/`desc` de `pagination.js`; se vuelve a mirar la lista blanca aquí por si se invoca el repositorio directamente.
     const sortColumn = SORTABLE_FIELDS[sort] ?? SORTABLE_FIELDS.created_at;
     const direction = order === "desc" ? "DESC" : "ASC";
 

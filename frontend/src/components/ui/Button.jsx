@@ -3,13 +3,6 @@ import styles from "./Button.module.css";
 /**
  * Botón del kit de UI.
  *
- * Variantes: `primary` (`#1e3a8a`, hover `#172554`),
- * `secondary` (blanco con borde), `ghost` (transparente) y `success`
- * (`#059669`, solo acciones de confirmación/pago). Altura 40 px.
- *
- * Por seguridad, el `type` por defecto es `button`: dentro de un formulario
- * hay que declarar explícitamente `type="submit"` para enviar.
- *
  * @param {Object} props
  * @param {'primary'|'secondary'|'ghost'|'success'} [props.variant='primary'] - Variante visual.
  * @param {'button'|'submit'|'reset'} [props.type='button'] - Tipo nativo del botón.

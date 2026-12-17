@@ -1,4 +1,17 @@
 // Router raíz de la API — prefijo `/api/v1`.
+//
+// | Módulo       | Prefijo       | Fichero            |
+// | ------------ | ------------- | ------------------ |
+// | auth         | /auth         | authRoutes.js      |
+// | users        | /users        | userRoutes.js      |
+// | communities  | /communities  | communityRoutes.js |
+// | spaces       | /spaces       | spaceRoutes.js     |
+// | issues       | /issues       | issueRoutes.js     |
+// | meetings     | /meetings     | meetingRoutes.js   |
+// | votes        | /votes        | voteRoutes.js      |
+// | bookings     | /bookings     | bookingRoutes.js   |
+// | health       | /health       | healthRoutes.js    |
+// | dashboard    | /             | dashboardRoutes.js |
 
 import { Router } from "express";
 

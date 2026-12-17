@@ -1,21 +1,6 @@
-/* ============================================================
-   Layout principal (App.css)
-   ------------------------------------------------------------
-   Define el armazón de la aplicación autenticada:
-   sidebar fija a la izquierda, topbar fija arriba y área de
-   contenido desplazada. Los estilos de cada componente viven
-   en sus *.module.css y los tokens en index.css.
+   /* Layout principal (App.css) */
 
-   Mobile-first: las media queries usan min-width salvo el
-   corte de sidebar (max-width) que indica el punto de colapso.
-   ============================================================ */
-
-/* ------------------------------------------------------------
-   Área de contenido principal
-   ------------------------------------------------------------ */
-/* Shell en columna: el `main` crece y empuja el footer al final
-   de la página (sin hueco vacío en páginas cortas). La sidebar y
-   la topbar son `fixed`, así que salen del flujo. */
+   /* Área de contenido principal */
 .app-shell {
   display: flex;
   flex-direction: column;
@@ -25,11 +10,9 @@
   flex: 1 0 auto;
   margin-left: var(--sidebar-width);
   background-color: var(--color-background);
-  /* Evita que el contenido quede bajo la topbar fija */
   padding-top: var(--header-height);
 }
 
-/* Contenedor interior de las vistas: máximo 1600 px centrado */
 .app-main__container {
   width: 100%;
   max-width: var(--content-max-width);
@@ -37,9 +20,7 @@
   padding: var(--space-lg) var(--space-lg) var(--space-xl);
 }
 
-/* ------------------------------------------------------------
-   768 px – 1023 px (tablet).
-   ------------------------------------------------------------ */
+   /* 768 px – 1023 px (tablet). */
 @media (max-width: 1023px) {
   .app-main {
     margin-left: 0;
@@ -50,19 +31,14 @@
   }
 }
 
-/* ------------------------------------------------------------
-   < 480 px (móvil): una columna, padding reducido
-   ------------------------------------------------------------ */
+   /* < 480 px (móvil): una columna, padding reducido */
 @media (max-width: 479px) {
   .app-main__container {
     padding: var(--space-md) var(--gutter) var(--space-lg);
   }
 }
 
-/* ------------------------------------------------------------
-   Fallback de `Suspense` mientras carga la vista de la ruta
-   (App.jsx).
-   ------------------------------------------------------------ */
+   /* Fallback de `Suspense` mientras carga la vista de la ruta (App.jsx). */
 .route-fallback {
   display: flex;
   align-items: center;

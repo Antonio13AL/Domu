@@ -1,14 +1,4 @@
-/* ============================================================
-   MeetingDetailView — detalle de una junta
-   ------------------------------------------------------------
-   Réplica del mockup examples/juntasdetalle.html: enlace de
-   vuelta, cabecera con antetítulo azul + píldora de estado con
-   punto, y secciones blancas con cabecera kicker/contador
-   (Datos de la Reunión · Orden del día · Acta · Votaciones ·
-   Tu asistencia · Asistentes) más pie de navegación. Tokens de
-   DESIGN.md; los títulos de sección usan `text-transform` para
-   el look kicker del mockup sin cambiar el texto accesible.
-   ============================================================ */
+   /* MeetingDetailView — detalle de una junta */
 
 .view {
   display: flex;
@@ -18,7 +8,6 @@
   margin-inline: auto;
 }
 
-/* Vuelta al listado (mockup: "← Volver a Juntas y Votos"). */
 .back-link {
   display: inline-flex;
   align-items: center;
@@ -35,9 +24,7 @@
   color: var(--color-info-text);
 }
 
-/* ------------------------------------------------------------
-   Cabecera: antetítulo azul + h1 + píldora de estado
-   ------------------------------------------------------------ */
+   /* Cabecera: antetítulo azul + h1 + píldora de estado */
 .header {
   display: flex;
   flex-direction: column;
@@ -78,8 +65,6 @@
   letter-spacing: var(--tracking-tight);
 }
 
-/* Píldora de estado (mockup: píldora emerald con punto pulsante;
-   aquí, color semántico del estado real). */
 .state-pill {
   display: inline-flex;
   flex: none;
@@ -110,8 +95,6 @@
   color: var(--color-info-text);
 }
 
-/* Punto pulsante solo en «En curso» (WCAG 2.2.2: con
-   `prefers-reduced-motion` queda estático). */
 .state-pill--in_progress .state-dot::after {
   content: "";
   position: absolute;
@@ -141,7 +124,7 @@
   color: var(--color-warning-text);
 }
 
-.state-pill--closed {
+.state-pill--completed {
   background-color: var(--color-success-bg);
   border-color: var(--color-success-border);
   color: var(--color-success-text);
@@ -153,10 +136,7 @@
   color: var(--color-danger-text);
 }
 
-/* ------------------------------------------------------------
-   Sección blanca (mockup: card-elevation-1, cabecera con h2
-   kicker azul a la izquierda y meta a la derecha)
-   ------------------------------------------------------------ */
+   /* Sección blanca (card-elevation-1, cabecera con h2 kicker azul a la izquierda y meta a la derecha) */
 .card {
   display: flex;
   flex-direction: column;
@@ -176,9 +156,6 @@
   gap: var(--space-sm);
 }
 
-/* Título de sección con el look kicker del mockup (uppercase en
-   CSS: el texto accesible sigue siendo el del DOM, que es el que
-   exigen los tests de accesibilidad). */
 .card-title {
   margin: 0;
   font-family: var(--font-family-code);
@@ -199,8 +176,6 @@
   font-weight: var(--font-weight-bold);
 }
 
-/* Código de convocatoria a la derecha (mockup: "CONVOCATORIA
-   Nº 2023-02"). */
 .card-code {
   font-family: var(--font-family-code);
   font-size: var(--font-size-label-sm);
@@ -209,10 +184,7 @@
   color: var(--color-text-slate);
 }
 
-/* ------------------------------------------------------------
-   Datos de la Reunión: tres cajas slate (título, fecha larga,
-   horario con icono)
-   ------------------------------------------------------------ */
+   /* Datos de la Reunión: tres cajas slate (título, fecha larga, horario con icono) */
 .data-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -265,10 +237,7 @@
   color: var(--color-secondary);
 }
 
-/* ------------------------------------------------------------
-   Orden del día: puntos numerados (mockup: caja 01/02/03 +
-   texto, filas con `divide-y`)
-   ------------------------------------------------------------ */
+   /* Orden del día: puntos numerados (caja 01/02/03 + texto, filas con `divide-y`) */
 .points {
   display: flex;
   flex-direction: column;
@@ -312,7 +281,6 @@
   font-weight: var(--font-weight-bold);
 }
 
-/* Variantes del mockup: caja azul clara, azul sólido y slate. */
 .point-num--solid {
   background-color: var(--color-secondary);
   border-color: var(--color-secondary);
@@ -341,9 +309,7 @@
   overflow-wrap: anywhere;
 }
 
-/* ------------------------------------------------------------
-   Textos genéricos de las secciones
-   ------------------------------------------------------------ */
+   /* Textos genéricos de las secciones */
 .text {
   margin: 0;
   color: var(--color-text-dark-slate);
@@ -359,10 +325,7 @@
   color: var(--color-text-slate);
 }
 
-/* ------------------------------------------------------------
-   Votaciones: filas con badge y acción (mockup: caja slate o
-   azul cuando está abierta)
-   ------------------------------------------------------------ */
+   /* Votaciones: filas con badge y acción (caja slate o azul cuando está abierta) */
 .vote-list {
   display: flex;
   flex-direction: column;
@@ -392,7 +355,6 @@
   }
 }
 
-/* Fila de votación abierta (mockup: bg-blue-50/40 + borde azul). */
 .vote-row--open {
   background-color: var(--color-info-bg);
   border-color: var(--color-info-border);
@@ -434,8 +396,6 @@
   gap: 0.75rem;
 }
 
-/* Badge de estado de votación con punto (mockup: píldoras con
-   dot; «Abierta» con punto pulsante). */
 .vote-badge {
   display: inline-flex;
   align-items: center;
@@ -486,8 +446,6 @@
   }
 }
 
-/* Acción de la fila (mockup: botón azul si está abierta,
-   outline si no). */
 .vote-action {
   display: inline-flex;
   align-items: center;
@@ -513,16 +471,16 @@
 }
 
 .vote-action--primary {
-  background-color: var(--color-secondary);
-  border-color: var(--color-secondary);
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
   color: var(--color-surface);
   font-weight: var(--font-weight-semibold);
   box-shadow: var(--shadow-sm);
 }
 
 .vote-action--primary:hover {
-  background-color: var(--color-secondary-hover);
-  border-color: var(--color-secondary-hover);
+  background-color: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
   color: var(--color-surface);
 }
 
@@ -532,9 +490,7 @@
   }
 }
 
-/* ------------------------------------------------------------
-   Tu asistencia (grupo con nombre accesible)
-   ------------------------------------------------------------ */
+   /* Tu asistencia (grupo con nombre accesible) */
 .attendance {
   display: flex;
   flex-direction: column;
@@ -554,10 +510,7 @@
   gap: var(--space-sm);
 }
 
-/* ------------------------------------------------------------
-   Asistentes: fichas con avatar (mockup: grid de fichas con
-   iniciales, vivienda y badge)
-   ------------------------------------------------------------ */
+   /* Asistentes: fichas con avatar (grid de fichas con iniciales, vivienda y badge) */
 .attendee-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -597,7 +550,6 @@
   min-width: 0;
 }
 
-/* Avatar de iniciales (mockup: círculo azul sólido o claro). */
 .attendee-avatar {
   display: inline-flex;
   flex: none;
@@ -641,7 +593,6 @@
   white-space: nowrap;
 }
 
-/* Badge de asistencia (colores binarios del backend). */
 .attendee-badge {
   flex: none;
   padding: 0.125rem 0.5rem;
@@ -672,9 +623,7 @@
   color: var(--color-warning-text);
 }
 
-/* ------------------------------------------------------------
-   Pie de navegación (mockup: línea divisoria + botón Volver)
-   ------------------------------------------------------------ */
+   /* Pie de navegación (línea divisoria + botón Volver) */
 .footer-actions {
   display: flex;
   align-items: center;
@@ -684,18 +633,16 @@
   border-top: 1px solid var(--color-border);
 }
 
-/* Acción primaria del pie («Editar» → formulario de edición). */
 .edit-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   min-height: 40px;
-  margin-inline-start: auto;
   padding-inline: 1.25rem;
-  border: 1px solid var(--color-secondary);
+  border: 1px solid var(--color-primary);
   border-radius: var(--radius-md);
-  background-color: var(--color-secondary);
+  background-color: var(--color-primary);
   color: var(--color-surface);
   font-size: var(--font-size-body-sm);
   font-weight: var(--font-weight-semibold);
@@ -705,9 +652,44 @@
 }
 
 .edit-btn:hover {
-  background-color: var(--color-secondary-hover);
-  border-color: var(--color-secondary-hover);
+  background-color: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
   color: var(--color-surface);
+}
+
+.footer-right {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-inline-start: auto;
+}
+
+.cancel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 40px;
+  padding-inline: 1.25rem;
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-danger);
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-semibold);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.cancel-btn:hover {
+  background-color: var(--color-danger-bg);
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .cancel-btn {
+    min-height: 44px;
+  }
 }
 
 @media (max-width: 767px), (pointer: coarse) {

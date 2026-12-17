@@ -1,10 +1,4 @@
-/* ============================================================
-   Select — selector nativo del kit UI
-   ------------------------------------------------------------
-   `appearance: none` + chevron SVG propio (spec: "native
-   keyboard + SVG chevron"). Altura 42 px y mismos estados
-   que Input.
-   ============================================================ */
+   /* Select — selector nativo del kit UI */
 
 .wrapper {
   position: relative;
@@ -15,7 +9,6 @@
 .select {
   width: 100%;
   min-height: 42px;
-  /* Reserva el espacio del chevron a la derecha. */
   padding: var(--space-sm) 2.25rem var(--space-sm) var(--space-md);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
@@ -35,7 +28,7 @@
 .select:focus-visible {
   outline: none;
   border-color: var(--color-secondary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  box-shadow: var(--focus-ring);
 }
 
 .select[aria-invalid='true'] {
@@ -48,7 +41,6 @@
   opacity: 0.7;
 }
 
-/* Chevron decorativo anclado a la derecha. */
 .chevron {
   position: absolute;
   top: 50%;

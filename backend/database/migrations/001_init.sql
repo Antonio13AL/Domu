@@ -1,14 +1,9 @@
--- =============================================================
--- Domu — Migración 001_init.sql
--- Esquema inicial de la base de datos
--- =============================================================
+-- Migración 001_init.sql — Esquema inicial de la base de datos
 
 SET NAMES utf8mb4;
 SET time_zone = '+00:00';
 
--- -------------------------------------------------------------
 -- 1. schema_migrations — control de migraciones
--- -------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS schema_migrations (
   id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   filename    VARCHAR(255)    NOT NULL,
@@ -18,9 +13,7 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
   UNIQUE KEY uq_schema_migrations_filename (filename)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- -------------------------------------------------------------
 -- 2. communities — comunidades
--- -------------------------------------------------------------
 CREATE TABLE communities (
   id_community  BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   name          VARCHAR(150)    NOT NULL,
@@ -37,9 +30,7 @@ CREATE TABLE communities (
   CONSTRAINT chk_communities_is_active CHECK (is_active IN (0, 1))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- -------------------------------------------------------------
 -- 3. users — usuarios
--- -------------------------------------------------------------
 CREATE TABLE users (
   id_user       BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   name          VARCHAR(100)    NOT NULL,
@@ -63,9 +54,7 @@ CREATE TABLE users (
     REFERENCES communities (id_community) ON DELETE RESTRICT ON UPDATE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- -------------------------------------------------------------
 -- 4. issues — incidencias
--- -------------------------------------------------------------
 CREATE TABLE issues (
   id_issue           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   id_community       BIGINT UNSIGNED NOT NULL,
@@ -90,9 +79,7 @@ CREATE TABLE issues (
     REFERENCES users (id_user) ON DELETE RESTRICT ON UPDATE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- -------------------------------------------------------------
 -- 5. meetings — reuniones
--- -------------------------------------------------------------
 CREATE TABLE meetings (
   id_meeting    BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   id_community  BIGINT UNSIGNED NOT NULL,
@@ -114,9 +101,7 @@ CREATE TABLE meetings (
     REFERENCES communities (id_community) ON DELETE RESTRICT ON UPDATE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- -------------------------------------------------------------
 -- 6. meeting_attendees — asistencia
--- -------------------------------------------------------------
 CREATE TABLE meeting_attendees (
   id_meet_atte      BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   id_meeting        BIGINT UNSIGNED NOT NULL,
@@ -133,9 +118,7 @@ CREATE TABLE meeting_attendees (
     REFERENCES users (id_user) ON DELETE RESTRICT ON UPDATE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- -------------------------------------------------------------
 -- 7. votes — votaciones
--- -------------------------------------------------------------
 CREATE TABLE votes (
   id_vote      BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   id_meeting   BIGINT UNSIGNED NOT NULL,
@@ -159,9 +142,7 @@ CREATE TABLE votes (
     REFERENCES users (id_user) ON DELETE RESTRICT ON UPDATE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- -------------------------------------------------------------
 -- 8. vote_responses — votos emitidos
--- -------------------------------------------------------------
 CREATE TABLE vote_responses (
   id_vot_res  BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   id_vote     BIGINT UNSIGNED NOT NULL,
@@ -179,9 +160,7 @@ CREATE TABLE vote_responses (
     REFERENCES users (id_user) ON DELETE RESTRICT ON UPDATE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- -------------------------------------------------------------
 -- 9. bookings — reservas de espacios
--- -------------------------------------------------------------
 CREATE TABLE bookings (
   id_booking     BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   id_community   BIGINT UNSIGNED NOT NULL,

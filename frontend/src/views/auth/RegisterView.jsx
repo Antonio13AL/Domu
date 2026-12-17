@@ -16,7 +16,7 @@ import styles from "./RegisterView.module.css";
 
 /**
  * Campos que el backend puede nombrar en `details.errors` del `400`,
- * en orden de coincisión.
+ *
  * @type {Array<[string, string]>}
  */
 const SERVER_ERROR_FIELDS = [
@@ -78,7 +78,6 @@ export default function RegisterView() {
 
   /**
    * Actualiza un campo, limpia su error al editar y, si se indican,
-   * también los errores dependientes.
    *
    * @param {string} key - Clave del campo en `form`.
    * @param {string} value - Valor nuevo.
@@ -97,7 +96,6 @@ export default function RegisterView() {
 
   /**
    * Pinta un error del alta: mensaje global y, si `details.errors`
-   * nombra un campo, también el error de ese campo.
    *
    * @param {unknown} apiError - Error relanzado por `authStore.register`.
    */
@@ -120,8 +118,7 @@ export default function RegisterView() {
       return;
     }
     if (code === "CONFLICT") {
-      // El alta devuelve además `409` por aforo máximo (con mensaje
-      // propio); el resto de conflictos del registro es el correo.
+      // El alta devuelve además `409` por aforo máximo (con mensaje propio); el resto de conflictos del registro es el correo.
       setSubmitError(
         message.includes("aforo")
           ? message
@@ -155,8 +152,7 @@ export default function RegisterView() {
         phone: form.phone.trim() || null,
         invite_code: form.inviteCode.trim() || null,
       });
-      // Éxito: sesión activa y persistida; `RoleRedirect` resuelve el
-      // panel del rol en `/`. `replace` evita que "atrás" reabra el alta.
+      // Éxito: sesión activa y persistida; `RoleRedirect` resuelve el panel del rol en `/`. `replace` evita que "atrás" reabra el alta.
       navigate("/", { replace: true });
     } catch (apiError) {
       paintRegisterError(apiError);
@@ -282,8 +278,7 @@ export default function RegisterView() {
                   name="password"
                   value={form.password}
                   onChange={(event) =>
-                    // La confirmación depende de la contraseña: si había
-                    // "no coinciden", se limpia también al editarla.
+                    // La confirmación depende de la contraseña: si había "no coinciden", se limpia también al editarla.
                     setField("password", event.target.value, [
                       "confirmPassword",
                     ])

@@ -1,8 +1,4 @@
-/* ============================================================
-   Vista 403 — Acceso denegado
-   Bloque centrado con el código del error, título, descripción
-   y enlace de vuelta al inicio.
-   ============================================================ */
+   /* Vista 403 — Acceso denegado */
 
 .error-view {
   display: flex;
@@ -58,7 +54,6 @@
   background-color: var(--color-primary-hover);
 }
 
-/* Pantallas estrechas: el bloque ocupa todo el ancho disponible */
 @media (max-width: 479px) {
   .error-view {
     min-height: 50vh;

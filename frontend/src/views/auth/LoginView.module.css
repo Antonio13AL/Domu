@@ -1,10 +1,4 @@
-/* ============================================================
-   Vista de acceso — LoginView
-   ------------------------------------------------------------
-   Columna izquierda de la tarjeta de `AuthLayout`: etiqueta de
-   marca, título, subtítulo y formulario. El cromado (cabecera,
-   tarjeta, panel de confianza y footer) lo aporta AuthLayout.
-   ============================================================ */
+   /* Vista de acceso — LoginView */
 
 .login-view {
   display: flex;
@@ -83,7 +77,7 @@
 .input:focus-visible {
   outline: none;
   border-color: var(--color-secondary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  box-shadow: var(--focus-ring);
 }
 
 .input[aria-invalid='true'] {
@@ -95,9 +89,7 @@
   opacity: 0.7;
 }
 
-/* ------------------------------------------------------------
-   Campo con botón de visibilidad de la contraseña
-   ------------------------------------------------------------ */
+   /* Campo con botón de visibilidad de la contraseña */
 .password-field {
   position: relative;
 }
@@ -115,6 +107,7 @@
   align-items: center;
   justify-content: center;
   width: 2.75rem;
+  padding: 0;
   border: 0;
   border-radius: 0 var(--radius-md) var(--radius-md) 0;
   background-color: transparent;
@@ -133,9 +126,7 @@
   outline-offset: -2px;
 }
 
-/* ------------------------------------------------------------
-   Aviso de error de acceso
-   ------------------------------------------------------------ */
+   /* Aviso de error de acceso */
 .error {
   margin: 0;
   padding: var(--space-sm) var(--space-md);
@@ -147,9 +138,7 @@
   color: var(--color-danger-text);
 }
 
-/* ------------------------------------------------------------
-   Botón principal
-   ------------------------------------------------------------ */
+   /* Botón principal */
 .submit {
   display: inline-flex;
   align-items: center;
@@ -191,9 +180,7 @@
   font-size: var(--font-size-title);
   line-height: 1;
 }
-/* ------------------------------------------------------------
-   Enlace recíproco al registro
-   ------------------------------------------------------------ */
+   /* Enlace recíproco al registro */
 .signup-note {
   margin: var(--space-lg) 0 0;
   font-size: var(--font-size-body);
@@ -208,16 +195,13 @@
   color: var(--color-primary-hover);
 }
 
-/* ------------------------------------------------------------
-   Móvil estrecho: el formulario ocupa todo el ancho
-   ------------------------------------------------------------ */
+   /* Móvil estrecho: el formulario ocupa todo el ancho */
 @media (max-width: 479px) {
   .title {
     font-size: var(--font-size-h2);
   }
 }
 
-/* Objetivo táctil ≥ 44 px en móvil o puntero grueso. */
 @media (max-width: 767px), (pointer: coarse) {
   .submit,
   .input {

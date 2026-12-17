@@ -184,9 +184,7 @@ export class UserModel {
       }
     }
 
-    // `invite_code` obligatorio en el registro público: una cuenta
-    // sin comunidad no tiene sentido. El alta administrativa lo
-    // omite (`requireInvite: false`): la comunidad llega en `id_community`.
+    // `invite_code` obligatorio en el registro público: una cuenta sin comunidad no tiene sentido. El alta administrativa lo omite (`requireInvite: false`): la comunidad llega en `id_community`.
     if (requireInvite) {
       if (
         typeof body.invite_code !== "string" ||
@@ -321,9 +319,7 @@ export class UserModel {
   static validateAdminCreate(data) {
     const body = isPlainObject(data) ? data : {};
 
-    // Nombre, apellidos, correo, contraseña y teléfono: mismas reglas
-    // que el registro público (sin `invite_code`, que no aplica aquí:
-    // la comunidad llega en `id_community` → `requireInvite: false`).
+    // Nombre, apellidos, correo, contraseña y teléfono: mismas reglas que el registro público (sin `invite_code`, que no aplica aquí: la comunidad llega en `id_community` → `requireInvite: false`).
     const errors = UserModel.validateRegister(
       {
         name: body.name,

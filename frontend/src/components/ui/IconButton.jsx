@@ -3,13 +3,6 @@ import styles from './IconButton.module.css';
 /**
  * Botón cuadrático de solo icono del kit de UI.
  *
- * El nombre accesible lo aporta obligatoriamente `label` (WCAG 2.2 AA:
- * todo control sin texto visible necesita nombre accesible). El icono se
- * envuelve en un `span` oculto para lectores de pantalla, de modo que la
- * etiqueta no se contamine con el contenido SVG.
- *
- * Altura 40 px (misma línea base que `Button`).
- *
  * @param {Object} props
  * @param {string} props.label - Nombre accesible en español (p. ej. "Cerrar").
  * @param {'primary'|'secondary'|'ghost'} [props.variant='secondary'] - Variante visual.

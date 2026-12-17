@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback, useEffect } from "react";;
 import { Link, useNavigate } from "react-router-dom";
 import ShieldIcon from "../../../assets/shield.svg?react";
 import { createBooking, getAvailability } from "../../../api/bookingsApi.js";
@@ -16,29 +16,35 @@ import {
   useCommunityStore,
 } from "../../../stores/communityStore.js";
 import { useUiStore } from "../../../stores/uiStore.js";
-import { addDaysIso, todayIso } from "../../../utils/formatters.js";
+import { addDaysIso, toUtcSchedule, todayIso } from "../../../utils/formatters.js";
 import {
   overlapsInterval,
   timeToMinutes,
   validateBookingForm,
 } from "../../../utils/validators.js";
-import AvailabilityGrid from "./AvailabilityGrid.jsx";
 import styles from "./BookingCreateView.module.css";
-import { getSpaceIcon } from "./spaceIcon.jsx";
-import { useSpacesQuery } from "./useSpacesQuery.jsx";
+import { getSpaceIcon } from "../../../components/ui/spaceIcon.jsx";
+import { useSpacesQuery } from "../../../hooks/useSpacesQuery.jsx";
+import AsyncState from "../../../components/states/AsyncState.jsx";
+import { useApi } from "../../../hooks/useApi.jsx";
 
 /**
  * Normativa real que aplica el servidor (espejo de `validateBookingForm`
- * y del modelo de reserva): se muestra sin inventar reglas.
  */
 const RULES = [
   { label: "Duración", text: "entre 30 minutos y 4 horas por turno." },
-  { label: "Antelación", text: "hasta 30 días y sin fechas pasadas." },
-  { label: "Cancelación", text: "el vecino cancela mientras esté pendiente." },
+  {
+    label: "Antelación",
+    text: "hasta 30 días, sin fechas pasadas y sin turnos de hoy ya iniciados.",
+  },
+  {
+    label: "Cancelación",
+    text: "el vecino cancela su reserva mientras no haya empezado.",
+  },
 ];
 
 /**
- * Fecha del resumen en el formato del prototipo («15 Mayo, 2025»).
+ * Fecha del resumen en el formato («15 Mayo, 2025»).
  *
  * @param {string} iso - Fecha `YYYY-MM-DD`.
  * @returns {string} Fecha legible o «—» si no es válida.
@@ -55,12 +61,6 @@ function formatSummaryDate(iso) {
 /**
  * Formulario de alta de reserva (`/bookings/new`).
  *
- * Réplica de `examples/reservanueva.html` sobre datos reales: tarjetas
- * del catálogo (`GET /spaces/:id`), fecha con los límites del servidor,
- * rejilla de turnos (`GET /bookings/availability`) y resumen en vivo a
- * la derecha. Valida en cliente fechas pasadas, antelación, duración y
- * solapamiento; el servidor devuelve `409` si la franja se ocupó igual.
- *
  * @returns {JSX.Element} Vista de creación con un único `h1`.
  */
 export default function BookingCreateView() {
@@ -73,8 +73,7 @@ export default function BookingCreateView() {
   const [space, setSpace] = useState("");
   /** Catálogo real de espacios. */
   const spaces = useSpacesQuery(communityId);
-  // Espacio activo: la elección del usuario si sigue en el catálogo o,
-  // al cargar, el primero de la comunidad.
+  // Espacio activo: la elección del usuario si sigue en el catálogo o, al cargar, el primero de la comunidad.
   const activeSpace = spaces?.some((item) => item.name === space)
     ? space
     : (spaces?.[0]?.name ?? "");
@@ -112,8 +111,7 @@ export default function BookingCreateView() {
     event.preventDefault();
     if (submitting || !communityId) return;
 
-    // Sin espacio o sin turno no tiene sentido validar el resto: se avisa
-    // en el bloque correspondiente y no se envía nada.
+    // Sin espacio o sin turno no tiene sentido validar el resto: se avisa en el bloque correspondiente y no se envía nada.
     if (!activeSpace) {
       setErrors({ space_name: "Selecciona un espacio." });
       setFormError(null);
@@ -123,6 +121,19 @@ export default function BookingCreateView() {
       setErrors({ start_time: "Elige un turno disponible." });
       setFormError(null);
       return;
+    }
+
+    // Turno de hoy ya iniciado: la hora puede haber pasado mientras se cumplimentaba el formulario (p. ej. elegir las11:00 y enviar a las12:39). La rejilla ya los deshabilita; aquí se cubre el caso de haberlo seleccionado antes.
+    if (date === todayIso()) {
+      const now = new Date();
+      const nowMinutes = now.getHours() * 60 + now.getMinutes();
+      if (timeToMinutes(start) <= nowMinutes) {
+        setErrors({
+          start_time: "Ese turno ya ha pasado: elige uno que aún no haya empezado.",
+        });
+        setFormError(null);
+        return;
+      }
     }
 
     // Reglas de cliente: fecha (pasada/antelación) y duración.
@@ -138,8 +149,7 @@ export default function BookingCreateView() {
 
     setSubmitting(true);
     try {
-      // Solapamiento en cliente: se contrasta con la disponibilidad
-      // vigente antes de enviar.
+      // Solapamiento en cliente: se contrasta con la disponibilidad vigente antes de enviar.
       const { availability } = await getAvailability(communityId, {
         space_name: activeSpace,
         booking_date: date,
@@ -151,11 +161,14 @@ export default function BookingCreateView() {
         return;
       }
 
+      // Estándar de fechas: la hora del formulario es local y el backend (solapes, cupo y flip) vive en UTC.
+      const startUtc = toUtcSchedule(date, start);
+      const endUtc = toUtcSchedule(date, end);
       const { booking } = await createBooking(communityId, {
         space_name: activeSpace,
-        booking_date: date,
-        start_time: start,
-        end_time: end,
+        booking_date: startUtc.date,
+        start_time: startUtc.time,
+        end_time: endUtc.time,
         notes: notes.trim() || null,
       });
       showToast({
@@ -167,8 +180,7 @@ export default function BookingCreateView() {
       const message = isApiError(error)
         ? error.message
         : "No se pudo crear la reserva.";
-      // Un 409 con `CONFLICT` significa que la hora se ocupó entre la
-      // comprobación de cliente y el envío.
+      // Un 409 con `CONFLICT` significa que la hora se ocupó entre la comprobación de cliente y el envío.
       const isConflict =
         isApiError(error) && (error.code === "CONFLICT" || error.status === 409);
 
@@ -472,7 +484,8 @@ export default function BookingCreateView() {
                 {submitting ? "Creando reserva…" : "Confirmar Reserva"}
               </Button>
               <p className={styles["panel-note"]}>
-                La reserva nace pendiente de aprobación del presidente.
+                La reserva nace en curso; el presidente puede cancelarla
+                si hace falta.
               </p>
             </div>
           </div>
@@ -499,5 +512,181 @@ export default function BookingCreateView() {
         </aside>
       </form>
     </section>
+  );
+}
+
+/* ---- AvailabilityGrid (inlineado: componente de un solo uso) ---- */
+/**
+ * Minutos desde medianoche de una cadena `HH:mm` o `HH:mm:ss`.
+ *
+ * @param {string} value - Hora del backend.
+ * @returns {number} Minutos (0 si no es reconocible).
+ */
+function toMinutes(value) {
+  const [hours, minutes] = String(value ?? "").split(":").map(Number);
+  if (Number.isNaN(hours) || Number.isNaN(minutes)) return 0;
+  return hours * 60 + minutes;
+}
+
+/**
+ * Estado de un turno devuelto por el backend (`status` del catálogo).
+ *
+ * @param {{start_time: string, end_time: string, status: string}} slot - Turno de `availability.slots`.
+ * @param {{id_booking: number, start_time: string, end_time: string}[]} [occupied] - Franjas ocupadas.
+ * @param {number[]} [ownBookingIds] - Identificadores de las reservas propias.
+ * @returns {"free"|"mine"|"busy"} Estado del turno.
+ */
+function resolveSlot(slot, occupied = [], ownBookingIds = []) {
+  if (slot.status === "FREE") return "free";
+
+  const from = toMinutes(slot.start_time);
+  const to = toMinutes(slot.end_time);
+  const clash = occupied.find(
+    (item) => from < toMinutes(item.end_time) && toMinutes(item.start_time) < to,
+  );
+  return clash && ownBookingIds.includes(clash.id_booking) ? "mine" : "busy";
+}
+
+/** Etiqueta visible de cada turno. */
+const STATE_LABELS = Object.freeze({
+  free: "Disponible",
+  mine: "Tu reserva",
+  busy: "Ocupado",
+});
+
+/**
+ * Rejilla de turnos del paso «Fecha y Franja Horaria» del alta de reserva.
+ *
+ * @param {Object} props
+ * @param {number|string} props.communityId - Comunidad activa.
+ * @param {string} props.space - Nombre del espacio seleccionado.
+ * @param {string} props.date - Fecha `YYYY-MM-DD`.
+ * @param {number} [props.refreshToken] - Contador que fuerza una nueva consulta.
+ * @param {{space_name: string, booking_date: string, start_time: string, end_time: string}|null} [props.selected] - Turno elegido.
+ * @param {(slot: {space_name: string, booking_date: string, start_time: string, end_time: string}) => void} [props.onSelect] - Selección de turno.
+ * @param {number[]} [props.ownBookingIds] - Reservas propias (se muestran como «Tu reserva»).
+ * @returns {JSX.Element} Bloque «Turnos disponibles».
+ */
+function AvailabilityGrid({
+  communityId,
+  space,
+  date,
+  refreshToken = 0,
+  selected = null,
+  onSelect,
+  ownBookingIds = [],
+}) {
+  const fetchAvailability = useCallback(
+    (options) =>
+      getAvailability(
+        communityId,
+        { space_name: space, booking_date: date },
+        options,
+      ),
+    [communityId, space, date],
+  );
+  const { data, loading, error, execute } = useApi(fetchAvailability, {
+    immediate: false,
+  });
+
+  // La consulta sigue al espacio, a la fecha y a `refreshToken`: `execute` tiene identidad estable, así que deben figurar en las dependencias (useApi cancela la petición anterior). Sin espacio no se pide nada.
+  useEffect(() => {
+    if (!communityId || !space || !date) return;
+    execute();
+  }, [communityId, space, date, refreshToken, execute]);
+
+  return (
+    <div className={styles.block}>
+      <div className={styles["block-head"]}>
+        <span className={styles["block-label"]}>Turnos disponibles</span>
+      </div>
+
+      <AsyncState
+        loading={loading}
+        error={error}
+        data={data}
+        onRetry={execute}
+        isEmpty={() => false}
+      >
+        {(payload) => {
+          const slots = payload.availability?.slots ?? [];
+          const occupied = payload.availability?.occupied ?? [];
+
+          if (slots.length === 0) {
+            return (
+              <p className={styles.empty}>
+                Sin turnos disponibles para este día.
+              </p>
+            );
+          }
+
+          // En la fecha de hoy los turnos cuya hora de inicio ya pasó no se pueden reservar (hoy a las12:39, el turno de las11:00 queda «Pasado» y deshabilitado).
+          const now = new Date();
+          const nowMinutes = now.getHours() * 60 + now.getMinutes();
+          const isToday = date === todayIso();
+
+          return (
+            <div
+              className={styles.slots}
+              role="group"
+              aria-label="Turnos disponibles"
+            >
+              {slots.map((slot, index) => {
+                const state = resolveSlot(slot, occupied, ownBookingIds);
+                // Normaliza a HH:mm: los turnos llegan en HH:mm:ss.
+                const start = String(slot.start_time).slice(0, 5);
+                const end = String(slot.end_time).slice(0, 5);
+                const past = isToday && toMinutes(start) <= nowMinutes;
+                const isSelected =
+                  state === "free" &&
+                  !past &&
+                  selected?.space_name === space &&
+                  selected?.booking_date === date &&
+                  selected?.start_time === start &&
+                  selected?.end_time === end;
+                const label = isSelected
+                  ? "Seleccionado"
+                  : past && state === "free"
+                    ? "Pasado"
+                    : STATE_LABELS[state];
+
+                return (
+                  <button
+                    key={slot.slot ?? `${slot.start_time}-${index}`}
+                    type="button"
+                    className={[
+                      styles.slot,
+                      styles[`slot--${state}`],
+                      past && state === "free" ? styles["slot--past"] : null,
+                      isSelected ? styles["slot--selected"] : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+                    disabled={state !== "free" || past}
+                    aria-pressed={
+                      state === "free" && !past ? isSelected : undefined
+                    }
+                    aria-label={`${start} - ${end} ${label}`}
+                    onClick={() =>
+                      onSelect?.({
+                        space_name: space,
+                        booking_date: date,
+                        start_time: start,
+                        end_time: end,
+                      })
+                    }
+                  >
+                    <span className={styles["slot-time"]}>
+                      {start} - {end}
+                    </span>
+                    <span className={styles["slot-state"]}>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          );
+        }}
+      </AsyncState>
+    </div>
   );
 }

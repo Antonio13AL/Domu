@@ -26,10 +26,7 @@ if (env.nodeEnv !== "test") {
   app.use(morgan(env.nodeEnv === "production" ? "combined" : "dev"));
 }
 
-// Cabeceras para una API JSON-only: CSP estricta con directivas
-// propias (sin subrecursos, scripts, formularios ni iframes),
-// HSTS de un año solo tras TLS y COEP desactivado (exige CORS y
-// no aplica a una API sin subrecursos).
+// Cabeceras JSON-only: CSP estricta (sin subrecursos ni scripts), HSTS tras TLS y COEP desactivado.
 app.use(
   helmet({
     contentSecurityPolicy: {
@@ -57,9 +54,7 @@ app.use(
 
 app.use(createCorsPolicy());
 
-// Solo `application/json` (sin `urlencoded`): un atacante no gasta
-// CPU ni memoria; `strict` rechaza primitivas y los cuerpos
-// grandes devuelven 400 desde `errorHandler`.
+// Solo `application/json` (sin `urlencoded`): un atacante no gasta CPU ni memoria; `strict` rechaza primitivas y los cuerpos grandes devuelven 400 desde `errorHandler`.
 const JSON_PAYLOAD_LIMIT = "1mb";
 
 app.use(express.json({ limit: JSON_PAYLOAD_LIMIT, strict: true }));

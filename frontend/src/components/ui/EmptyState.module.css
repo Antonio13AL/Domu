@@ -1,10 +1,4 @@
-/* ============================================================
-   EmptyState — estado vacío del kit UI
-   ------------------------------------------------------------
-   Contenido centrado con icono neutro, título, mensaje y acción
-   primaria. Sin landmark propio (es un `<div>`): no añade
-   `banner`/`contentinfo` duplicados al AppLayout.
-   ============================================================ */
+   /* EmptyState — estado vacío del kit UI */
 
 .empty-state {
   display: flex;

@@ -1,14 +1,4 @@
-/* ============================================================
-   Panel lateral (Sidebar)
-   ------------------------------------------------------------
-   Escritorio (≥ 1024 px): panel fijo a la izquierda con
-   `--sidebar-width` (288 px); el área de contenido ya lo
-   compensa con `margin-left` en App.css.
-   Móvil/tablet (< 1024 px): cajón deslizante controlado por
-   `uiStore.sidebarOpen` mediante `data-open`, con velo de
-   cierre (`--color-scrim`). Las reglas de cajón solo viven
-   dentro de la media query para no afectar al modo fijo.
-   ============================================================ */
+   /* Panel lateral (Sidebar) */
 
 .overlay {
   position: fixed;
@@ -40,9 +30,7 @@
   box-shadow: var(--shadow-sidebar);
 }
 
-/* ------------------------------------------------------------
-   Marca
-   ------------------------------------------------------------ */
+   /* Marca */
 .brand {
   display: flex;
   align-items: center;
@@ -75,9 +63,7 @@
   color: var(--color-text-slate);
 }
 
-/* ------------------------------------------------------------
-   Navegación
-   ------------------------------------------------------------ */
+   /* Navegación */
 .nav {
   flex: 1;
   min-height: 0;
@@ -92,10 +78,7 @@
   padding: 0;
   list-style: none;
 }
-/* ------------------------------------------------------------
-   Cierre de sesión: parte inferior del panel (el nav con `flex: 1`
-   empuja este bloque al fondo; a ≤479 px solo queda el icono)
-   ------------------------------------------------------------ */
+   /* Cierre de sesión: parte inferior del panel (el nav con `flex: 1` empuja este bloque al fondo; a ≤479 px solo queda el icono) */
 .logout {
   display: inline-flex;
   align-items: center;
@@ -133,7 +116,6 @@
     transition: none;
   }
 }
-/* Objetivo táctil ≥ 44 px en móvil o puntero grueso. */
 @media (max-width: 767px), (pointer: coarse) {
   .logout {
     min-height: 44px;
@@ -164,7 +146,6 @@
   outline-offset: -2px;
 }
 
-/* Resaltado del destino activo: NavLink añade `aria-current="page"`. */
 .nav__link[aria-current='page'] {
   background-color: var(--color-info-bg);
   color: var(--color-primary);
@@ -175,9 +156,7 @@
   flex: none;
 }
 
-/* ------------------------------------------------------------
-   Cajón deslizante en móvil/tablet (< 1024 px)
-   ------------------------------------------------------------ */
+   /* Cajón deslizante en móvil/tablet (< 1024 px) */
 @media (max-width: 1023px) {
   .sidebar {
     transform: translateX(-100%);

@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react';
 
 /**
  * Selector de elementos enfocables dentro de un diálogo.
- * Se excluye `tabindex="-1"` (enfoque programático, no tabulable).
  */
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -15,7 +14,6 @@ const FOCUSABLE_SELECTOR = [
 
 /**
  * Contador de bloqueos de scroll: permite apilar diálogos (p. ej.
- * `ConfirmDialog` sobre un `Modal`) sin liberar el scroll prematuramente.
  */
 let scrollLocks = 0;
 let previousOverflow = '';
@@ -48,22 +46,7 @@ function getFocusable(container) {
 }
 
 /**
- * Hook `useFocusTrap`: trampa de foco, `Escape`, cierre por scrim y
- * bloqueo de scroll para los diálogos del kit (`Modal`, `Drawer` y
- * `ConfirmDialog`).
- *
- * Comportamiento:
- * - Al activarse mueve el foco a `initialFocusRef`, al primer elemento
- *   enfocable o, en su defecto, al propio panel; al desactivarse
- *   **restaura el foco al disparador** (si sigue en el documento).
- * - `Tab`/`Shift+Tab` ciclan dentro del diálogo; si el foco se escapa,
- *   se devuelve al interior.
- * - `Escape` cierra solo el diálogo que contiene el foco (los
- *   anidados no cierran a la vez).
- * - El clic en el propio scrim cierra mediante un listener nativo en
- *   `document`: así no se ponen manejadores JSX en elementos
- *   estáticos (`jsx-a11y/no-static-element-interactions`).
- * - Bloquea el scroll del `body` con contador para apilar diálogos.
+ * Hook `useFocusTrap`: trampa de foco, `Escape`, cierre por scrim y foco inicial.
  *
  * @param {boolean} active - ¿Trampa activa (diálogo abierto)?
  * @param {Object} options

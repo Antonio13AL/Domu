@@ -1,27 +1,12 @@
 /**
  * Módulo de comunidades y miembros de la API de Domu (`/communities`).
- *
- * Listado/lectura, alta y edición de la comunidad,
- * archivado, rotación del código de invitación y gestión de miembros.
- *
- * El backend decide los permisos (`PRESIDENT` para las operaciones de
- * escritura; el `NEIGHBOR` solo ve la suya), por lo que los errores
- * `FORBIDDEN` llegan normalizados como `ApiError`.
- *
- * Todas las funciones devuelven el contenido de `data` (el cliente ya
- * entrega el sobre `{ status, data }`), y aceptan `options` para propagar
- * `AbortSignal` y timeout.
- *
- * Regla del proyecto: ninguna vista ni componente llama a `fetch`
- * directamente; toda petición pasa por `client.js`.
  */
 import { del, get, patch, post } from './client.js';
 
 /**
  * Lista comunidades con paginación, orden y búsqueda.
  *
- * @param {{page?: number, limit?: number, order?: 'asc'|'desc', sort?: 'name'|'city'|'created_at', search?: string, is_active?: boolean}} [params]
- *   Query params; `PRESIDENT` ve todas y `NEIGHBOR` solo la suya.
+ * @param {{page?: number, limit?: number, order?: 'asc'|'desc', sort?: 'name'|'city'|'created_at', search?: string, is_active?: boolean}} [params] Query params; `PRESIDENT` ve todas y `NEIGHBOR` solo la suya.
  * @param {{signal?: AbortSignal, timeout?: number}} [options] - Cancelación externa y timeout.
  * @returns {Promise<{communities: object[], page: number, limit: number, total: number, total_pages: number}>} Listado paginado.
  * @throws {import('./client.js').ApiError} `VALIDATION_ERROR` (400) o `UNAUTHORIZED` (401).
@@ -47,8 +32,7 @@ export async function getCommunity(communityId, options = {}) {
 /**
  * Crea una comunidad; si no llega `invite_code`, el backend genera uno único.
  *
- * @param {{name: string, address: string, city: string, postal_code: string, invite_code?: string}} body
- *   Cuerpo `CommunityCreateRequest` (`additionalProperties: false`).
+ * @param {{name: string, address: string, city: string, postal_code: string, invite_code?: string}} body Cuerpo `CommunityCreateRequest` (`additionalProperties: false`).
  * @param {{signal?: AbortSignal, timeout?: number}} [options] - Cancelación externa y timeout.
  * @returns {Promise<{community: object}>} Comunidad creada.
  * @throws {import('./client.js').ApiError} `VALIDATION_ERROR` (400), `FORBIDDEN` (403) o `CONFLICT` (409).
@@ -62,8 +46,7 @@ export async function createCommunity(body, options = {}) {
  * Actualiza los datos de una comunidad.
  *
  * @param {number|string} communityId - Identificador de la comunidad.
- * @param {{name?: string, address?: string, city?: string, postal_code?: string}} body
- *   Cuerpo `CommunityUpdateRequest`: al menos una clave y ninguna desconocida.
+ * @param {{name?: string, address?: string, city?: string, postal_code?: string}} body Cuerpo `CommunityUpdateRequest`: al menos una clave y ninguna desconocida.
  * @param {{signal?: AbortSignal, timeout?: number}} [options] - Cancelación externa y timeout.
  * @returns {Promise<{community: object}>} Comunidad actualizada.
  * @throws {import('./client.js').ApiError} `VALIDATION_ERROR` (400), `FORBIDDEN` (403) o `NOT_FOUND` (404).
@@ -104,8 +87,7 @@ export async function rotateInviteCode(communityId, options = {}) {
  * Lista los miembros de una comunidad con paginación.
  *
  * @param {number|string} communityId - Identificador de la comunidad.
- * @param {{page?: number, limit?: number, order?: 'asc'|'desc', sort?: 'name'|'surname'|'role'|'created_at', search?: string}} [params]
- *   Query params del listado de miembros.
+ * @param {{page?: number, limit?: number, order?: 'asc'|'desc', sort?: 'name'|'surname'|'role'|'created_at', search?: string}} [params] Query params del listado de miembros.
  * @param {{signal?: AbortSignal, timeout?: number}} [options] - Cancelación externa y timeout.
  * @returns {Promise<{members: object[], page: number, limit: number, total: number, total_pages: number}>} Miembros paginados.
  * @throws {import('./client.js').ApiError} `VALIDATION_ERROR` (400), `FORBIDDEN` (403) o `NOT_FOUND` (404).

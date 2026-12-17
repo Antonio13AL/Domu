@@ -126,7 +126,7 @@ function validatePriority(raw, errors) {
 }
 
 /**
-   * Valida un campo de texto opcional y anulable (`location` y `assigned_technician`): si no viene, no se toca; si viene, debe ser texto de como mucho `max` caracteres tras recortar.
+   * Validar un texto opcional anulable con longitud máxima de columna.
  * @param {unknown} raw - Valor recibido.
  * @param {string[]} errors - Acumulador de errores.
  * @param {string} label - Nombre del campo para el mensaje.
@@ -330,7 +330,7 @@ export class IssueModel {
   }
 
   /**
-   * Proyectar una fila de `issue_updates` (con el autor resuelto por el `JOIN` del repositorio) a la forma que sale por la API.
+   * Proyectar una fila de `issue_updates` a la forma de la API (autor por el `JOIN`).
    * @param {null | object} row - Fila de la base de datos.
    * @returns {null | object} Actualización en `snake_case`.
    */

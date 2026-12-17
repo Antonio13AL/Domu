@@ -1,9 +1,4 @@
-/* ============================================================
-   IconButton — botón cuadrático de solo icono
-   ------------------------------------------------------------
-   40 × 40 px (misma línea base que Button), radio `--radius-sm`
-   y nombre accesible siempre desde `aria-label`.
-   ============================================================ */
+   /* IconButton — botón cuadrático de solo icono */
 
 .icon-button {
   display: inline-flex;
@@ -44,9 +39,7 @@
   justify-content: center;
 }
 
-/* ------------------------------------------------------------
-   Variantes
-   ------------------------------------------------------------ */
+   /* Variantes */
 .variant-primary {
   background-color: var(--color-primary);
   color: var(--color-surface);

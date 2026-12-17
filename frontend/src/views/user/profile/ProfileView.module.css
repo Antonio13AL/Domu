@@ -1,21 +1,9 @@
-/* ============================================================
-   Perfil — ProfileView
-   ------------------------------------------------------------
-   Réplica del mockup `examples/perfil.html`: cabecera con
-   sello de cuenta, rejilla 8/4 (una columna en móvil) con
-   tarjetas de borde fino, cabeceras con subtítulo e icono,
-   formulario de datos en2 columnas con pie de acciones,
-   fila de seguridad plegable, resumen con iniciales y lista
-   de vivienda en filas etiqueta/valor. El cromado de las
-   tarjetas lo aporta el kit (`Card`).
-   ============================================================ */
+   /* Perfil — ProfileView */
 .view {
   display: flex;
   flex-direction: column;
 }
-/* ------------------------------------------------------------
-   Cabecera de página: texto + sello de cuenta
-   ------------------------------------------------------------ */
+   /* Cabecera de página: texto + sello de cuenta */
 .header {
   display: flex;
   flex-wrap: wrap;
@@ -42,16 +30,12 @@
   line-height: var(--line-height-body);
   color: var(--color-text-slate);
 }
-/* ------------------------------------------------------------
-   Rejilla de columnas (8/4 en escritorio)
-   ------------------------------------------------------------ */
+   /* Rejilla de columnas (8/4 en escritorio) */
 .grid {
   display: grid;
   grid-template-columns: 1fr;
   gap: var(--space-lg);
   align-items: start;
-  /* Separación respecto al listado de miembros (MembersSection):
-     la rejilla es un bloque y el listado otro apartado propio. */
   margin-bottom: var(--space-xl);
 }
 .column {
@@ -65,9 +49,7 @@
     grid-template-columns: 8fr 4fr;
   }
 }
-/* ------------------------------------------------------------
-   Cabecera de tarjeta: título + subtítulo + icono, con divisor
-   ------------------------------------------------------------ */
+   /* Cabecera de tarjeta: título + subtítulo + icono, con divisor */
 .card-head {
   display: flex;
   align-items: flex-start;
@@ -95,13 +77,10 @@
   flex: none;
   color: var(--color-primary);
 }
-/* Los títulos de la columna lateral son más compactos (title-md). */
 .column-side .card-head h2 {
   font-size: var(--font-size-title);
 }
-/* ------------------------------------------------------------
-   Formulario de datos: rejilla2→1 y pie de acciones
-   ------------------------------------------------------------ */
+   /* Formulario de datos: rejilla2→1 y pie de acciones */
 .form {
   display: flex;
   flex-direction: column;
@@ -120,9 +99,7 @@
   padding-top: var(--space-md);
   border-top: 1px solid var(--color-border-subtle);
 }
-/* ------------------------------------------------------------
-   Fila «Seguridad y Acceso» (contraseña plegable)
-   ------------------------------------------------------------ */
+   /* Fila «Seguridad y Acceso» (contraseña plegable) */
 .security-row {
   display: flex;
   flex-wrap: wrap;
@@ -161,17 +138,12 @@
   margin: 2px 0 0;
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body);
-  /* Sobre `surface-dim` el slate se queda en4,36:1: dark-slate≈9,5:1
-     (mismo criterio que `.seal` de AuthLayout). */
   color: var(--color-text-dark-slate);
 }
-/* `hidden` debe ganar al `display: flex` de `.form`. */
 .form[hidden] {
   display: none;
 }
-/* ------------------------------------------------------------
-   Resumen de perfil: iniciales + nombre + rol (centrado)
-   ------------------------------------------------------------ */
+   /* Resumen de perfil: iniciales + nombre + rol (centrado) */
 .summary {
   display: flex;
   flex-direction: column;
@@ -179,7 +151,6 @@
   gap: var(--space-sm);
   text-align: center;
 }
-/* Avatar grande con anillo claro, como la foto del mockup. */
 .summary .summary-avatar {
   width: 6rem;
   height: 6rem;
@@ -194,7 +165,6 @@
   line-height: var(--line-height-tight);
   color: var(--color-text-main);
 }
-/* Insignia de rol: mayúsculas y tamaño de etiqueta, como el mockup. */
 .role-pill {
   display: inline-flex;
   align-items: center;
@@ -210,9 +180,7 @@
 .summary-action {
   margin-top: var(--space-md);
 }
-/* ------------------------------------------------------------
-   Filas etiqueta/valor (vivienda vinculada)
-   ------------------------------------------------------------ */
+   /* Filas etiqueta/valor (vivienda vinculada) */
 .info-list {
   margin: 0;
   display: flex;
@@ -249,9 +217,7 @@
   line-height: var(--line-height-body);
   color: var(--color-text-slate);
 }
-/* ------------------------------------------------------------
-   Privacidad y RGPD
-   ------------------------------------------------------------ */
+   /* Privacidad y RGPD */
 .privacy-head {
   display: flex;
   align-items: center;
@@ -270,40 +236,24 @@
   line-height: var(--line-height-body);
   color: var(--color-text-slate);
 }
-/* ------------------------------------------------------------
-   Botón primario con el color estándar de CTA de la app
-   (`--color-secondary`, como «Reportar nueva incidencia» de
-   IssuesView y «Nueva reserva» de BookingsView) en lugar del
-   navy `--color-primary` del kit. Va después de la importación
-   de `Button` en el JS, así que su CSS gana a `.variant-primary`.
-   ------------------------------------------------------------ */
+   /* Botón primario de CTA — navy `--color-primary` (hover `--color-primary-hover`), estándar , idéntico a `.variant-primary` del kit. Va después de la importación de `Button` en el JS, así que su CSS gana a `.variant-primary`. */
 .btn-primary {
-  background-color: var(--color-secondary);
-  border-color: var(--color-secondary);
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
   color: var(--color-surface);
 }
 .btn-primary:hover:not(:disabled) {
-  background-color: var(--color-secondary-hover);
-  border-color: var(--color-secondary-hover);
+  background-color: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
 }
-/* ------------------------------------------------------------
-   Móvil: formulario a una columna
-   ------------------------------------------------------------ */
+   /* Móvil: formulario a una columna */
 @media (max-width: 639px) {
   .form-grid {
     grid-template-columns: 1fr;
   }
 }
 
-/* ============================================================
-   Diálogo «Vincular miembro» (AddMemberModal)
-   ------------------------------------------------------------
-   Formulario del modal: campos apilados, alerta de error y fila
-   de acciones alineada a la derecha (patrón de los formularios
-   del proyecto: `noValidate` + validación en cliente). La clase
-   `.form` del modal se renombró a `.modal-form` al fusionar los
-   CSS (colisión con el formulario de datos personales).
-   ============================================================ */
+   /* Diálogo «Vincular miembro» (AddMemberModal) */
 .modal-form {
   display: flex;
   flex-direction: column;
@@ -315,14 +265,7 @@
   gap: var(--space-sm);
 }
 
-/* ============================================================
-   Listado y gestión de miembros (MembersSection)
-   ------------------------------------------------------------
-   Cabecera de sección (título + recuento + alta para la
-   presidencia), tabla con paginación en la URL y estilos de la
-   edición en línea de vivienda. Los estados los aporta
-   `AsyncState`, como en el resto de listas.
-   ============================================================ */
+   /* Listado y gestión de miembros (MembersSection) */
 .section {
   display: flex;
   flex-direction: column;
@@ -349,9 +292,7 @@
   flex-wrap: wrap;
   gap: var(--space-sm);
 }
-/* ------------------------------------------------------------
-   Edición en línea de la vivienda (celda de la tabla)
-   ------------------------------------------------------------ */
+   /* Edición en línea de la vivienda (celda de la tabla) */
 .housing-value {
   display: inline-flex;
   align-items: center;
@@ -368,14 +309,11 @@
   flex: 1 1 9rem;
   min-width: 9rem;
 }
-/* El error de la celda ocupa toda la fila del editor. */
 .cell-error {
   flex-basis: 100%;
-  /* Mismo rojo de texto que los errores del `Alert` del kit. */
   color: var(--color-danger-text);
   font-size: var(--font-size-label-sm);
 }
-/* Nota en la propia fila: sin botón de desvincular. */
 .self-note {
   font-size: var(--font-size-label-sm);
   color: var(--color-text-slate);

@@ -21,7 +21,6 @@ const controller = new VoteController();
 // `authorizeRoles` valida su configuración en construcción y solo
 // admite roles existentes del enum `Role`.
 const presidentOnly = authorizeRoles(["PRESIDENT"]);
-const neighborOnly = authorizeRoles(["NEIGHBOR"]);
 
 // Votaciones de una reunión → `/votes/meetings/:meetingId`
 router.get("/meetings/:meetingId", authenticateToken, controller.listVotes);
@@ -49,10 +48,11 @@ router.patch(
   controller.updateVote,
 );
 
+// Cualquier miembro emite voto (vecino o presidencia): `castVote`
+// valida la pertenencia a la comunidad, no el rol.
 router.post(
   "/:voteId/responses",
   authenticateToken,
-  neighborOnly,
   controller.castVote,
 );
 

@@ -1,25 +1,9 @@
--- ==============================================================
--- 007_spaces.sql
--- Catálogo de espacios comunes:
---
---   · Tabla ÚNICA para todas las comunidades: cada fila referencia
---     su comunidad con `id_community`.
---   · Columnas del catálogo: capacidad, equipamiento, horario
---     (`open_time`/`close_time`), `slot_minutes` (duración del
---     turno, "Turno 01 · 90 min"), `price` y `deposit` (tarifa y
---     fianza en €) y `weekly_quota` (cupo semanal; `NULL` = sin
---     límite).
---   · El nombre es único por comunidad (`uq_spaces_community_name`):
---     `bookings.space_name` (hoy `VARCHAR` libre) pasará a
---     validarse contra este catálogo.
---   · `ON DELETE RESTRICT`: no se puede borrar una comunidad con
---     espacios sin vaciar antes su catálogo (consistente con
---     `bookings`).
---
--- Charset/collation heredados de la tabla; el runner la registra
--- con checksum, así que la segunda ejecución no la vuelve a
--- aplicar.
--- ==============================================================
+-- Migración 007_spaces.sql — Catálogo de espacios comunes:
+--   · Tabla ÚNICA para todas las comunidades: cada fila referencia su comunidad con `id_community`.
+--   · Columnas del catálogo: capacidad, equipamiento, horario (`open_time`/`close_time`), `slot_minutes` (duración del turno, "Turno 01 · 90 min"), `price` y `deposit` (tarifa y fianza en €) y `weekly_quota` (cupo semanal; `NULL` = sin límite).
+--   · El nombre es único por comunidad (`uq_spaces_community_name`): `bookings.space_name` (hoy `VARCHAR` libre) pasará a validarse contra este catálogo.
+--   · `ON DELETE RESTRICT`: no se puede borrar una comunidad con espacios sin vaciar antes su catálogo (consistente con `bookings`).
+-- Charset/collation heredados de la tabla; el runner la registra con checksum, así que la segunda ejecución no la vuelve a aplicar.
 
 CREATE TABLE spaces (
   id_space          BIGINT UNSIGNED  NOT NULL AUTO_INCREMENT,

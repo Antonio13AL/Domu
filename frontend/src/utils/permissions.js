@@ -1,10 +1,5 @@
 /**
  * Resolución de destinos y permisos por rol (`NEIGHBOR` / `PRESIDENT`).
- *
- * Centraliza aquí las dos decisiones que comparten las guardas de rutas y
- * las vistas: a dónde entra cada rol y qué roles pueden acceder a un
- * recurso. El backend sigue siendo la última autoridad: en el frontend esto
- * solo evita mostrar pantallas a las que no se debería llegar.
  */
 
 /** Roles válidos del enum del backend (`Role`). */
@@ -15,9 +10,6 @@ export const ROLES = Object.freeze({
 
 /**
  * Destino por defecto de cada rol tras iniciar sesión o entrar a la aplicación.
- *
- * En la v1 ambos roles comparten el panel (`/`); la tabla queda preparada
- * para que un rol pueda recibir su propia ruta sin tocar las guardas.
  *
  * @param {string|null} [role] - Rol del usuario (`NEIGHBOR` | `PRESIDENT`).
  * @returns {string} Ruta interna de destino; `/` si el rol es desconocido.

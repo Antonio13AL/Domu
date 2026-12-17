@@ -1,14 +1,4 @@
-/* ============================================================
-   MeetingCreateView — formulario de convocatoria de junta
-   ------------------------------------------------------------
-   Réplica del mockup examples/juntanueva.html: enlace de vuelta,
-   cabecera con antetítulo azul, tarjeta de formulario con
-   secciones separadas (título · fecha y horario · orden del día)
-   y pie de acciones sobre fondo slate; columna lateral con la
-   tarjeta «Resumen de la convocatoria» (datos en vivo del
-   formulario). Los campos siguen siendo `FormField`/`Input`/
-   `Textarea`/`Button` del kit (aria-describedby + aria-invalid).
-   ============================================================ */
+   /* MeetingCreateView — formulario de convocatoria de junta */
 
 .view {
   display: flex;
@@ -16,7 +6,6 @@
   gap: var(--space-md);
 }
 
-/* Vuelta al listado (mockup: "← Volver a Juntas y Votos"). */
 .back-link {
   display: inline-flex;
   align-items: center;
@@ -33,9 +22,7 @@
   color: var(--color-info-text);
 }
 
-/* ------------------------------------------------------------
-   Cabecera: antetítulo azul + h1 + entradilla
-   ------------------------------------------------------------ */
+   /* Cabecera: antetítulo azul + h1 + entradilla */
 .header {
   display: flex;
   flex-direction: column;
@@ -68,9 +55,7 @@
   color: var(--color-text-dark-slate);
 }
 
-/* ------------------------------------------------------------
-   Rejilla del mockup (xl: 8 + 4)
-   ------------------------------------------------------------ */
+   /* Rejilla (xl: 8 + 4) */
 .grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -84,10 +69,7 @@
   }
 }
 
-/* ------------------------------------------------------------
-   Tarjeta de formulario (mockup: tarjeta blanca con secciones
-   separadas por bordes y pie slate)
-   ------------------------------------------------------------ */
+   /* Tarjeta de formulario (tarjeta blanca con secciones separadas por bordes y pie slate) */
 .form-card {
   display: flex;
   min-width: 0;
@@ -102,7 +84,6 @@
   padding: var(--space-lg);
 }
 
-/* Separación tipo `divide-y` del mockup. */
 .section + .section {
   border-top: 1px solid var(--color-border);
 }
@@ -123,7 +104,6 @@
   letter-spacing: -0.01em;
 }
 
-/* Fecha y horario en tres columnas (mockup: `md:grid-cols-3`). */
 .date-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -135,9 +115,36 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+.vote-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-dark-slate);
+  cursor: pointer;
+}
+.vote-toggle input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+.vote-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+}
+@media (min-width: 768px) {
+  .vote-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.vote-hint {
+  margin: 0;
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-slate);
+}
 
-/* Pie de acciones (mockup: `bg-slate-50/70`, botones a la
-   derecha, esquinas inferiores redondeadas). */
 .form-footer {
   display: flex;
   align-items: center;
@@ -150,10 +157,7 @@
   background-color: var(--color-background);
 }
 
-/* ------------------------------------------------------------
-   Tarjeta «Resumen de la convocatoria» (mockup: icono azul +
-   heading, cajas slate con label/valor y fila de estado)
-   ------------------------------------------------------------ */
+   /* Tarjeta «Resumen de la convocatoria» (icono azul + heading, cajas slate con label/valor y fila de estado) */
 .summary {
   display: flex;
   min-width: 0;
@@ -172,7 +176,6 @@
   gap: 0.625rem;
 }
 
-/* Caja de icono azul (mockup: bg-blue-50 + icono summarize). */
 .summary-icon {
   display: inline-flex;
   flex: none;
@@ -216,7 +219,6 @@
   background-color: var(--color-background);
 }
 
-/* Label mono uppercase (mockup: label-sm slate). */
 .summary-label {
   font-family: var(--font-family-code);
   font-size: var(--font-size-label-sm);
@@ -235,20 +237,17 @@
   overflow-wrap: anywhere;
 }
 
-/* Valor aún no rellenado en el formulario. */
 .summary-value--empty {
   font-weight: var(--font-weight-normal);
   color: var(--color-text-muted);
 }
 
-/* Fecha y horario en dos columnas (mockup: `grid-cols-2`). */
 .summary-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
 }
 
-/* Fila de estado (mockup: caja emerald con badge «Borrador»). */
 .summary-state {
   display: flex;
   align-items: center;
@@ -280,7 +279,6 @@
   font-weight: var(--font-weight-semibold);
 }
 
-/* Lista de errores que devuelve el backend en details.errors. */
 .errors {
   margin: 0;
   padding-inline-start: var(--space-md);

@@ -41,9 +41,7 @@ export class VoteService {
 
   constructor() {
     this.#voteRepository = new VoteRepository();
-    // La reunión se lee porque es el padre de la votación: de ella
-    // sale la comunidad que acota la petición y el estado que decide
-    // si se puede crear o abrir una votación.
+    // La reunión se lee porque es el padre de la votación: de ella sale la comunidad que acota la petición y el estado que decide si se puede crear o abrir una votación.
     this.#meetingRepository = new MeetingRepository();
     this.#membership = new MembershipService();
   }
@@ -77,6 +75,8 @@ export class VoteService {
    * @throws {AppError} 404 si no existe.
    */
   async #loadMeeting(meetingId) {
+    await this.#meetingRepository.advanceMeetingStates();
+    await this.#voteRepository.advanceVoteStates();
     const meeting = await this.#meetingRepository.findById(meetingId);
 
     if (!meeting) {
@@ -93,6 +93,8 @@ export class VoteService {
    * @throws {AppError} 404 si no existe.
    */
   async #loadVote(voteId) {
+    await this.#meetingRepository.advanceMeetingStates();
+    await this.#voteRepository.advanceVoteStates();
     const vote = await this.#voteRepository.findByIdWithMeeting(voteId);
 
     if (!vote) {
@@ -244,9 +246,7 @@ export class VoteService {
       }
     }
 
-    // La ventana definitiva (cuerpo + fila) debe seguir completa y
-    // en orden: el CHECK `chk_votes_window` de la base de datos lo
-    // exige, y sin el par entero la votación no podría abrirse.
+    // La ventana definitiva (cuerpo + fila) debe seguir completa y en orden: el CHECK `chk_votes_window` de la base de datos lo exige, y sin el par entero la votación no podría abrirse.
     const finalOpens = toComparableDateTime(
       "opens_at" in fields ? fields.opens_at : vote.opens_at,
     );
@@ -394,10 +394,7 @@ export class VoteService {
       Number(vote.id_community),
     );
 
-    // Cierre automático: pasado `closes_at` la votación se
-    // comporta como cerrada —resultados disponibles y sin más
-    // votos (ya lo garantiza `castVote`)— sin esperar a que el
-    // presidente la cierre a mano.
+    // Cierre automático: pasado `closes_at` la votación se comporta como cerrada —resultados disponibles y sin más votos (ya lo garantiza `castVote`)— sin esperar a que el presidente la cierre a mano.
     const now = currentTimestamp();
     let currentVote = vote;
     if (
@@ -425,11 +422,7 @@ export class VoteService {
       }
     }
 
-    // Recuento de todos: 1 vecino = 1 voto, sin ponderar.
-    // Las abstenciones son todo el censo que no votó a favor ni en
-    // contra —incluye las explícitas (`NULL`) y las no emitidas
-    // ("no vota en el límite = abstención"). `passed` exige
-    // mayoría absoluta del censo: a favor > 50 %.
+    // Recuento: 1 vecino = 1 voto. Abstención = censo que no votó a favor ni en contra (incluye `NULL` y no emitidos); `passed` exige a favor > 50 % del censo.
     const census = await this.#voteRepository.countCensus(
       Number(currentVote.id_community),
     );

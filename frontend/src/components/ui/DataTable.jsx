@@ -3,26 +3,13 @@ import styles from './DataTable.module.css';
 /**
  * Tabla de datos del kit de UI con variante tarjetas para móvil.
  *
- * Renderiza dos variantes en el mismo montaje y el CSS decide cuál
- * se ve: `<table>` (cabeceras con `scope="col"`, filas de 56 px y
- * cabecera pegajosa con `maxHeight`) por encima de 768 px, y una
- * lista de tarjetas (`<ul>` con `<dl>` etiqueta/valor) por debajo.
- * Así cada modo conserva su semántica nativa sin hacks de `display`
- * sobre elementos de tabla (que en algunos navegadores eliminan el
- * rol implícito).
- *
- *
  * @param {Object} props
- * @param {{key: string, header: import('react').ReactNode, align?: 'start'|'center'|'end', width?: string, render?: (row: object, index: number) => import('react').ReactNode, mobileLabel?: string, actions?: boolean, primary?: boolean}[]} props.columns
- *   Definición de columnas (obligatoria y no vacía).
+ * @param {{key: string, header: import('react').ReactNode, align?: 'start'|'center'|'end', width?: string, render?: (row: object, index: number) => import('react').ReactNode, mobileLabel?: string, actions?: boolean, primary?: boolean}[]} props.columns Definición de columnas (obligatoria y no vacía).
  * @param {object[]} props.rows - Filas a pintar.
- * @param {string | ((row: object, index: number) => string|number)} [props.rowKey]
- *   Campo clave o función; por defecto el índice.
- * @param {string} [props.caption] - Nombre accesible oculto de la tabla
- *   (también etiqueta la lista de tarjetas).
+ * @param {string | ((row: object, index: number) => string|number)} [props.rowKey] Campo clave o función; por defecto el índice.
+ * @param {string} [props.caption] - Nombre accesible oculto de la tabla (también etiqueta la lista de tarjetas).
  * @param {string} [props.emptyMessage] - Mensaje mostrado sin filas.
- * @param {string} [props.maxHeight] - Altura máxima (p. ej. `'24rem'`)
- *   que activa el desplazamiento interno y con él la cabecera fija.
+ * @param {string} [props.maxHeight] - Altura máxima (p. ej. `'24rem'`) que activa el desplazamiento interno y con él la cabecera fija.
  * @param {string} [props.className] - Clase adicional para maquetación.
  * @returns {JSX.Element|null} Tabla y variante tarjetas accesibles.
  */

@@ -1,6 +1,6 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { getMeetings } from "../../../api/meetingsApi.js";
+import { changeMeetingStatus, getMeetings } from "../../../api/meetingsApi.js";
 import ArrowIcon from "../../../assets/arrow.svg?react";
 import CalendarIcon from "../../../assets/calendar.svg?react";
 import FileIcon from "../../../assets/file.svg?react";
@@ -13,11 +13,14 @@ import ShieldIcon from "../../../assets/shield.svg?react";
 import VoteIcon from "../../../assets/vote.svg?react";
 import AsyncState from "../../../components/states/AsyncState.jsx";
 import Card from "../../../components/ui/Card.jsx";
+import ConfirmDialog from "../../../components/ui/ConfirmDialog.jsx";
 import EmptyState from "../../../components/ui/EmptyState.jsx";
 import Pagination from "../../../components/ui/Pagination.jsx";
+import SortControl from "../../../components/ui/SortControl.jsx";
 import { useApi } from "../../../hooks/useApi.jsx";
 import { useAuth } from "../../../hooks/useAuth.jsx";
 import { useDocumentTitle } from "../../../hooks/useDocumentTitle.jsx";
+import { useUiStore } from "../../../stores/uiStore.js";
 import {
   selectMembership,
   useCommunityStore,
@@ -27,6 +30,7 @@ import {
   formatTime,
   getMeetingStateLabel,
   getRoleLabel,
+  toLocalSchedule,
 } from "../../../utils/formatters.js";
 import { ROLES } from "../../../utils/permissions.js";
 import styles from "./MeetingsView.module.css";
@@ -38,16 +42,12 @@ const DEFAULT_LIMIT = 20;
 const MEETING_STATES = Object.freeze([
   "SCHEDULED",
   "IN_PROGRESS",
-  "CLOSED",
+  "COMPLETED",
   "CANCELLED",
 ]);
 
 /**
- * Segmentos del control de navegación (mockup `juntas.html`:
- * tabs de vidrio con icono, texto y punto en la pestaña activa).
- * El valor vive en la URL (`status`); «Programadas» mapea a
- * `SCHEDULED` y «Histórico de Actas» a `CLOSED`. Los estados
- * restantes (en curso, canceladas) se ven en «Próxima Junta».
+ * Segmentos del control de navegación.
  */
 const STATE_TABS = Object.freeze([
   {
@@ -61,21 +61,34 @@ const STATE_TABS = Object.freeze([
     icon: CalendarIcon,
   },
   {
-    value: "CLOSED",
+    value: "COMPLETED",
     label: "Histórico de Actas y Acuerdos",
     icon: FileIcon,
   },
 ]);
 
+/** Criterios de ordenación del listado (el activo vive en la URL). */
+const SORT_PRESETS = Object.freeze([
+  { value: "date", label: "Fecha", sort: "date", defaultOrder: "asc" },
+  {
+    value: "recent",
+    label: "Más recientes",
+    sort: "created_at",
+    defaultOrder: "desc",
+  },
+  {
+    value: "start",
+    label: "Fecha y hora de inicio",
+    sort: "start",
+    defaultOrder: "asc",
+  },
+]);
+
+/** Lista blanca de criterios admitidos en la URL. */
+const SORT_VALUES = Object.freeze(SORT_PRESETS.map((preset) => preset.value));
+
 /**
- * Cabecera del listado de juntas (mockup `juntas.html`: barra de
- * protocolo con antetítulo, título, entradilla y píldoras de
- * estado/identidad junto al CTA).
- *
- * Presentacional: los datos llegan por props desde `MeetingsView`.
- * La píldora de estado se deriva de las juntas cargadas (nunca de
- * datos inventados) y la de identidad de la membresía; sin datos,
- * no se pintan.
+ * Cabecera del listado de juntas.
  *
  * @param {Object} props
  * @param {number|null} props.communityId - Comunidad activa.
@@ -153,17 +166,11 @@ function MeetingsHeader({
 }
 
 /**
- * Tabs de vidrio (mockup `juntas.html`: grupo slate con pestaña
- * activa blanca, borde, sombra y punto azul).
- *
- * Presentacional: el valor vive en la URL (`status`) y el cambio
- * se notifica con `onSelect`. Los botones usan `aria-pressed`
- * dentro de un grupo con nombre accesible (WCAG 4.1.2).
+ * Tabs de vidrio.
  *
  * @param {Object} props
  * @param {string} props.status - Filtro activo (`""` = todos).
- * @param {{value: string, label: string, icon: Function}[]} props.tabs
- *   Segmentos a mostrar (valor, etiqueta e icono).
+ * @param {{value: string, label: string, icon: Function}[]} props.tabs Segmentos a mostrar (valor, etiqueta e icono).
  * @param {(value: string) => void} props.onSelect - Cambio de pestaña.
  * @returns {JSX.Element} Barra de navegación segmentada.
  */
@@ -202,15 +209,7 @@ function MeetingsTabs({ status, tabs, onSelect }) {
 }
 
 /**
- * Hero de la próxima convocatoria (mockup `juntas.html` SECTION 1).
- *
- * Réplica estructural del mockup con datos reales de la junta:
- * fila de etiquetas (número de convocatoria + estado + fecha de
- * emisión), especificaciones del evento (fecha/horario y orden del
- * día) y franja de acceso al detalle con CTA. Se omiten quórum,
- * transmisión en directo y selector de asistencia: no existen en
- * el payload de esta vista (asistencia y votaciones viven en el
- * detalle).
+ * Hero de la próxima convocatoria.
  *
  * @param {Object} props
  * @param {object|null} props.meeting - Junta programada o en curso.
@@ -225,8 +224,7 @@ function ConvocatoriaHero({ meeting }) {
 
   return (
     <section className={styles.hero} aria-labelledby="hero-title">
-      {/* Decoración: blob degradado en la esquina (mockup: círculo
-          desenfocado azul/índigo, `pointer-events-none`). */}
+                {/* Decoración: blob degradado en la esquina (círculo desenfocado azul/índigo, `pointer-events-none`). */}
       <div className={styles.blob} aria-hidden="true" />
 
       {/* Fila de metadatos: chip azul + chip de estado | código mono */}
@@ -270,8 +268,7 @@ function ConvocatoriaHero({ meeting }) {
         </div>
       </div>
 
-      {/* Franja de acceso (mockup: strip de transmisión en directo):
-          aquí, la entrada al detalle completo de la convocatoria. */}
+                {/* Franja de acceso (strip de transmisión en directo): aquí, la entrada al detalle completo de la convocatoria. */}
       <div className={styles.strip}>
         <div className={styles["strip-info"]}>
           <span className={styles["strip-icon"]}>
@@ -299,27 +296,19 @@ function ConvocatoriaHero({ meeting }) {
 const STATE_CLASS = Object.freeze({
   SCHEDULED: "scheduled",
   IN_PROGRESS: "in_progress",
-  CLOSED: "closed",
+  COMPLETED: "completed",
   CANCELLED: "cancelled",
 });
 
 /**
- * Tarjeta de convocatoria del listado (mockup `juntas.html`
- * SECTION 2: tarjetas numeradas de la orden del día).
- *
- * Réplica estructural con datos reales: número correlativo,
- * etiquetas de estado, título enlazado, orden del día, cápsula
- * lateral (acta publicada o fecha/horario) y bloque inferior de
- * métricas (fecha, horario, acta) con la acción al detalle. No se
- * muestran porcentajes de escrutinio ni papeletas: pertenecen al
- * detalle de la junta (`MeetingDetailView`).
+ * Tarjeta de convocatoria del listado
  *
  * @param {Object} props
  * @param {object} props.meeting - Junta del payload.
  * @param {number} props.index - Posición en la página (0-based).
  * @returns {JSX.Element} Tarjeta de la convocatoria.
  */
-function MeetingCard({ meeting, index }) {
+function MeetingCard({ meeting, index, onCancel }) {
   const schedule = meeting.end_time
     ? `${formatTime(meeting.start_time)} – ${formatTime(meeting.end_time)}`
     : formatTime(meeting.start_time);
@@ -330,10 +319,10 @@ function MeetingCard({ meeting, index }) {
     <article className={styles.card}>
       <div className={styles.top}>
         <div className={styles["card-main"]}>
-          {/* Caja numerada (mockup: 01/02/03 en mono). */}
+          {/* Caja numerada (01/02/03 en mono). */}
           <span
             className={`${styles.num} ${
-              meeting.state === "CLOSED" ? styles["num--closed"] : ""
+              meeting.state === "COMPLETED" ? styles["num--completed"] : ""
             }`}
             aria-hidden="true"
           >
@@ -365,8 +354,7 @@ function MeetingCard({ meeting, index }) {
           </div>
         </div>
 
-        {/* Cápsula lateral (mockup: cápsula de documento PDF con
-            acción): aquí, acceso al detalle con acta o horario. */}
+                    {/* Cápsula lateral (cápsula de documento PDF con acción): aquí, acceso al detalle con acta o horario. */}
         <Link
           className={styles.capsule}
           to={`/meetings/${meeting.id_meeting}`}
@@ -392,8 +380,7 @@ function MeetingCard({ meeting, index }) {
         </Link>
       </div>
 
-      {/* Bloque de métricas (mockup: mini-dashboard slate con 3
-          columnas de datos reales). */}
+                {/* Bloque de métricas (mini-dashboard slate con 3 columnas de datos reales). */}
       <div className={styles.metrics}>
         <div className={styles.metric}>
           <span className={styles["metric-label"]}>Fecha</span>
@@ -426,8 +413,7 @@ function MeetingCard({ meeting, index }) {
         </div>
       </div>
 
-      {/* Fila de acciones (mockup: nota a la izquierda + botones a
-          la derecha): estado del acta + enlace al detalle. */}
+                {/* Fila de acciones (nota a la izquierda + botones a la derecha): estado del acta + enlace al detalle. */}
       <div className={styles.actions}>
         <span
           className={`${styles.note} ${hasMinutes ? styles["note--ok"] : ""}`}
@@ -441,28 +427,34 @@ function MeetingCard({ meeting, index }) {
             ? `Acta disponible desde el ${formatDate(meeting.date)}`
             : "Sin acta publicada todavía"}
         </span>
-        <Link
-          className={styles["card-action"]}
-          to={`/meetings/${meeting.id_meeting}`}
-        >
-          Ver convocatoria
-          <ArrowIcon aria-hidden="true" />
-        </Link>
+        <div className={styles["actions-right"]}>
+          {onCancel &&
+          (meeting.state === "SCHEDULED" ||
+            meeting.state === "IN_PROGRESS") ? (
+            <button
+              type="button"
+              className={styles["card-cancel"]}
+              onClick={() => onCancel(meeting)}
+              aria-label={`Anular junta: ${meeting.title}`}
+            >
+              Anular junta
+            </button>
+          ) : null}
+          <Link
+            className={styles["card-action"]}
+            to={`/meetings/${meeting.id_meeting}`}
+          >
+            Ver convocatoria
+            <ArrowIcon aria-hidden="true" />
+          </Link>
+        </div>
       </div>
     </article>
   );
 }
 
 /**
- * Panel lateral del listado de juntas (mockup `juntas.html`:
- * columna de tarjetas de gobernanza).
- *
- * Réplica estructural con datos reales de la página cargada y de
- * la sesión: tarjeta «Resumen» (recuentos por estado, estilo
- * Garantía Jurídica), «Actas publicadas» (filas de documento con
- * acción al histórico) y «Tu cuenta» (identidad de la sesión con
- * acceso al perfil). No se muestran garantías eIDAS, contactos de
- * administración ni censo: no forman parte del payload.
+ * Panel lateral del listado de juntas.
  *
  * @param {Object} props
  * @param {object[]} props.rows - Juntas de la página cargada.
@@ -482,7 +474,7 @@ function MeetingsAside({ rows, total, user, role }) {
       label: "En curso",
       value: rows.filter((m) => m.state === "IN_PROGRESS").length,
     },
-    { label: "Celebradas", value: rows.filter((m) => m.state === "CLOSED").length },
+    { label: "Celebradas", value: rows.filter((m) => m.state === "COMPLETED").length },
     {
       label: "Canceladas",
       value: rows.filter((m) => m.state === "CANCELLED").length,
@@ -501,8 +493,7 @@ function MeetingsAside({ rows, total, user, role }) {
 
   return (
     <div className={styles.aside}>
-      {/* Tarjeta 1: recuentos (mockup: Garantía Jurídica — kicker +
-          icono, título, párrafo y caja slate de filas). */}
+                {/* Tarjeta 1: recuentos (Garantía Jurídica — kicker + icono, título, párrafo y caja slate de filas). */}
       <Card
         titleAs="h3"
         title={
@@ -528,8 +519,7 @@ function MeetingsAside({ rows, total, user, role }) {
         </dl>
       </Card>
 
-      {/* Tarjeta 2: actas (mockup: Actas & Circulares — icono +
-          heading + meta, filas de documento y botón full-width). */}
+                {/* Tarjeta 2: actas (Actas & Circulares — icono + heading + meta, filas de documento y botón full-width). */}
       <Card
         titleAs="h3"
         title={
@@ -542,7 +532,7 @@ function MeetingsAside({ rows, total, user, role }) {
           <span className={styles.meta}>{`${actas.length} en esta página`}</span>
         }
         footer={
-          <Link className={styles["footer-action"]} to="/meetings?status=CLOSED">
+          <Link className={styles["footer-action"]} to="/meetings?status=COMPLETED">
             Ver histórico de actas
             <ArrowIcon aria-hidden="true" />
           </Link>
@@ -575,9 +565,7 @@ function MeetingsAside({ rows, total, user, role }) {
         )}
       </Card>
 
-      {/* Tarjeta 3: identidad (mockup: Administración Colegiada —
-          kicker + código, caja de avatar con iniciales, filas de
-          contacto y botón full-width). */}
+                {/* Tarjeta 3: identidad (Administración Colegiada — kicker + código, caja de avatar con iniciales, filas de contacto y botón full-width). */}
       {user ? (
         <Card
           titleAs="h3"
@@ -641,12 +629,7 @@ function MeetingsAside({ rows, total, user, role }) {
 }
 
 /**
- * Contenido del listado de juntas (mockup `juntas.html`: rejilla
- * de 12 columnas con hero, tarjetas numeradas, paginación y
- * panel lateral).
- *
- * Presentacional: recibe el payload ya cargado y las callbacks de
- * paginación desde `MeetingsView`.
+ * Contenido del listado de juntas: rejilla
  *
  * @param {Object} props
  * @param {object} props.payload - Respuesta paginada del backend.
@@ -664,18 +647,22 @@ function MeetingsList({
   upcoming,
   user,
   role,
+  onCancel,
   onPageChange,
   onLimitChange,
+  sort,
+  order,
+  onSortChange,
 }) {
+  // Estándar de fechas: las filas llegan en UTC; se convierten a hora local antes de pintar las tarjetas y el panel lateral (el hero ya venía convertido).
+  const meetings = payload.meetings.map(toLocalSchedule);
   return (
-    // Rejilla del mockup (xl: 8 + 4): contenido principal y panel
-    // lateral; en móvil se apila en una sola columna.
+    // Rejilla (xl: 8 + 4): contenido principal y panel lateral; en móvil se apila en una sola columna.
     <div className={styles.grid}>
       <div className={styles["main-col"]}>
         <ConvocatoriaHero meeting={upcoming} />
 
-        {/* Cabecera de sección (mockup: título + píldora de
-            recuento + matiz a la derecha). */}
+                    {/* Cabecera de sección (título + píldora de recuento + matiz a la derecha). */}
         <div className={styles["list-header"]}>
           <div className={styles["list-heading"]}>
             <h3 className={styles["list-title"]}>
@@ -687,15 +674,23 @@ function MeetingsList({
               }`}
             </span>
           </div>
-          <span className={styles["list-hint"]}>Ordenadas por fecha</span>
+          {/* Orden del listado (criterio + inversión). */}
+          <SortControl
+            id="meetings-sort"
+            options={SORT_PRESETS}
+            value={sort}
+            order={order}
+            onChange={onSortChange}
+          />
         </div>
 
         <div className={styles.cards}>
-          {payload.meetings.map((meeting, index) => (
+          {meetings.map((meeting, index) => (
             <MeetingCard
               key={meeting.id_meeting}
               meeting={meeting}
               index={index}
+              onCancel={onCancel}
             />
           ))}
         </div>
@@ -713,7 +708,7 @@ function MeetingsList({
       </div>
 
       <MeetingsAside
-        rows={payload.meetings}
+        rows={meetings}
         total={payload.total}
         user={user}
         role={role}
@@ -725,47 +720,54 @@ function MeetingsList({
 /**
  * Listado de juntas de la comunidad (`/meetings`).
  *
- * Vista autocontenida siguiendo el patrón de `IssuesView`: la URL
- * es la fuente de verdad (`page`, `limit`, `status` con lista
- * blanca), la consulta se deriva con `useApi` + cancelación y los
- * estados de carga/vacío/error los aporta `AsyncState`.
- *
- * La estructura replica el mockup `examples/juntas.html`: cabecera
- * (`MeetingsHeader`), tabs de vidrio (`MeetingsTabs`) y contenido
- * (`MeetingsList`: hero de la próxima convocatoria, tarjetas
- * numeradas y panel lateral). Todo el contenido deriva del
- * payload: no se inventan datos ni se hacen fetch nuevos. Todos
- * los subcomponentes viven en este mismo archivo con su estilo en
- * `MeetingsView.module.css`.
- *
  * @returns {JSX.Element} Sección del listado con un único `h1`.
  */
 export default function MeetingsView() {
-  useDocumentTitle("Juntas y votaciones");
+  useDocumentTitle("Juntas");
   const membership = useCommunityStore(selectMembership);
   const communityId = membership?.id_community ?? null;
-  // Acceso por rol y datos de cuenta: el enlace de convocatoria solo
-  // se pinta para presidentes (render condicional, nunca ocultamiento
-  // por CSS) y la tarjeta de cuenta usa el usuario de la sesión.
+  // Acceso por rol y datos de cuenta: el enlace de convocatoria solo se pinta para presidentes (render condicional, nunca ocultamiento por CSS) y la tarjeta de cuenta usa el usuario de la sesión.
   const { user, role } = useAuth();
   const canCreate = role === ROLES.PRESIDENT;
+  // Anular junta (solo presidencia): diálogo de confirmación y recarga de la lista tras el cambio de estado.
+  const showToast = useUiStore((s) => s.showToast);
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancelling, setCancelling] = useState(false);
 
   const [searchParams, setSearchParams] = useSearchParams();
   const page = Math.max(1, Number(searchParams.get("page")) || 1);
   const limit = Math.max(1, Number(searchParams.get("limit")) || DEFAULT_LIMIT);
-  // Lista blanca: un valor manipulado en la URL se ignora (sin
-  // petición inválida) y la pestaña activa sigue siendo la primera.
+  // Lista blanca: un valor manipulado en la URL se ignora (sin petición inválida) y la pestaña activa sigue siendo la primera.
   const rawStatus = searchParams.get("status") ?? "";
   const status = MEETING_STATES.includes(rawStatus) ? rawStatus : "";
+  // Orden (lista blanca en la URL): criterio + dirección.
+  const rawSort = searchParams.get("sort") ?? "";
+  const sortValue = SORT_VALUES.includes(rawSort)
+    ? rawSort
+    : SORT_PRESETS[0].value;
+  const preset =
+    SORT_PRESETS.find((item) => item.value === sortValue) ?? SORT_PRESETS[0];
+  const rawOrder = searchParams.get("order") ?? "";
+  const effectiveOrder =
+    rawOrder === "asc" || rawOrder === "desc" ? rawOrder : preset.defaultOrder;
 
   const fetchMeetings = useCallback(
-    (options, requestedPage, requestedLimit, requestedState) =>
+    (
+      options,
+      requestedPage,
+      requestedLimit,
+      requestedState,
+      requestedSort,
+      requestedOrder,
+    ) =>
       getMeetings(
         communityId,
         {
           page: requestedPage,
           limit: requestedLimit,
           ...(requestedState ? { state: requestedState } : {}),
+          ...(requestedSort ? { sort: requestedSort } : {}),
+          ...(requestedOrder ? { order: requestedOrder } : {}),
         },
         options,
       ),
@@ -775,12 +777,19 @@ export default function MeetingsView() {
     immediate: false,
   });
 
-  // La URL manda: cada cambio de página/límite/filtro reconsulta con
-  // cancelación de la petición anterior (useApi).
+  // La URL manda: cada cambio de página/límite/filtro/orden reconsulta con cancelación de la petición anterior (useApi).
   useEffect(() => {
     if (!communityId) return;
-    execute(page, limit, status);
-  }, [communityId, page, limit, status, execute]);
+    execute(page, limit, status, preset.sort, effectiveOrder);
+  }, [
+    communityId,
+    page,
+    limit,
+    status,
+    preset.sort,
+    effectiveOrder,
+    execute,
+  ]);
 
   /** Escribe en la URL conservando el resto de parámetros. */
   const updateParams = (patch) => {
@@ -795,21 +804,36 @@ export default function MeetingsView() {
     setSearchParams(next);
   };
 
-  const retry = () => execute(page, limit, status);
+  const retry = () => execute(page, limit, status, preset.sort, effectiveOrder);
+  /** Anula la junta confirmada y recarga la lista. */
+  const handleCancelConfirm = useCallback(async () => {
+    if (!cancelTarget) return;
+    setCancelling(true);
+    try {
+      await changeMeetingStatus(cancelTarget.id_meeting, "CANCELLED");
+      showToast({ message: "Junta anulada correctamente.", type: "success" });
+      setCancelTarget(null);
+      await execute(page, limit, status, preset.sort, effectiveOrder);
+    } catch (err) {
+      showToast({
+        message: err?.message || "No se pudo anular la junta.",
+        type: "error",
+      });
+    } finally {
+      setCancelling(false);
+    }
+  }, [cancelTarget, execute, page, limit, status, preset.sort, effectiveOrder, showToast]);
   const goToPage = (nextPage) => updateParams({ page: nextPage });
   const changeLimit = (nextLimit) =>
     updateParams({ limit: nextLimit, page: 1 });
 
-  // Píldoras de la cabecera (mockup: "Convocatoria en curso" con
-  // punto pulsante + píldora de identidad): se derivan de las
-  // juntas ya cargadas y de la membresía, nunca de datos
-  // inventados; sin datos, el header no las pinta.
-  const meetings = data?.meetings ?? [];
+  // Píldoras de la cabecera ("Convocatoria en curso" con punto pulsante + píldora de identidad): se derivan de las juntas ya cargadas y de la membresía, nunca de datos inventados; sin datos, el header no las pinta. Las fechas llegan en UTC (la API trabaja en UTC): se convierten
+  // a hora local para ver la hora realmente convocada.
+  const meetings = (data?.meetings ?? []).map(toLocalSchedule);
   const hasInProgress = meetings.some((m) => m.state === "IN_PROGRESS");
   const hasScheduled = meetings.some((m) => m.state === "SCHEDULED");
 
-  // Hero "próxima convocatoria" (mockup: SECTION 1): la junta en
-  // curso o la programada más próxima de la página cargada.
+  // Hero "próxima convocatoria" (SECTION 1): la junta en curso o la programada más próxima de la página cargada.
   const upcoming =
     (hasInProgress
       ? meetings.find((m) => m.state === "IN_PROGRESS")
@@ -871,11 +895,26 @@ export default function MeetingsView() {
             upcoming={upcoming}
             user={user}
             role={role}
+            onCancel={canCreate ? setCancelTarget : null}
             onPageChange={goToPage}
             onLimitChange={changeLimit}
+            sort={sortValue}
+            order={effectiveOrder}
+            onSortChange={(nextSort, nextOrder) =>
+              updateParams({ sort: nextSort, order: nextOrder, page: 1 })
+            }
           />
         )}
       </AsyncState>
+      <ConfirmDialog
+        open={cancelTarget !== null}
+        onClose={() => setCancelTarget(null)}
+        onConfirm={handleCancelConfirm}
+        title="Anular junta"
+        message={`Se anulará la junta «${cancelTarget?.title ?? ""}». Esta acción no se puede deshacer.`}
+        confirmLabel="Anular junta"
+        loading={cancelling}
+      />
     </section>
   );
 }

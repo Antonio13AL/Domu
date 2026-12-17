@@ -1,9 +1,4 @@
-/* ============================================================
-   AuthLayout — armazón de las pantallas de acceso
-   ------------------------------------------------------------
-   Cabecera con marca y estado, tarjeta de dos columnas
-   (formulario + panel de confianza) y footer.
-   ============================================================ */
+   /* AuthLayout — armazón de las pantallas de acceso */
 
 .auth-shell {
   display: flex;
@@ -12,9 +7,7 @@
   background-color: var(--color-background);
 }
 
-/* ------------------------------------------------------------
-   Cabecera: marca a la izquierda, indicador de estado a la derecha
-   ------------------------------------------------------------ */
+   /* Cabecera: marca a la izquierda, indicador de estado a la derecha */
 .auth-header {
   background-color: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
@@ -84,7 +77,6 @@
   animation: auth-status-pulse 2.4s ease-in-out infinite;
 }
 
-/* El pulso se desactiva con la regla global de prefers-reduced-motion */
 @keyframes auth-status-pulse {
   0%,
   100% {
@@ -97,9 +89,7 @@
   }
 }
 
-/* ------------------------------------------------------------
-   Zona central: tarjeta de dos columnas
-   ------------------------------------------------------------ */
+   /* Zona central: tarjeta de dos columnas */
 .auth-main {
   flex: 1;
   display: flex;
@@ -133,9 +123,7 @@
   padding: var(--space-xl) var(--space-lg);
 }
 
-/* ------------------------------------------------------------
-   Columna derecha: panel de confianza
-   ------------------------------------------------------------ */
+   /* Columna derecha: panel de confianza */
 .auth-aside {
   display: flex;
   flex-direction: column;
@@ -210,8 +198,6 @@
   border-top: 1px solid var(--color-border);
   font-family: var(--font-family-code);
   font-size: var(--font-size-label-sm);
-  /* A 11 px sobre `--color-surface-dim` hacen falta ≥ 4,5:1:
-     `dark-slate` ronda 9,7:1 (el `slate` quedaba en 4,34). */
   color: var(--color-text-dark-slate);
 }
 
@@ -219,9 +205,7 @@
   flex: none;
 }
 
-/* ------------------------------------------------------------
-   Tablet (≥ 768 px): más aire en los laterales
-   ------------------------------------------------------------ */
+   /* Tablet (≥ 768 px): más aire en los laterales */
 @media (min-width: 768px) {
   .auth-card__form {
     padding: var(--space-xl);
@@ -232,9 +216,7 @@
   }
 }
 
-/* ------------------------------------------------------------
-   Desktop (≥ 1024 px): rejilla de 7 + 5 columnas
-   ------------------------------------------------------------ */
+   /* Desktop (≥ 1024 px): rejilla de 7 + 5 columnas */
 @media (min-width: 1024px) {
   .auth-card {
     grid-template-columns: 7fr 5fr;
@@ -246,10 +228,7 @@
   }
 }
 
-/* ------------------------------------------------------------
-   Móvil (< 640 px): se oculta el descriptor de marca para que
-   la cabecera no desborde
-   ------------------------------------------------------------ */
+   /* Móvil (< 640 px): se oculta el descriptor de marca para que la cabecera no desborde */
 @media (max-width: 639px) {
   .auth-header__inner {
     padding-block: var(--space-md);
@@ -261,13 +240,7 @@
   }
 }
 
-/* ============================================================
-   Panel lateral de `/register` — guía de alta
-   ------------------------------------------------------------
-   Fusionado desde `RegisterPanel` (2026-12-14): el armazón
-   decide el panel con la ruta. El cromado (fondo, borde,
-   padding del `aside`) lo aporta el propio `AuthLayout`.
-   ============================================================ */
+   /* Panel lateral de `/register` — guía de alta */
 .intro {
   margin: 0 0 var(--space-lg);
   font-size: var(--font-size-body-sm);

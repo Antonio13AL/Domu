@@ -27,6 +27,9 @@ import {
   getAttendanceStatusLabel,
   getMeetingStateLabel,
   getVoteStatusLabel,
+  toLocalSchedule,
+  toUtcSchedule,
+  todayIso,
 } from "../../../utils/formatters.js";
 import { ROLES } from "../../../utils/permissions.js";
 import { validateMeetingForm } from "../../../utils/validators.js";
@@ -43,19 +46,10 @@ const MEETING_TYPES = Object.freeze([
 
 /**
  * Transiciones de estado admitidas por `PATCH /meetings/:id/status`
- * (409 en el resto): `SCHEDULED → IN_PROGRESS | CANCELLED` e
- * `IN_PROGRESS → CLOSED | CANCELLED`. Los estados terminales no
- * ofrecen acciones.
  */
 const STATE_TRANSITIONS = Object.freeze({
-  SCHEDULED: [
-    { value: "IN_PROGRESS", label: "Pasar a en curso" },
-    { value: "CANCELLED", label: "Cancelar junta" },
-  ],
-  IN_PROGRESS: [
-    { value: "CLOSED", label: "Cerrar junta" },
-    { value: "CANCELLED", label: "Cancelar junta" },
-  ],
+  SCHEDULED: [{ value: "IN_PROGRESS", label: "En curso" }],
+  IN_PROGRESS: [{ value: "COMPLETED", label: "Completada" }],
 });
 
 /** Estados de asistencia → clase del badge de ficha. */
@@ -79,14 +73,6 @@ function attendeeInitials(name, surname) {
 /**
  * Edición de una junta (`/meetings/:meetingId/edit`).
  *
- * Ruta reservada a `PRESIDENT` por `AllowedRoles` en el árbol de
- * rutas. Réplica del mockup `examples/juntaseditar.html` con los
- * endpoints reales: los datos se cargan con `GET /meetings/:id` y
- * el formulario (`EditMeetingForm`) se monta con `key` para
- * precargar el estado inicial en el `useState` lazy (sin efectos
- * de precarga). Ver la documentación del formulario para el
- * mapeo de secciones.
- *
  * @returns {JSX.Element} Detalle de edición con un único `h1`.
  */
 export default function MeetingEditView() {
@@ -108,7 +94,7 @@ export default function MeetingEditView() {
 
   return (
     <section className={styles.view} aria-labelledby="meeting-edit-title">
-      {/* Vuelta al detalle (mockup: "← Volver a Detalles de Reunión"). */}
+      {/* Vuelta al detalle ("← Volver a Detalles de Reunión"). */}
       <div>
         <Link className={styles["back-link"]} to={`/meetings/${meetingId}`}>
           ← Volver a Detalles de Reunión
@@ -129,8 +115,7 @@ export default function MeetingEditView() {
         onRetry={detail.refetch}
       >
         {(payload) => (
-          // `key` por junta: el formulario precarga su estado inicial
-          // en el `useState` lazy cada vez que llega un payload nuevo.
+          // `key` por junta: el formulario precarga su estado inicial en el `useState` lazy cada vez que llega un payload nuevo.
           <EditMeetingForm
             key={payload.meeting.id_meeting}
             meeting={payload.meeting}
@@ -142,16 +127,7 @@ export default function MeetingEditView() {
 }
 
 /**
- * Formulario de edición propiamente dicho (secciones del mockup).
- *
- * Carga votaciones (`GET /votes/meetings/:id`, cualquier miembro)
- * y asistencia (`GET …/attendance`, presidentOnly — la ruta ya
- * exige presidencia). Guarda con `PATCH /meetings/:id` y, si se
- * eligió una transición, continúa con `PATCH /meetings/:id/status`.
- * Las secciones de votaciones y asistentes son de solo lectura:
- * la API no admite vincular/desvincular votaciones ni añadir o
- * cambiar la asistencia de otros (los botones/selects de esos
- * bloques del mockup se omiten).
+ * Formulario de edición propiamente dicho (secciones).
  *
  * @param {Object} props
  * @param {object} props.meeting - Junta cargada por el padre.
@@ -163,14 +139,18 @@ function EditMeetingForm({ meeting }) {
   const { role } = useAuth();
   const showToast = useUiStore((state) => state.showToast);
 
-  const [form, setForm] = useState(() => ({
-    title: meeting.title ?? "",
-    date: meeting.date ?? "",
-    start_time: formatTime(meeting.start_time) ?? "",
-    end_time: formatTime(meeting.end_time) ?? "",
-    agenda: meeting.agenda ?? "",
-    type: meeting.type ?? "ORDINARY",
-  }));
+  const [form, setForm] = useState(() => {
+    // La junta viene en UTC: se precarga en hora local.
+    const local = toLocalSchedule(meeting);
+    return {
+      title: meeting.title ?? "",
+      date: local.date ?? "",
+      start_time: formatTime(local.start_time) ?? "",
+      end_time: formatTime(local.end_time) ?? "",
+      agenda: meeting.agenda ?? "",
+      type: meeting.type ?? "ORDINARY",
+    };
+  });
   const [fieldErrors, setFieldErrors] = useState({});
   /** Transición pendiente elegida en el select ("" = sin cambio). */
   const [nextState, setNextState] = useState("");
@@ -230,18 +210,20 @@ function EditMeetingForm({ meeting }) {
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
+    // La hora del formulario es local: el backend compara en UTC.
+    const startUtc = toUtcSchedule(form.date, form.start_time);
+    const endUtc = toUtcSchedule(form.date, form.end_time);
     const result = await update.execute({
-      date: form.date,
-      start_time: form.start_time,
-      end_time: form.end_time,
+      date: startUtc.date,
+      start_time: startUtc.time,
+      end_time: endUtc.time,
       title: form.title.trim(),
       agenda: form.agenda.trim(),
       type: form.type,
     });
     if (!result) return;
 
-    // Cambio de estado solo si se eligió una transición (el select
-    // solo ofrece las válidas para el estado actual).
+    // Cambio de estado solo si se eligió una transición (el select solo ofrece las válidas para el estado actual).
     if (nextState) {
       const statusResult = await status.execute(nextState);
       if (!statusResult) return;
@@ -254,8 +236,7 @@ function EditMeetingForm({ meeting }) {
     navigate(`/meetings/${meetingId}`);
   }
 
-  // Errores del servidor (update o status): lista de validación o
-  // mensaje genérico del ApiError.
+  // Errores del servidor (update o status): lista de validación o mensaje genérico del ApiError.
   const apiError = update.error ?? status.error;
   const serverErrors =
     apiError?.code === "VALIDATION_ERROR" &&
@@ -267,12 +248,11 @@ function EditMeetingForm({ meeting }) {
 
   const originalState = meeting.state ?? "";
   const transitions = STATE_TRANSITIONS[originalState] ?? [];
+  // Primera opción = estado actual con etiqueta pura de estado («Programada»/«En curso»/«Completada»), sin prefijos.
   const stateOptions = [
     {
       value: "",
-      label: `Estado actual: ${
-        originalState ? getMeetingStateLabel(originalState) : "—"
-      }`,
+      label: originalState ? getMeetingStateLabel(originalState) : "—",
     },
     ...transitions.map((item) => ({ value: item.value, label: item.label })),
   ];
@@ -294,8 +274,7 @@ function EditMeetingForm({ meeting }) {
         </Alert>
       ) : null}
 
-      {/* Datos de la reunión (mockup: sección con icono, cabecera
-          dividida y badge de convocatoria). */}
+                {/* Datos de la reunión (sección con icono, cabecera dividida y badge de convocatoria). */}
       <section className={styles.card}>
         <div className={styles["card-head"]}>
           <span className={styles["card-heading"]}>
@@ -331,6 +310,7 @@ function EditMeetingForm({ meeting }) {
                   {...field}
                   type="date"
                   value={form.date}
+                  min={todayIso()}
                   onChange={(event) => setField("date", event.target.value)}
                 />
               )}
@@ -408,7 +388,7 @@ function EditMeetingForm({ meeting }) {
         </div>
       </section>
 
-      {/* Orden del día (mockup: textarea de puntos). */}
+      {/* Orden del día (textarea de puntos). */}
       <section className={styles.card}>
         <div className={styles["card-head"]}>
           <span className={styles["card-heading"]}>
@@ -434,8 +414,7 @@ function EditMeetingForm({ meeting }) {
         </FormField>
       </section>
 
-      {/* Votaciones vinculadas: solo lectura (la API no admite
-          vincular/desvincular desde esta vista). */}
+                {/* Votaciones vinculadas: solo lectura (la API no admite vincular/desvincular desde esta vista). */}
       <section className={styles.card}>
         <div className={styles["card-head"]}>
           <span className={styles["card-heading"]}>
@@ -494,8 +473,7 @@ function EditMeetingForm({ meeting }) {
         </AsyncState>
       </section>
 
-      {/* Asistentes: solo lectura (la API no admite añadir ni
-          cambiar la asistencia de otros desde aquí). */}
+                {/* Asistentes: solo lectura (la API no admite añadir ni cambiar la asistencia de otros desde aquí). */}
       {role === ROLES.PRESIDENT ? (
         <section className={styles.card}>
           <div className={styles["card-head"]}>
@@ -563,8 +541,7 @@ function EditMeetingForm({ meeting }) {
         </section>
       ) : null}
 
-      {/* Pie de acciones (mockup: Cancelar outline + guardar azul
-          sobre línea divisoria). */}
+                {/* Pie de acciones (Cancelar outline + guardar azul sobre línea divisoria). */}
       <div className={styles["form-footer"]}>
         <Button
           variant="secondary"
@@ -582,7 +559,6 @@ function EditMeetingForm({ meeting }) {
 
 /**
  * Contador real de asistencia en la cabecera de la sección: total
- * de la lista y desglose por estados del backend.
  *
  * @param {Object} props
  * @param {{attendees?: object[]}|null} props.value - Payload.

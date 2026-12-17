@@ -1,11 +1,4 @@
-/* ============================================================
-   ProgressBar — barra de progreso del kit UI
-   ------------------------------------------------------------
-   Pista en fondo recesivo con relleno segmentado. El ancho de
-   cada segmento se fija en línea (0–100 ya recortado por el
-   componente); aquí solo la forma, el color y el hueco entre
-   segmentos.
-   ============================================================ */
+   /* ProgressBar — barra de progreso del kit UI */
 .track {
   display: flex;
   gap: 0.25rem;

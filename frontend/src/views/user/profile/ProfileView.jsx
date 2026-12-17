@@ -525,16 +525,13 @@ export default function ProfileView() {
         </div>
       </div>
 
-      {/* Listado y gestión de miembros: sección propia con su
-          paginación en la URL y las acciones de la presidencia. */}
+                {/* Listado y gestión de miembros: sección propia con su paginación en la URL y las acciones de la presidencia. */}
       <MembersSection />
     </section>
   );
 }
 
-/* ============================================================
-   Funciones internas de gestión de miembros
-   ============================================================ */
+   /* Funciones internas de gestión de miembros */
 
 /**
  * Celda de vivienda con edición en línea (solo presidencia).
@@ -626,7 +623,6 @@ function HousingCell({ communityId, member, onSaved }) {
 
 /**
  * Diálogo "Vincular miembro" (`POST /communities/:id/members`,
- * solo `PRESIDENT`).
  *
  * @param {Object} props
  * @param {boolean} props.open - ¿Diálogo visible?

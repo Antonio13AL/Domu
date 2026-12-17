@@ -2,14 +2,13 @@ import { useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth.jsx";
 import { useMediaQuery } from "../../hooks/useMediaQuery.jsx";
-import { selectSidebarOpen, useUiStore } from "../../stores/uiStore.js";
+import { selectSidebarOpen, selectViewTitle, useUiStore } from "../../stores/uiStore.js";
 import BurgerMenuIcon from "../../assets/menu_burger.svg?react";
 import styles from "./Topbar.module.css";
 
 /**
  * Etiquetas de ruta para las migas de pan.
- * Solo rutas existentes en el árbol de `App.jsx`; las desconocidas usan la
- * propia dirección como etiqueta.
+ *
  * @type {Record<string, string>}
  */
 const ROUTE_LABELS = Object.freeze({
@@ -20,6 +19,7 @@ const ROUTE_LABELS = Object.freeze({
 
 /**
  * Etiquetas en español de los roles del enum del backend.
+ *
  * @type {Record<string, string>}
  */
 const ROLE_LABELS = Object.freeze({
@@ -30,19 +30,6 @@ const ROLE_LABELS = Object.freeze({
 /**
  * Barra superior del área autenticada.
  *
- * Contenido (64 px, `--header-height`):
- *  - botón que alterna el cajón lateral (`aria-expanded` + `aria-controls`);
- *  - migas de pan con la ruta actual;
- *  - datos reales de la sesión (`authStore` vía `useAuth`): iniciales, nombre
- *    y rol —sin selector de roles simulado—;
- *  - enlace a «Mi perfil».
- *
- * El cierre de sesión vive en el `Sidebar` (parte inferior del panel).
- *
- * El botón del cajón solo se monta por debajo de 1024 px (`useMediaQuery`),
- * de modo que en escritorio no queda un control inútil. Al cerrarse el cajón
- * el foco vuelve a este botón.
- *
  * @returns {JSX.Element} Cabecera fija con la barra superior.
  */
 export default function Topbar() {
@@ -50,6 +37,7 @@ export default function Topbar() {
   const location = useLocation();
 
   const sidebarOpen = useUiStore(selectSidebarOpen);
+  const viewTitle = useUiStore(selectViewTitle);
   const openSidebar = useUiStore((state) => state.openSidebar);
   const closeSidebar = useUiStore((state) => state.closeSidebar);
 
@@ -73,13 +61,8 @@ export default function Topbar() {
     .toUpperCase();
   const roleLabel = user?.role ? (ROLE_LABELS[user.role] ?? null) : null;
 
-  // Migas: "Inicio" siempre; la ruta actual se añade cuando no es la raíz.
-  const crumbs = [{ label: ROUTE_LABELS["/"], to: "/" }];
-  if (location.pathname !== "/") {
-    crumbs.push({
-      label: ROUTE_LABELS[location.pathname] ?? location.pathname,
-    });
-  }
+  // Título de la vista: lo publica `useDocumentTitle` al montar la vista; si aún no hay (ruta estática), se usa la etiqueta conocida de la ruta.
+  const title = viewTitle || ROUTE_LABELS[location.pathname] || "Inicio";
 
   function handleToggle() {
     if (sidebarOpen) closeSidebar();
@@ -108,40 +91,15 @@ export default function Topbar() {
             </button>
           )}
 
-          <nav aria-label="Migas de pan" className={styles.breadcrumb}>
-            <ol className={styles["breadcrumb__list"]}>
-              {crumbs.map((crumb, index) => {
-                const isCurrent = index === crumbs.length - 1;
-                return (
-                  <li key={crumb.label} className={styles["breadcrumb__item"]}>
-                    {isCurrent ? (
-                      <span
-                        className={styles["breadcrumb__current"]}
-                        aria-current="page"
-                      >
-                        {crumb.label}
-                      </span>
-                    ) : (
-                      <Link
-                        className={styles["breadcrumb__link"]}
-                        to={crumb.to}
-                      >
-                        {crumb.label}
-                      </Link>
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
-          </nav>
+          {/* Solo el título de la vista (sin migas de pan). */}
+          <span className={styles["view-title"]} aria-current="page">
+            {title}
+          </span>
         </div>
 
         <div className={styles["topbar__end"]}>
-          <Link
-            className={styles["profile-link"]}
-            to="/profile"
-            aria-label="Mi perfil"
-          >
+          <Link className={styles["profile-link"]} to="/profile">
+                            {/* Sin `aria-label`: la regla `label-content-name-mismatch` de axe exige que el nombre accesible contenga el texto visible Y la inicial del avatar (que es `aria-hidden` para AT pero visible); el nombre se compone del propio contenido (iniciales + nombre + rol). */}
             <span className={styles.user}>
               <span className={styles["user__avatar"]} aria-hidden="true">
                 {initials}

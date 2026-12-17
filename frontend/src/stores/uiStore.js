@@ -1,16 +1,5 @@
 /**
  * Store de interfaz (`uiStore`) de Domu.
- *
- * Estado transitorio de UI: toasts globales, panel lateral y modal activo.
- * No se persiste (nada de `localStorage`): todo se resetea en cada carga
- * de la aplicación.
- *
- * Diseño deliberadamente puro y acotado:
- *  - sin temporizadores: el cierre automático de un toast lo decide quien lo
- *    renderiza usando el campo `duration`;
- *  - sin payload en `openModal`: el nombre identifica el modal y los datos
- *    necesarios viven en el componente o hook que lo abre (p. ej. `useConfirm`);
- *  - la cola de toasts está limitada a `MAX_TOASTS` para no crecer sin control.
  */
 import { create } from 'zustand';
 
@@ -34,6 +23,8 @@ export const selectSidebarOpen = (state) => state.sidebarOpen;
 
 /** Selector del modal activo (`null` si no hay ninguno). */
 export const selectActiveModal = (state) => state.activeModal;
+/** Selector del título de la vista activa (lo lee el `Topbar`). */
+export const selectViewTitle = (state) => state.viewTitle;
 
 /**
  * Store de interfaz de Domu.
@@ -47,6 +38,8 @@ export const useUiStore = create((set) => ({
   sidebarOpen: false,
   /** Identificador del modal abierto (`null` si no hay ninguno). */
   activeModal: null,
+  /** Título de la vista activa (lo publica `useDocumentTitle`; lo lee el `Topbar`). */
+  viewTitle: "",
 
   /**
    * Encola un toast y devuelve su identificador.
@@ -99,11 +92,22 @@ export const useUiStore = create((set) => ({
 
   /** Cierra el modal activo. */
   closeModal: () => set({ activeModal: null }),
+  /**
+   * Publica el título de la vista activa (para la barra superior).
+   *
+   * @param {string} [title] - Título sin el sufijo del sitio; vacío lo limpia.
+   */
+  setViewTitle: (title) => set({ viewTitle: typeof title === "string" ? title : "" }),
 }));
 
 /**
  * Resetea el store a su estado inicial (principalmente para tests).
  */
 export function resetUiStore() {
-  useUiStore.setState({ toasts: [], sidebarOpen: false, activeModal: null });
+  useUiStore.setState({
+    toasts: [],
+    sidebarOpen: false,
+    activeModal: null,
+    viewTitle: "",
+  });
 }

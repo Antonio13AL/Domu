@@ -1,9 +1,4 @@
-/* ============================================================
-   Pagination — paginación de listados (kit UI)
-   ------------------------------------------------------------
-   Resumen a la izquierda, números al centro y límite de página a
-   la derecha; se envuelve en pantallas estrechas.
-   ============================================================ */
+   /* Pagination — paginación de listados (kit UI) */
 
 .nav {
   display: flex;
@@ -50,7 +45,6 @@
   white-space: nowrap;
 }
 
-/* Ancho fijo para que el `Select` (wrapper al 100 %) no se estire. */
 .limits-control {
   width: 6.5rem;
 }

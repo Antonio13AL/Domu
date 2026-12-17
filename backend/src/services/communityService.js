@@ -12,7 +12,7 @@ import { CommunityRepository } from "../repositories/communityRepository.js";
 import { randomInt } from "node:crypto";
 
 /**
-   * Alfabeto del código generado (32 caracteres, sin caracteres ambiguos `I`, `O`, `0`, `1` para que el código pueda teclearse a mano).
+   * Alfabeto del código generado (32 caracteres, sin `I`, `O`, `0`, `1` ambiguos).
  * @type {Readonly<string>}
  */
 const INVITE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";

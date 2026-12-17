@@ -1,10 +1,4 @@
-/* ============================================================
-   Skeleton — esqueleto de carga del kit UI
-   ------------------------------------------------------------
-   Dimensiones estables por variante para evitar CLS. El pulso se
-   desactiva con `prefers-reduced-motion` (además de la regla
-   global de index.css) para no depender de ella.
-   ============================================================ */
+   /* Skeleton — esqueleto de carga del kit UI */
 
 .skeleton {
   display: block;
@@ -30,7 +24,6 @@
   border-radius: var(--radius-md);
 }
 
-/* Pila de líneas de texto (la última se acorta: `line-short`). */
 .stack {
   display: flex;
   flex-direction: column;

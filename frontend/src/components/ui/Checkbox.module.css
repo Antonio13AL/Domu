@@ -1,10 +1,4 @@
-/* ============================================================
-   Checkbox — casilla de verificación del kit UI
-   ------------------------------------------------------------
-   `appearance: none` con marca blanca en SVG embebido (data
-   URI local, sin recursos externos): 18 px, borde 1.5 px
-   `#cbd5e1` y relleno `--color-primary` al marcar
-   ============================================================ */
+   /* Checkbox — casilla de verificación del kit UI */
 
 .wrapper {
   display: inline-flex;
@@ -32,10 +26,9 @@
 .checkbox:focus-visible {
   outline: none;
   border-color: var(--color-secondary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  box-shadow: var(--focus-ring);
 }
 
-/* Marca blanca (SVG inline) sobre fondo primario al marcar. */
 .checkbox:checked {
   border-color: var(--color-primary);
   background-color: var(--color-primary);
@@ -69,8 +62,6 @@
   }
 }
 
-/* Fila casilla + etiqueta como objetivo táctil ≥ 44 px en móvil o
-   puntero grueso: la etiqueta es clicable y asocia la casilla. */
 @media (max-width: 767px), (pointer: coarse) {
   .wrapper {
     min-height: 44px;

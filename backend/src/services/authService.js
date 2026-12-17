@@ -83,9 +83,7 @@ export class AuthService {
         });
       }
 
-      // Aforo: cada vivienda admite un propietario, así que el
-      // registro no puede superar `unit_count`. `null` = aforo no
-      // informado -> sin límite.
+      // Aforo: cada vivienda admite un propietario, así que el registro no puede superar `unit_count`. `null` = aforo no informado -> sin límite.
       if (community.unit_count !== null) {
         const total = await this.#authRepository.countCommunityMembers(
           community.id_community,

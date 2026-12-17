@@ -5,10 +5,6 @@ import styles from './NotFoundView.module.css';
 /**
  * Vista `404`: ruta inexistente (comodín `*` del árbol de rutas).
  *
- * Es la vista pública de reserva del mapa de rutas de y el destino de
- * cualquier dirección que no coincida con una ruta válida.
- * Un único `h1` por vista y enlace de vuelta al inicio.
- *
  * @returns {JSX.Element} Bloque de error 404.
  */
 export default function NotFoundView() {

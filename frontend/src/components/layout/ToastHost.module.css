@@ -1,10 +1,4 @@
-/* ============================================================
-   ToastHost — pila global de toasts
-   ------------------------------------------------------------
-   Fijo en pantalla con z-index por encima de la topbar (20),
-   el cajón (40) y los superpuestos del kit (1000): el feedback
-   transitorio se ve por encima de cualquier capa.
-   ============================================================ */
+   /* ToastHost — pila global de toasts */
 
 .host {
   position: fixed;
@@ -14,8 +8,6 @@
   display: flex;
   flex-direction: column;
   width: min(24rem, calc(100vw - 2 * var(--space-lg)));
-  /* El área vacía no bloquea los clics del contenido de debajo
-     (`pointer-events` se hereda: solo `.toast` lo recupera). */
   pointer-events: none;
 }
 
@@ -25,14 +17,10 @@
   gap: var(--space-sm);
 }
 
-/* Separación entre regiones solo si la primera tiene contenido
-   (evita un hueco fantasma cuando no hay errores). */
 .region:not(:empty) + .region {
   margin-top: var(--space-sm);
 }
 
-/* Solo las tarjetas reciben puntero: pausa del auto-cierre al
-   hover/foco y botón "Cerrar". */
 .toast {
   pointer-events: auto;
 }

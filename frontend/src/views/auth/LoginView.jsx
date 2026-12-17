@@ -6,9 +6,7 @@ import { useAuth } from "../../hooks/useAuth.jsx";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle.jsx";
 import { resolveHomePath } from "../../utils/permissions.js";
 import { sanitizeInternalPath } from "../../utils/validators.js";
-// Los componentes del kit se importan ANTES de los estilos de la vista
-// para que `LoginView.module.css` se emita después y gane los conflictos
-// (p. ej. el radio del campo): el aspecto queda idéntico al anterior.
+// Los componentes del kit se importan ANTES de los estilos de la vista para que `LoginView.module.css` se emita después y gane los conflictos (p. ej. el radio del campo): el aspecto queda idéntico al anterior.
 import styles from "./LoginView.module.css";
 
 import VisibilityIcon from "../../assets/visibility.svg?react";
@@ -16,13 +14,6 @@ import VisibilityOffIcon from "../../assets/visibility_off.svg?react";
 
 /**
  * Vista de acceso (`/login`).
- *
- * Columna izquierda de la tarjeta de `AuthLayout`: etiqueta de marca, título,
- * subtítulo y formulario de correo + contraseña que delega en
- * `authStore.login` (`POST /auth/login`). El error normalizado de la API se
- * muestra en un bloque `role="alert"` vinculado a los campos con
- * `aria-describedby`. Tras el éxito vuelve a la ruta original
- * (`location.state.from`, sanitizada) o a la del rol si no la hay.
  *
  * @returns {JSX.Element} Formulario de inicio de sesión.
  */
@@ -118,7 +109,11 @@ export default function LoginView() {
               }
               onClick={() => setShowPassword((visible) => !visible)}
             >
-              {showPassword ? <VisibilityIcon /> : <VisibilityOffIcon />}
+              {showPassword ? (
+                <VisibilityIcon width={24} height={24} />
+              ) : (
+                <VisibilityOffIcon width={24} height={24} />
+              )}
             </Button>
           </div>
         </div>

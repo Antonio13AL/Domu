@@ -1,12 +1,4 @@
-/* ============================================================
-   IssueCreateView — alta de incidencia (referencia)
-   ------------------------------------------------------------
-   Cabecera con enlace de vuelta, rejilla 8/4 con el formulario
-   en tarjeta blanca (píldoras de categoría y urgencia, ubicación
-   en dos campos, evidencias y opciones) y columna de guía con
-   trazabilidad y emergencia. Los controles de formulario son los
-   del kit (`Input`, `Textarea`, `FormField`, `Button`).
-   ============================================================ */
+   /* IssueCreateView — alta de incidencia (referencia) */
 
 .view {
   display: flex;
@@ -14,9 +6,7 @@
   gap: var(--space-lg);
 }
 
-/* ------------------------------------------------------------
-   Cabecera
-   ------------------------------------------------------------ */
+   /* Cabecera */
 .header {
   display: flex;
   flex-direction: column;
@@ -56,9 +46,7 @@
   line-height: var(--line-height-body);
 }
 
-/* ------------------------------------------------------------
-   Rejilla 8/4
-   ------------------------------------------------------------ */
+   /* Rejilla 8/4 */
 .grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -72,9 +60,7 @@
   }
 }
 
-/* ------------------------------------------------------------
-   Tarjeta del formulario
-   ------------------------------------------------------------ */
+   /* Tarjeta del formulario */
 .formCard {
   display: flex;
   flex-direction: column;
@@ -111,9 +97,7 @@
   color: var(--color-text-slate);
 }
 
-/* ------------------------------------------------------------
-   Píldoras de categoría
-   ------------------------------------------------------------ */
+   /* Píldoras de categoría */
 .categoryGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -156,8 +140,6 @@
   border: 2px solid var(--color-secondary);
 }
 
-/* Radio nativo transparente: cubre la píldora para que cualquier
-   punto sea clicable y siga siendo enfocable. */
 .pillInput {
   position: absolute;
   inset: 0;
@@ -190,9 +172,7 @@
   color: var(--color-info-text);
 }
 
-/* ------------------------------------------------------------
-   Píldoras de urgencia
-   ------------------------------------------------------------ */
+   /* Píldoras de urgencia */
 .urgencyGrid {
   display: grid;
   grid-template-columns: 1fr;
@@ -248,7 +228,7 @@
 }
 
 .dot--medium {
-  background-color: var(--color-secondary);
+  background-color: var(--color-info);
 }
 
 .dot--high {
@@ -269,8 +249,6 @@
   color: var(--color-info-text);
 }
 
-/* La descripción pasa a la línea siguiente, alineada bajo el
-   título (el punto ocupa el primer hueco de la primera línea). */
 .urgencyHint {
   flex: 0 0 100%;
   padding-left: calc(0.625rem + var(--space-sm));
@@ -278,9 +256,7 @@
   color: var(--color-text-slate);
 }
 
-/* ------------------------------------------------------------
-   Ubicación, evidencias y opciones
-   ------------------------------------------------------------ */
+   /* Ubicación, evidencias y opciones */
 .locationRow {
   display: grid;
   grid-template-columns: 1fr;
@@ -384,9 +360,7 @@
   border-top: 1px solid var(--color-border);
 }
 
-/* ------------------------------------------------------------
-   Columna de guía
-   ------------------------------------------------------------ */
+   /* Columna de guía */
 .side {
   display: flex;
   flex-direction: column;
@@ -510,7 +484,7 @@
   padding: 0.5rem var(--space-md);
   font-size: var(--font-size-label);
   font-weight: var(--font-weight-semibold);
-  color: #ffffff;
+  color: var(--color-surface);
   background-color: var(--color-danger);
   border: 0;
   border-radius: var(--radius-md);

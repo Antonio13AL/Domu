@@ -1,15 +1,8 @@
-# =============================================================
-# Especificación OpenAPI de la API de Domu
-# =============================================================
+# Especificación OpenAPI de la API de Domu.
 #
-# Fuente: las 49 operaciones realmente montadas en
-# `src/routes/*.js` (los ficheros `*Routes.js` y `src/routes/index.js`).
-# Los errores siguen el formato:
-#   { "status": "error", "error": { "code", "message", "details?" } }
-# y las respuestas de éxito:
-#   { "status": "success", "data": { ... } }
-#
-# =============================================================
+# Fuente: las operaciones realmente montadas en `src/routes/*.js`.
+# Errores: { "status": "error", "error": { "code", "message", "details?" } }
+# Éxito: { "status": "success", "data": { ... } }
 
 openapi: 3.0.3
 
@@ -69,9 +62,7 @@ tags:
   - name: health
     description: Sondas públicas de liveness y readiness.
 
-# ---------------------------------------------------------------
 # Operaciones
-# ---------------------------------------------------------------
 paths:
 
   # ============================ AUTH ============================
@@ -81,9 +72,10 @@ paths:
       summary: Registro de un nuevo vecino
       operationId: register
       description: |
-        Crea la cuenta. Si el cuerpo trae `invite_code`, el usuario se
-        vincula a esa comunidad. El rate limit de registro es más
-        estricto que el global.
+        Crea la cuenta vinculada a la comunidad del `invite_code`
+        (**obligatorio**: sin él responde `400`; el backend la vincula
+        en el alta). El rate limit de registro es más estricto que
+        el global.
       security: []
       requestBody:
         required: true
@@ -904,7 +896,10 @@ paths:
         Listado paginado de reuniones de la comunidad, con filtros
         de `state` y búsqueda. Exige pertenencia activa: una
         comunidad inexistente responde 403 genérico, sin revelar si
-        existe.
+        existe. El sistema avanza las juntas por reloj en cada
+        lectura: `SCHEDULED → IN_PROGRESS` al llegar `date`+
+        `start_time` y `→ COMPLETED` al pasar `date`+`end_time`
+        (nunca toca `CANCELLED`).
       parameters:
         - { $ref: '#/components/parameters/page' }
         - { $ref: '#/components/parameters/limit' }
@@ -930,7 +925,9 @@ paths:
       description: |
         Solo `PRESIDENT`. El `number` (nº de junta) se autoasigna
         como correlativo por comunidad (no se envía); `type`
-        (`ORDINARY`/`EXTRAORDINARY`) es opcional (B6.4d).
+        (`ORDINARY`/`EXTRAORDINARY`) es opcional. La fecha
+        y la hora de inicio no pueden ser anteriores al momento
+        actual (400 si el horario ya pasó).
       requestBody:
         required: true
         content:
@@ -958,7 +955,9 @@ paths:
       description: |
         Detalle de una reunión con su acta (`minutes`). Exige
         pertenencia activa a la comunidad de la reunión: 404 si no
-        existe, 403 si es de otra comunidad.
+        existe, 403 si es de otra comunidad. Avanza la reunión por
+        reloj antes de servirla (`SCHEDULED → IN_PROGRESS` al
+        inicio; `→ COMPLETED` al fin; `CANCELLED` intacta).
       responses:
         '200':
           description: Reunión.
@@ -975,8 +974,10 @@ paths:
       operationId: updateMeeting
       description: |
         Solo `PRESIDENT`. `minutes` solo es editable cuando la
-        reunión está `CLOSED` (en `POST` se rechaza con 400).
-        `type` es editable; `number` no (B6.4d).
+        reunión está `COMPLETED` (en `POST` se rechaza con 400).
+        `type` es editable; `number` no. La fecha y hora
+        definitivas (cuerpo + fila guardada) no pueden ser
+        anteriores al momento actual.
       requestBody:
         required: true
         content:
@@ -1004,9 +1005,12 @@ paths:
       operationId: changeMeetingStatus
       description: |
         Solo `PRESIDENT`. Transiciones: `SCHEDULED → IN_PROGRESS |
-        CANCELLED` e `IN_PROGRESS → CLOSED | CANCELLED` (409 en el
-        resto). Al cerrar se cierran en cascada las votaciones
-        `OPEN` de la reunión.
+        CANCELLED` e `IN_PROGRESS → COMPLETED | CANCELLED` (409 en el
+        resto). Al completar se cierran en cascada las votaciones
+        `OPEN` de la reunión. El sistema además avanza las juntas
+        por reloj en cada lectura: `SCHEDULED → IN_PROGRESS` al
+        llegar `date`+`start_time` y `→ COMPLETED` al pasar
+        `date`+`end_time` (nunca toca `CANCELLED`).
       requestBody:
         required: true
         content:
@@ -1050,8 +1054,7 @@ paths:
       summary: Confirmación de asistencia del propio vecino
       operationId: confirmAttendance
       description: |
-        Solo `NEIGHBOR` (su propia asistencia). Asistencia binaria
-        (B6.4c): `ATTENDING` («Asistirá») o `NOT_ATTENDING`
+        Solo `NEIGHBOR` (su propia asistencia). Asistencia binaria: `ATTENDING` («Asistirá») o `NOT_ATTENDING`
         («No asistirá»); el upsert deja una única fila por
         (reunión, usuario). Queda bloqueado si la reunión está
         `CANCELLED`.
@@ -1085,7 +1088,11 @@ paths:
         Listado paginado de las votaciones de una reunión, con
         filtro de `status`. Exige pertenencia activa a la comunidad
         de la reunión: 404 si la reunión no existe, 403 si es de
-        otra comunidad.
+        otra comunidad. El sistema además avanza por reloj, en cada
+        lectura, las juntas y las votaciones que cumplan las
+        condiciones (`DRAFT → OPEN` al llegar `opens_at` o al
+        completarse la junta; `→ CLOSED` al pasar `closes_at` o al
+        cancelarse la junta).
       parameters:
         - { $ref: '#/components/parameters/page' }
         - { $ref: '#/components/parameters/limit' }
@@ -1141,7 +1148,10 @@ paths:
         Detalle de una votación (sin el recuento: ese está en
         `GET /votes/{voteId}/results`). Exige pertenencia activa a
         la comunidad de su reunión: 404 si no existe, 403 si es de
-        otra comunidad.
+        otra comunidad. Avanza por reloj, antes de servirla, las
+        juntas y votaciones pendientes (`DRAFT → OPEN` al llegar
+        `opens_at` o al completarse la junta; `→ CLOSED` al pasar
+        `closes_at` o al cancelarse la junta).
       responses:
         '200':
           description: Votación.
@@ -1211,12 +1221,14 @@ paths:
       summary: Recuento de una votación
       operationId: getVoteResults
       description: |
-        Recuento de todos (B6.4b): 1 vecino = 1 voto. Devuelve
+        Recuento de todos: 1 vecino = 1 voto. Devuelve
         `census` (miembros activos), `abstentions` (censo que no
         votó a favor ni en contra: las explícitas `NULL` más las no
         emitidas —«no vota en el límite = abstención») y `passed`
-        (a favor > 50 % del censo). **Cierre automático**: pasado
-        `closes_at` la votación se cierra sola (sin esperar al
+        (a favor > 50 % del censo). **Avance por reloj**: en cada
+        lectura el sistema pasa `DRAFT → OPEN` al llegar `opens_at`
+        o al completarse la junta, y `→ CLOSED` al pasar `closes_at`
+        o al cancelarse la junta (sin esperar al
         presidente). El `PRESIDENT` siempre; el `NEIGHBOR` solo
         cuando la votación está `CLOSED` (403 en otro caso).
       responses:
@@ -1306,7 +1318,10 @@ paths:
       summary: Alta de reserva
       operationId: createBooking
       description: |
-        Nace en `PENDING`. Reglas: sin fechas pasadas, máximo 30 días
+        Nace en `IN_PROGRESS` ("En curso"): sin paso de aprobación;
+        el sistema la pasa a `COMPLETED` al superar `end_time` y el
+        `PRESIDENT` o el autor pueden cancelarla. Reglas: sin
+        fechas pasadas, máximo 30 días
         de antelación, `start_time < end_time` y duración entre 30
         minutos y 4 horas. El solapamiento se comprueba dentro de una
         transacción con bloqueo: si la franja está ocupada responde
@@ -1341,9 +1356,9 @@ paths:
       summary: Turnos y franjas ocupadas de un espacio
       operationId: getBookingAvailability
       description: |
-        Devuelve las reservas `PENDING`/`CONFIRMED` de un espacio y
-        fecha concretos (`occupied`); `CANCELLED` y `REJECTED`
-        liberan la franja. Además genera los turnos del
+        Devuelve las reservas `IN_PROGRESS`/`COMPLETED` de un espacio y
+        fecha concretos (`occupied`); `CANCELLED`
+        libera la franja. Además genera los turnos del
         catálogo (`slots[]`) con el horario y `slot_minutes` del
         espacio —solo turnos completos, `FREE` u `OCCUPIED` según
         se solapen con `occupied`— y devuelve `slot_minutes`. El
@@ -1396,7 +1411,8 @@ paths:
       summary: Edición de reserva
       operationId: updateBooking
       description: |
-        Autor o `PRESIDENT`, solo mientras está `PENDING`. El par de
+        Autor o `PRESIDENT`, mientras la reserva esté `IN_PROGRESS`
+        y no haya empezado (`start_time` futuro). El par de
         horas se valida contra la fila guardada si el cuerpo trae una
         sola de las dos, y el solapamiento se comprueba dentro de la
         misma transacción que escribe (409 si la franja ya está
@@ -1425,8 +1441,8 @@ paths:
       description: |
         No borra la fila: las reservas son histórico, así que la
         cancelan con el mismo permiso que `PATCH .../status` (el
-        vecino, solo las suyas en `PENDING`; el `PRESIDENT`, las de
-        su comunidad).
+        vecino, solo las suyas `IN_PROGRESS` mientras no
+        hayan empezado; el `PRESIDENT`, las de su comunidad).
       responses:
         '200':
           description: Reserva cancelada.
@@ -1444,13 +1460,15 @@ paths:
       - { $ref: '#/components/parameters/bookingId' }
     patch:
       tags: [bookings]
-      summary: Confirmación, rechazo o cancelación de reserva
+      summary: Cancelación de reserva
       operationId: changeBookingStatus
       description: |
-        Solo `PRESIDENT` («Admin» en la tabla de endpoints). Estados
-        de salida: `CONFIRMED`, `CANCELLED` o `REJECTED`; `PENDING` no
-        se impone desde el cuerpo. `reviewed_by` registra quién
-        resolvió.
+        Única transición manual: `CANCELLED` ("Cancelada"). La puede
+        pedir el `PRESIDENT` (las de su comunidad, cuando quiera) o
+        el autor (las suyas, mientras no hayan empezado).
+        `COMPLETED` ("Completada") no se envía: lo asigna el
+        sistema al superar `end_time`. `reviewed_by` registra
+        quién canceló.
       requestBody:
         required: true
         content:
@@ -1476,11 +1494,16 @@ paths:
       summary: Resumen de KPIs por rol
       operationId: getDashboardSummary
       description: |
-        Cualquier miembro activo de la comunidad. El bloque `kpis`
+        Cualquier miembro activo de la comunidad. Antes de calcular
+        los KPIs el sistema avanza por reloj las juntas
+        (`SCHEDULED → IN_PROGRESS` al inicio; `→ COMPLETED` al fin)
+        y las votaciones (`DRAFT → OPEN` al llegar `opens_at` o al
+        completarse la junta; `→ CLOSED` al pasar `closes_at` o al
+        cancelarse la junta). El bloque `kpis`
         cambia según el rol:
         - `NEIGHBOR`: `open_issues` (propias), `pending_votes`,
           `next_meeting` y `next_booking`.
-        - `PRESIDENT`: además `pending_bookings`, `issues_by_status`,
+        - `PRESIDENT`: además `in_progress_bookings`, `issues_by_status`,
           `bookings_by_status`, `active_members`,
           `upcoming_meetings`, `open_votes`,
           `resolved_this_month`, `resolved_change_pct` (variación %
@@ -1541,9 +1564,7 @@ paths:
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
-# ---------------------------------------------------------------
 # Componentes
-# ---------------------------------------------------------------
 components:
 
   securitySchemes:
@@ -1844,16 +1865,16 @@ components:
 
     BookingStatus:
       type: string
-      enum: [PENDING, CONFIRMED, CANCELLED, REJECTED]
+      enum: [IN_PROGRESS, COMPLETED, CANCELLED]
 
     MeetingStatus:
       type: string
-      enum: [SCHEDULED, IN_PROGRESS, CLOSED, CANCELLED]
+      enum: [SCHEDULED, IN_PROGRESS, COMPLETED, CANCELLED]
 
     MeetingType:
       type: string
       enum: [ORDINARY, EXTRAORDINARY]
-      description: 'Tipo de convocatoria (B6.4d): ordinaria o extraordinaria.'
+      description: 'Tipo de convocatoria: ordinaria o extraordinaria.'
 
     AttendanceStatus:
       type: string
@@ -1985,7 +2006,7 @@ components:
           nullable: true
           description: >-
             Nº de junta, correlativo por comunidad, autoasignado en
-            el alta (B6.4d). `NULL` en el histórico anterior a la
+            el alta. `NULL` en el histórico anterior a la
             migración. No es editable.
         type: { $ref: '#/components/schemas/MeetingType' }
         date: { type: string, format: date }
@@ -1996,7 +2017,7 @@ components:
         minutes:
           type: string
           nullable: true
-          description: Acta; solo editable cuando la reunión está `CLOSED`.
+          description: Acta; solo editable cuando la reunión está `COMPLETED`.
         state: { $ref: '#/components/schemas/MeetingStatus' }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
@@ -2341,21 +2362,20 @@ components:
               type: integer
               minimum: 0
               description: >-
-                Miembros activos de la comunidad con derecho a voto
-                (B6.4b).
+                Miembros activos de la comunidad con derecho a voto.
             abstentions:
               type: integer
               minimum: 0
               description: >-
                 Censo que no votó a favor ni en contra: abstenciones
                 explícitas (`NULL`) más las no emitidas —«no vota en
-                el límite de tiempo = abstención» (B6.4b).
+                el límite de tiempo = abstención».
             total_responses: { type: integer, minimum: 0 }
             passed:
               type: boolean
               description: >-
                 Aprobada si los votos a favor superan el 50 % del
-                censo (mayoría absoluta; B6.4b).
+                censo (mayoría absoluta).
 
     VoteResponseEnvelope:
       type: object
@@ -2479,7 +2499,7 @@ components:
                     `NEIGHBOR`: `open_issues`, `pending_votes`,
                     `next_meeting`, `next_booking`.
                     `PRESIDENT`: esas mismas métricas de comunidad más
-                    `pending_bookings`, `issues_by_status`,
+                    `in_progress_bookings`, `issues_by_status`,
                     `bookings_by_status`, `active_members`,
                     `upcoming_meetings`, `open_votes`,
                     `resolved_this_month`, `resolved_change_pct`
@@ -2487,7 +2507,7 @@ components:
                   properties:
                     open_issues: { type: integer, minimum: 0 }
                     pending_votes: { type: integer, minimum: 0 }
-                    pending_bookings: { type: integer, minimum: 0 }
+                    in_progress_bookings: { type: integer, minimum: 0 }
                     next_meeting:
                       allOf:
                         - $ref: '#/components/schemas/BookingSummary'
@@ -2795,7 +2815,7 @@ components:
         type:
           allOf:
             - $ref: '#/components/schemas/MeetingType'
-          description: 'Tipo de convocatoria; por defecto `ORDINARY` (B6.4d).'
+          description: 'Tipo de convocatoria; por defecto `ORDINARY`.'
 
     MeetingUpdateRequest:
       type: object
@@ -2811,7 +2831,7 @@ components:
         minutes:
           type: string
           nullable: true
-          description: Solo admisible con la reunión en `CLOSED`.
+          description: Solo admisible con la reunión en `COMPLETED`.
 
     MeetingStatusRequest:
       type: object
@@ -2829,7 +2849,7 @@ components:
           type: string
           enum: [ATTENDING, NOT_ATTENDING]
           description: >-
-            Asistencia binaria (B6.4c): «Asistirá» / «No asistirá».
+            Asistencia binaria: «Asistirá» / «No asistirá».
             `PENDING` no se envía: es el estado por defecto.
 
     VoteCreateRequest:
@@ -2904,5 +2924,7 @@ components:
       properties:
         status:
           type: string
-          enum: [CONFIRMED, CANCELLED, REJECTED]
-          description: '`PENDING` no se impone desde el cuerpo.'
+          enum: [CANCELLED]
+          description: >-
+            Única transición manual. `COMPLETED` lo asigna el sistema
+            al superar `end_time`.

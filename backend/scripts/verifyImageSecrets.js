@@ -11,7 +11,7 @@
 //      subdirectorio (`**/.env`), además de `node_modules` y el
 //      resto de artefactos.
 //   2. Las rutas que el `Dockerfile` copia a la etapa `runtime`
-//      están en la lista permitida (nada entra «de rebote»).
+//      están en la lista permitida (nada entra "de rebote").
 //   3. Reconstruye el contenido de la imagen (los mismos ficheros
 //      que los `COPY`) y comprueba que:
 //        · no hay ningún fichero `.env` ni variantes;
@@ -154,7 +154,12 @@ function listRuntimeFiles() {
     const absolute = path.join(CONTEXT, relative);
     const stat = fs.statSync(absolute);
     if (stat.isDirectory()) {
-      for (const entry of fs.readdirSync(absolute).sort()) walk(path.posix.join(relative, entry));
+      for (const entry of fs.readdirSync(absolute).sort()) {
+        // Residuos AppleDouble de macOS (`._*`): sin contenido
+        // útil y a veces inaccesibles (EPERM al hacer `stat`).
+        if (entry.startsWith("._")) continue;
+        walk(path.posix.join(relative, entry));
+      }
     } else {
       files.push(relative);
     }

@@ -1,18 +1,8 @@
--- ==============================================================
--- 005_issue_updates.sql
--- Historial de actualizaciones de una incidencia:
---
---   · Cada fila es un comentario/actualización de la vista de
---     incidencias ("Escribir una actualización o instrucción
---     oficial...").
---   · El historial es de solo inserción: la API no lo edita ni lo
---     borra.
---   · `ON DELETE CASCADE` sobre `issues`: al eliminar la incidencia
---     (presidente) su historial desaparece con ella. El autor de la
---     actualización se protege con `RESTRICT`.
---   · `comment` entre comillas invertidas por prudencia (colisión
---     con la sintaxis `COMMENT` de MySQL).
--- ==============================================================
+-- Migración 005_issue_updates.sql — Historial de actualizaciones de una incidencia:
+--   · Cada fila es un comentario/actualización de la vista de incidencias ("Escribir una actualización o instrucción oficial...").
+--   · El historial es de solo inserción: la API no lo edita ni lo borra.
+--   · `ON DELETE CASCADE` sobre `issues`: al eliminar la incidencia (presidente) su historial desaparece con ella. El autor de la actualización se protege con `RESTRICT`.
+--   · `comment` entre comillas invertidas por prudencia (colisión con la sintaxis `COMMENT` de MySQL).
 
 CREATE TABLE issue_updates (
   id_issue_update  BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,

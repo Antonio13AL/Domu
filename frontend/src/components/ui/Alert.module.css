@@ -1,9 +1,4 @@
-/* ============================================================
-   Alert — aviso en línea del kit UI
-   ------------------------------------------------------------
-   Fondos/bordes/textos de los pares semánticos de index.css.
-   Icono + texto: el estado no depende del color (WCAG 1.4.1).
-   ============================================================ */
+   /* Alert — aviso en línea del kit UI */
 
 .alert {
   display: flex;
@@ -37,9 +32,7 @@
   color: inherit;
 }
 
-/* ------------------------------------------------------------
-   Variantes semánticas
-   ------------------------------------------------------------ */
+   /* Variantes semánticas */
 .variant-success {
   background-color: var(--color-success-bg);
   border-color: var(--color-success-border);

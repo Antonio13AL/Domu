@@ -3,15 +3,10 @@ import { createPortal } from 'react-dom';
 import { useFocusTrap } from '../../hooks/useFocusTrap.js';
 import IconButton from './IconButton.jsx';
 import styles from './Drawer.module.css';
+import CloseIcon from "../../assets/close_outline.svg?react";
 
 /**
  * Drawer del kit de UI (panel lateral accesible).
- *
- * Mismo contrato que `Modal` pero anclado a un lateral: `role="dialog"`
- * con `aria-modal`, título asociado y toda la lógica de accesibilidad
- * delegada en `useFocusTrap` (trampa de foco, `Escape`, clic en el
- * scrim, restauración del foco y bloqueo de scroll).
- *
  *
  * @param {Object} props
  * @param {boolean} props.open - ¿Panel visible?
@@ -74,19 +69,7 @@ export default function Drawer({
             {title}
           </Heading>
           <IconButton label={closeLabel} variant="ghost" onClick={onClose}>
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.75"
-              strokeLinecap="round"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
+            <CloseIcon width={20} height={20} />
           </IconButton>
         </div>
 

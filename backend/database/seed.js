@@ -1,19 +1,6 @@
-// =============================================================
-// Seed de datos de demostración
-// Uso:
-//   npm run db:seed
+// Seed de datos de demostración (idempotente por clave natural).
 //
-// Qué hace:
-//   1. Comprueba que el esquema ya está migrado (`npm run db:migrate`).
-//   2. Hashea las dos contraseñas de demo con bcrypt (coste 12).
-//   3. Inserta dentro de una transacción los datos:
-//      2 comunidades, 1 presidente y 6 vecinos, 8 incidencias,
-//      2 reuniones con asistencia, 3 votaciones con respuestas y
-//      6 reservas.
-//   4. Cada fila se localiza por su clave natural antes de insertar,
-//      por lo que una segunda ejecución no duplica nada y un seed
-//      interrumpido a mitad se completa en la siguiente pasada.
-// =============================================================
+// Uso: npm run db:seed
 
 // Importación de la librería bcrypt para el hashing seguro de contraseñas
 import bcrypt from "bcryptjs";
@@ -233,7 +220,7 @@ const MEETINGS = [
     title: "Asamblea ordinaria de octubre",
     agenda: "Aprobación del presupuesto de limpieza y revisión del contrato de mantenimiento.",
     minutes: "Se aprueba el presupuesto de limpieza por mayoría. Se revisará el contrato en la próxima asamblea.",
-    state: "CLOSED",
+    state: "COMPLETED",
     number: 1,
     type: "ORDINARY",
   },
@@ -396,7 +383,7 @@ const BOOKINGS = [
     bookingDate: "2026-11-14",
     startTime: "10:00:00",
     endTime: "13:00:00",
-    status: "CONFIRMED",
+    status: "IN_PROGRESS",
     notes: "Cumpleaños familiar.",
     reviewedBy: "admin",
     reviewedAt: "2026-11-02 09:00:00",
@@ -408,7 +395,7 @@ const BOOKINGS = [
     bookingDate: "2026-11-15",
     startTime: "12:00:00",
     endTime: "15:00:00",
-    status: "PENDING",
+    status: "IN_PROGRESS",
     notes: null,
     reviewedBy: null,
     reviewedAt: null,
@@ -420,7 +407,7 @@ const BOOKINGS = [
     bookingDate: "2026-11-21",
     startTime: "16:00:00",
     endTime: "18:00:00",
-    status: "CONFIRMED",
+    status: "IN_PROGRESS",
     notes: "Clase de natación.",
     reviewedBy: "admin",
     reviewedAt: "2026-11-03 17:30:00",
@@ -432,7 +419,7 @@ const BOOKINGS = [
     bookingDate: "2026-11-22",
     startTime: "11:00:00",
     endTime: "13:00:00",
-    status: "REJECTED",
+    status: "CANCELLED",
     notes: "Supera las 4 horas permitidas.",
     reviewedBy: "admin",
     reviewedAt: "2026-11-04 10:15:00",
@@ -444,7 +431,7 @@ const BOOKINGS = [
     bookingDate: "2026-11-28",
     startTime: "09:00:00",
     endTime: "12:00:00",
-    status: "PENDING",
+    status: "IN_PROGRESS",
     notes: null,
     reviewedBy: null,
     reviewedAt: null,
@@ -469,11 +456,34 @@ const BOOKINGS = [
 let createdCount = 0;  // Cuenta registros insertados en esta ejecución
 let existingCount = 0; // Cuenta registros que ya existían previamente
 
-/**
- * Función ensureRow:
- * Busca si el registro ya existe usando sus columnas naturales (`lookupColumns`).
- * Si existe, retorna su ID existente. Si no, lo inserta y retorna el nuevo ID.
- */
+// Relaciones internas de los listados de demo: comunidad de cada
+// usuario, comunidad de cada junta y junta de cada votación. Se
+// derivan de los propios arrays para validarlas sin tocar la BD.
+const USER_COMMUNITY = Object.fromEntries(USERS.map((user) => [user.id, user.community]));
+const MEETING_COMMUNITY = Object.fromEntries(MEETINGS.map((meeting) => [meeting.id, meeting.community]));
+const VOTE_MEETING = Object.fromEntries(VOTES.map((vote) => [vote.id, vote.meeting]));
+
+/** Resolver una referencia del seed; lanza `SEED_REFERENCE_MISSING` si no existe. */
+function resolveRef(map, key, label) {
+  const value = map[key];
+  if (value === undefined || value === null) {
+    const error = new Error(`Referencia inexistente en el seed: ${label} → "${key}".`);
+    error.code = "SEED_REFERENCE_MISSING";
+    throw error;
+  }
+  return value;
+}
+
+/** Garantizar una relación entre entidades; lanza `SEED_RELATION_BROKEN`. */
+function assertRelation(condition, message) {
+  if (!condition) {
+    const error = new Error(message);
+    error.code = "SEED_RELATION_BROKEN";
+    throw error;
+  }
+}
+
+/** Insertar por clave natural: si la fila ya existe, devuelve su ID. */
 async function ensureRow(connection, table, primaryKey, lookupColumns, data) {
   // Construye la cláusula WHERE dinámicamente según las columnas de búsqueda natural
   const where = lookupColumns.map((column) => `\`${column}\` = ?`).join(" AND ");
@@ -506,10 +516,7 @@ async function ensureRow(connection, table, primaryKey, lookupColumns, data) {
   return result.insertId;
 }
 
-/** 
- * Ejecuta una tarea o fase específica y muestra por consola un resumen 
- * de las filas nuevas añadidas y las ya existentes.
- */
+/** Ejecutar una fase del seed y resumir filas creadas y existentes. */
 async function runPhase(label, task) {
   const beforeCreated = createdCount;
   const beforeExisting = existingCount;
@@ -521,10 +528,7 @@ async function runPhase(label, task) {
   return result;
 }
 
-/** 
- * Comprueba que la base de datos contenga las tablas del esquema principal 
- * antes de intentar insertar datos de prueba.
- */
+/** Comprobar que el esquema está migrado antes de insertar datos. */
 async function assertSchemaReady(connection) {
   const [rows] = await connection.query(
     "SELECT COUNT(*) AS tableCount FROM information_schema.tables " +
@@ -550,7 +554,7 @@ async function seedCommunities(connection) {
   const communityIds = {};
 
   for (const community of COMMUNITIES) {
-    communityIds[community.id] = await ensureRow(
+    const id = await ensureRow(
       connection,
       "communities",
       "id_community",
@@ -565,6 +569,11 @@ async function seedCommunities(connection) {
         is_active: 1,
       },
     );
+    assertRelation(
+      Number.isInteger(id) && id > 0,
+      `No se pudo resolver la comunidad "${community.name}".`,
+    );
+    communityIds[community.id] = id;
   }
 
   return communityIds; // Retorna un mapa con los IDs reales generados
@@ -575,6 +584,11 @@ async function seedUsers(connection, communityIds, passwordHashes) {
   const userIds = {};
 
   for (const user of USERS) {
+    const idCommunity = resolveRef(
+      communityIds,
+      user.community,
+      `comunidad de ${user.email}`,
+    );
     userIds[user.id] = await ensureRow(connection, "users", "id_user", ["email"], {
       name: user.name,
       surname: user.surname,
@@ -582,7 +596,7 @@ async function seedUsers(connection, communityIds, passwordHashes) {
       password: passwordHashes[user.password], // Contraseña ya hasheada con bcrypt
       phone: user.phone,
       role: user.role,
-      id_community: communityIds[user.community],
+      id_community: idCommunity,
       housing: user.housing,
       is_active: 1,
     });
@@ -594,9 +608,23 @@ async function seedUsers(connection, communityIds, passwordHashes) {
 // Inserta las incidencias o averías reportadas
 async function seedIssues(connection, communityIds, userIds) {
   for (const issue of ISSUES) {
+    const idCommunity = resolveRef(
+      communityIds,
+      issue.community,
+      `comunidad de la incidencia "${issue.title}"`,
+    );
+    const idUser = resolveRef(
+      userIds,
+      issue.author,
+      `autor de la incidencia "${issue.title}"`,
+    );
+    assertRelation(
+      USER_COMMUNITY[issue.author] === issue.community,
+      `El autor "${issue.author}" no pertenece a la comunidad "${issue.community}" de la incidencia "${issue.title}".`,
+    );
     await ensureRow(connection, "issues", "id_issue", ["id_community", "title"], {
-      id_community: communityIds[issue.community],
-      id_user: userIds[issue.author],
+      id_community: idCommunity,
+      id_user: idUser,
       title: issue.title,
       description: issue.description,
       category: issue.category,
@@ -612,13 +640,18 @@ async function seedMeetings(connection, communityIds) {
   const meetingIds = {};
 
   for (const meeting of MEETINGS) {
+    const idCommunity = resolveRef(
+      communityIds,
+      meeting.community,
+      `comunidad de la junta "${meeting.title}"`,
+    );
     meetingIds[meeting.id] = await ensureRow(
       connection,
       "meetings",
       "id_meeting",
       ["id_community", "date", "start_time"],
       {
-        id_community: communityIds[meeting.community],
+        id_community: idCommunity,
         number: meeting.number,
         type: meeting.type,
         date: meeting.date,
@@ -638,9 +671,19 @@ async function seedMeetings(connection, communityIds) {
 // Registra la asistencia de los usuarios a las reuniones.
 async function seedAttendees(connection, meetingIds, userIds) {
   for (const attendee of ATTENDEES) {
+    const idMeeting = resolveRef(
+      meetingIds,
+      attendee.meeting,
+      `junta de la asistencia de ${attendee.user}`,
+    );
+    const idUser = resolveRef(userIds, attendee.user, `asistente ${attendee.user}`);
+    assertRelation(
+      MEETING_COMMUNITY[attendee.meeting] === USER_COMMUNITY[attendee.user],
+      `El asistente "${attendee.user}" no pertenece a la comunidad de la junta "${attendee.meeting}".`,
+    );
     await ensureRow(connection, "meeting_attendees", "id_meet_atte", ["id_meeting", "id_user"], {
-      id_meeting: meetingIds[attendee.meeting],
-      id_user: userIds[attendee.user],
+      id_meeting: idMeeting,
+      id_user: idUser,
       attendance_status: attendee.status,
       confirmed_at: attendee.confirmedAt,
     });
@@ -652,9 +695,19 @@ async function seedVotes(connection, meetingIds, userIds) {
   const voteIds = {};
 
   for (const vote of VOTES) {
+    const idMeeting = resolveRef(meetingIds, vote.meeting, `junta de la votación "${vote.title}"`);
+    const createdBy = resolveRef(
+      userIds,
+      vote.createdBy,
+      `creador de la votación "${vote.title}"`,
+    );
+    assertRelation(
+      MEETING_COMMUNITY[vote.meeting] === USER_COMMUNITY[vote.createdBy],
+      `El creador "${vote.createdBy}" no pertenece a la comunidad de la junta de "${vote.title}".`,
+    );
     voteIds[vote.id] = await ensureRow(connection, "votes", "id_vote", ["id_meeting", "title"], {
-      id_meeting: meetingIds[vote.meeting],
-      created_by: userIds[vote.createdBy],
+      id_meeting: idMeeting,
+      created_by: createdBy,
       title: vote.title,
       description: vote.description,
       status: vote.status,
@@ -669,9 +722,15 @@ async function seedVotes(connection, meetingIds, userIds) {
 // Inserta los votos individuales emitidos por los vecinos
 async function seedVoteResponses(connection, voteIds, userIds) {
   for (const response of VOTE_RESPONSES) {
+    const idVote = resolveRef(voteIds, response.vote, `votación de la respuesta`);
+    const idUser = resolveRef(userIds, response.user, `votante ${response.user}`);
+    assertRelation(
+      USER_COMMUNITY[response.user] === MEETING_COMMUNITY[VOTE_MEETING[response.vote]],
+      `El votante "${response.user}" no pertenece a la comunidad de la junta de "${response.vote}".`,
+    );
     await ensureRow(connection, "vote_responses", "id_vot_res", ["id_vote", "id_user"], {
-      id_vote: voteIds[response.vote],
-      id_user: userIds[response.user],
+      id_vote: idVote,
+      id_user: idUser,
       vote_option: response.option,
     });
   }
@@ -685,13 +744,18 @@ async function seedSpaces(connection, communityIds) {
 
   for (const space of SPACES) {
     const key = `${space.community}:${space.name}`;
+    const idCommunity = resolveRef(
+      communityIds,
+      space.community,
+      `comunidad del espacio "${space.name}"`,
+    );
     spaceIds[key] = await ensureRow(
       connection,
       "spaces",
       "id_space",
       ["id_community", "name"], // Clave natural: nombre único por comunidad
       {
-        id_community: communityIds[space.community],
+        id_community: idCommunity,
         name: space.name,
         capacity: space.capacity,
         equipment: space.equipment,
@@ -712,21 +776,48 @@ async function seedSpaces(connection, communityIds) {
 // Inserta las reservas de espacios comunes solicitadas
 async function seedBookings(connection, communityIds, userIds) {
   for (const booking of BOOKINGS) {
+    const idCommunity = resolveRef(
+      communityIds,
+      booking.community,
+      `comunidad de la reserva del ${booking.bookingDate}`,
+    );
+    const idUser = resolveRef(userIds, booking.user, `autor de la reserva del ${booking.bookingDate}`);
+    const reviewedBy = booking.reviewedBy
+      ? resolveRef(userIds, booking.reviewedBy, `revisor de la reserva del ${booking.bookingDate}`)
+      : null;
+
+    assertRelation(
+      USER_COMMUNITY[booking.user] === booking.community,
+      `El autor "${booking.user}" no pertenece a la comunidad "${booking.community}" de su reserva.`,
+    );
+    assertRelation(
+      SPACES.some(
+        (space) => space.community === booking.community && space.name === booking.spaceName,
+      ),
+      `El espacio "${booking.spaceName}" no está en el catálogo de la comunidad "${booking.community}".`,
+    );
+    if (reviewedBy !== null) {
+      assertRelation(
+        USER_COMMUNITY[booking.reviewedBy] === booking.community,
+        `El revisor "${booking.reviewedBy}" no pertenece a la comunidad de la reserva.`,
+      );
+    }
+
     await ensureRow(
       connection,
       "bookings",
       "id_booking",
       ["id_community", "id_user", "booking_date", "start_time"],
       {
-        id_community: communityIds[booking.community],
-        id_user: userIds[booking.user],
+        id_community: idCommunity,
+        id_user: idUser,
         space_name: booking.spaceName,
         booking_date: booking.bookingDate,
         start_time: booking.startTime,
         end_time: booking.endTime,
         status: booking.status,
         notes: booking.notes,
-        reviewed_by: booking.reviewedBy ? userIds[booking.reviewedBy] : null,
+        reviewed_by: reviewedBy,
         reviewed_at: booking.reviewedAt,
       },
     );

@@ -1,9 +1,4 @@
-/* ============================================================
-   ConfirmDialog — alertdialog de confirmación (kit UI)
-   ------------------------------------------------------------
-   Solo el párrafo del mensaje; el resto (cabecera, pie y botones)
-   lo aporta `Modal` y el kit.
-   ============================================================ */
+   /* ConfirmDialog — alertdialog de confirmación (kit UI) */
 
 .message {
   margin: 0;

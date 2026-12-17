@@ -1,23 +1,6 @@
-// =============================================================
-// Reset de la base de datos de pruebas (`DB_TEST_NAME`)
-// =============================================================
+// Reset de la base de datos de pruebas (`DB_TEST_NAME`).
 //
-// Uso:
-//   npm run db:test:reset
-//
-// Qué hace:
-//   1. Valida el destino: `DB_TEST_NAME` obligatoria, identificador
-//      SQL seguro y distinto de `DB_NAME` (nunca se borra la BD de
-//      desarrollo). Aborta también si `NODE_ENV=production`.
-//   2. Abre una conexión al servidor SIN base de datos seleccionada
-//      (el destino todavía puede no existir) y ejecuta
-//      `DROP DATABASE IF EXISTS` + `CREATE DATABASE` con el charset
-//      del proyecto (`utf8mb4` / `utf8mb4_0900_ai_ci`).
-//   3. Apunta el pool de la aplicación a la BD de pruebas y aplica
-//      las migraciones con el runner compartido (`runMigrations`).
-//   4. Cierra el pool y resume el resultado.
-//
-// =============================================================
+// Uso: npm run db:test:reset
 
 import dotenv from "dotenv";
 import mysql from "mysql2/promise";
@@ -31,14 +14,9 @@ dotenv.config({ quiet: true });
 const VALID_DATABASE_NAME = /^[A-Za-z0-9_]{1,64}$/;
 
 /**
- * -----------------------------------------------------------------
- * Función: resolveTargetDatabase
- * Propósito: valida la variable `DB_TEST_NAME` antes de tocar nada.
- * Lanza errores con código (`PRODUCTION_RESET_BLOCKED`,
- * `MISSING_ENV_VARS`, `INVALID_ENV_VAR`, `UNSAFE_TARGET`) para que el
- * mensaje de consola indique la causa sin stack trace.
+ * Validar `DB_TEST_NAME` (errores con código; nunca la BD de producción).
  * @returns {string} Nombre de la base de datos de pruebas.
- * -----------------------------------------------------------------
+ * 
  */
 function resolveTargetDatabase() {
   if (process.env.NODE_ENV === "production") {
@@ -82,14 +60,10 @@ function resolveTargetDatabase() {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: recreateDatabase
- * Propósito: elimina (si existe) y vuelve a crear la base de datos de
- * pruebas con el charset del proyecto. Usa una conexión de nivel
- * servidor, sin base seleccionada, porque el destino puede no existir.
+ * Recrear la BD de pruebas con el charset del proyecto (conexión sin BD).
  * @param {object} poolOptions - Opciones del pool (`src/config/database.js`).
  * @param {string} target - Nombre ya validado de la BD de pruebas.
- * -----------------------------------------------------------------
+ * 
  */
 async function recreateDatabase(poolOptions, target) {
   // Copia de las opciones del pool sin la base de datos seleccionada.
@@ -111,13 +85,10 @@ async function recreateDatabase(poolOptions, target) {
 }
 
 /**
- * -----------------------------------------------------------------
- * Función: printSummary
- * Propósito: comprueba el resultado del reset consultando
- * `information_schema` y `schema_migrations`, y lo resume en consola.
+ * Resumir el reset desde `information_schema` y `schema_migrations`.
  * @param {object} pool - Pool de la aplicación apuntando a la BD de pruebas.
  * @param {string} target - Nombre de la BD de pruebas recreada.
- * -----------------------------------------------------------------
+ * 
  */
 async function printSummary(pool, target) {
   const [tables] = await pool.query(

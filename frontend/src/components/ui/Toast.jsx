@@ -1,64 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
 import IconButton from './IconButton.jsx';
 import styles from './Toast.module.css';
+import SuccessIcon from "../../assets/success.svg?react";
+import ErrorIcon from "../../assets/error.svg?react";
+import WarningIcon from "../../assets/warning.svg?react";
+import InfoIcon from "../../assets/info.svg?react";
+import CloseIcon from "../../assets/close.svg?react";
 
 /**
  * Iconos SVG por tipo (decorativos: el texto ya nombra el estado).
- * Mismos trazados que `Alert` para que la semántica visual coincida.
+ *
  * @type {Record<string, JSX.Element>}
  */
 const VARIANT_ICONS = Object.freeze({
   success: (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d="M10.6,16.6l7.05-7.05l-1.4-1.4L10.6,13.8L7.75,10.95l-1.4,1.4L10.6,16.6ZM12,22q-2.07,0-3.9-0.79q-1.82-0.79-3.17-2.14Q3.58,17.73 2.79,15.9T2,12Q2,9.92 2.79,8.1Q3.58,6.27 4.93,4.93Q6.28,3.57 8.1,2.79Q9.93,2 12,2t3.9,0.79t3.17,2.14q1.35,1.35 2.14,3.17Q22,9.92 22,12t-0.79,3.9t-2.14,3.17q-1.35,1.35-3.17,2.14T12,22Zm0-2q3.35,0 5.68-2.32T20,12T17.68,6.32T12,4T6.33,6.32T4,12t2.33,5.68T12,20Zm0-8Z" />
-    </svg>
+    <SuccessIcon width={20} height={20} />
   ),
   error: (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d="M8.4,17L12,13.4L15.6,17L17,15.6L13.4,12L17,8.4L15.6,7L12,10.6L8.4,7L7,8.4L10.6,12L7,15.6L8.4,17ZM12,22q-2.07,0-3.9-0.79q-1.82-0.79-3.17-2.14Q3.58,17.73 2.79,15.9T2,12Q2,9.92 2.79,8.1Q3.58,6.27 4.93,4.93Q6.28,3.57 8.1,2.79Q9.93,2 12,2t3.9,0.79t3.17,2.14q1.35,1.35 2.14,3.17Q22,9.92 22,12t-0.79,3.9t-2.14,3.17q-1.35,1.35-3.17,2.14T12,22Zm0-2q3.35,0 5.68-2.32T20,12T17.68,6.32T12,4T6.33,6.32T4,12t2.33,5.68T12,20Zm0-8Z" />
-    </svg>
+    <ErrorIcon width={20} height={20} />
   ),
   warning: (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d="M1,21L12,2L23,21H1Zm3.45-2h15.1L12,6L4.45,19Zm8.26-1.29Q13,17.43 13,17t-0.29-0.71T12,16t-0.71,0.29T11,17t0.29,0.71T12,18t0.71-0.29ZM11,15h2V10H11v5Zm1-2.5Z" />
-    </svg>
+    <WarningIcon width={20} height={20} />
   ),
   info: (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d="M11,17h2V11H11v6Zm1.71-8.29Q13,8.42 13,8q0-0.43-0.29-0.71T12,7T11.29,7.29T11,8q0,0.42 0.29,0.71T12,9t0.71-0.29ZM12,22q-2.07,0-3.9-0.79q-1.82-0.79-3.17-2.14Q3.58,17.73 2.79,15.9T2,12Q2,9.92 2.79,8.1Q3.58,6.27 4.93,4.93Q6.28,3.57 8.1,2.79Q9.93,2 12,2t3.9,0.79t3.17,2.14q1.35,1.35 2.14,3.17Q22,9.92 22,12t-0.79,3.9t-2.14,3.17q-1.35,1.35-3.17,2.14T12,22Zm0-2q3.35,0 5.68-2.32T20,12T17.68,6.32T12,4T6.33,6.32T4,12t2.33,5.68T12,20Zm0-8Z" />
-    </svg>
+    <InfoIcon width={20} height={20} />
   ),
 });
 
@@ -68,15 +33,11 @@ const VARIANT_ALIASES = Object.freeze({ danger: 'error' });
 /**
  * Aviso transitorio (toast) del kit de UI.
  *
- *
  * @param {Object} props
- * @param {'success'|'error'|'warning'|'info'} [props.type='info'] - Tipo
- *   semántico (`danger` se acepta como alias de `error`).
- * @param {string} props.message - Mensaje en español (obligatorio; sin
- *   contenido no se renderiza nada).
+ * @param {'success'|'error'|'warning'|'info'} [props.type='info'] - Tipo semántico (`danger` se acepta como alias de `error`).
+ * @param {string} props.message - Mensaje en español (obligatorio; sin contenido no se renderiza nada).
  * @param {import('react').ReactNode} [props.title] - Frase introductoria.
- * @param {number} [props.duration=5000] - Milisegundos de auto-cierre
- *   (`0` lo desactiva).
+ * @param {number} [props.duration=5000] - Milisegundos de auto-cierre (`0` lo desactiva).
  * @param {() => void} [props.onClose] - Cierra el toast (botón y timer).
  * @param {'alert'|'status'|'none'} [props.role] - Fuerza el rol ARIA.
  * @param {string} [props.className] - Clase adicional para maquetación.
@@ -108,8 +69,7 @@ export default function Toast({
   const resolvedType = VARIANT_ALIASES[type] ?? type;
   const autoDismiss = Number(duration) > 0 && typeof onClose === 'function';
 
-  // Temporizador de cierre: al pausar (puntero/foco) se conserva lo que
-  // quede del tiempo; al reanudar se vuelve a programar con ese restante.
+  // Temporizador de cierre: al pausar (puntero/foco) se conserva lo que quede del tiempo; al reanudar se vuelve a programar con ese restante.
   useEffect(() => {
     if (!autoDismiss || paused) return undefined;
 
@@ -168,17 +128,7 @@ export default function Toast({
           className={styles.close}
           onClick={onClose}
         >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z" />
-          </svg>
+          <CloseIcon width={18} height={18} />
         </IconButton>
       ) : null}
     </div>

@@ -22,7 +22,7 @@ export class AuthRepository {
   }
 
   /**
-   * Recuperar un usuario por correo (login, comprobación de duplicado en registro, cambio de contraseña y edición de perfil — excluyendo la propia cuenta).
+   * Recuperar usuario por correo (login, duplicados, contraseña y perfil; excluye la propia).
    * @param {string} email - Correo normalizado en minúsculas.
    * @param {null | number} excludeId - Cuenta a excluir para no
    *   detectarse a sí misma como duplicado.
@@ -47,9 +47,7 @@ export class AuthRepository {
    * @returns {Promise<null | object>} Fila con `user_*`/`community_*`.
    */
   async findProfile(userId) {
-    // Alias prefijados: en un LEFT JOIN ambas tablas tienen
-    // `id_community` y mysql2 pisaría un valor con otro si no se
-    // distinguen.
+    // Alias prefijados: en un LEFT JOIN ambas tablas tienen `id_community` y mysql2 pisaría un valor con otro si no se distinguen.
     const query = `
       SELECT u.id_user, u.name, u.surname, u.email, u.phone, u.role,
              u.id_community, u.housing, u.is_active,
@@ -85,7 +83,7 @@ export class AuthRepository {
   }
 
   /**
-   * Su propósito: contar los miembros vinculados a una comunidad para aplicar el aforo `unit_count` en el registro con invite.
+   * Contar miembros vinculados para el aforo `unit_count` del registro con invite.
    * @param {number} communityId - Comunidad.
    * @returns {Promise<number>} Número de miembros.
    */

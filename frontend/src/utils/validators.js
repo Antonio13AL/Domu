@@ -1,15 +1,5 @@
 /**
  * Validadores y normalizadores de valores sin dependencia de la UI.
- *
- * Se usa desde las guardas de rutas (`ProtectedRoute`) para decidir a dónde
- * puede navegar la aplicación después de un inicio de sesión, de modo que un
- * parámetro manipulado nunca convierta la redirección en un destino externo.
- * También valida el formulario de incidencias en cliente (alta y edición),
- * con las mismas reglas que el backend.
- *
- * También agrupa la validación de formularios del cliente, con las mismas
- * restricciones y mensajes que el backend (regla del proyecto: las reglas de
- * validación viven aquí, no en las vistas).
  */
 
 import { addDaysIso, todayIso } from "./formatters.js";
@@ -24,9 +14,6 @@ const MEETING_TITLE_MAX_LENGTH = 200;
 
 /**
  * Comprueba una fecha calendario real con formato `YYYY-MM-DD`.
- *
- * Valida el mes y el día contra el calendario (rechaza `2026-02-30`),
- * igual que `normalizeDate` del backend.
  *
  * @param {unknown} value - Candidato a fecha.
  * @returns {boolean} `true` si es una fecha válida.
@@ -47,9 +34,6 @@ function isCalendarDate(value) {
 /**
  * Comprueba una hora con formato `HH:mm` o `HH:mm:ss` y rangos válidos.
  *
- * Espejo de `normalizeTime` del backend: rechaza horas > 23, minutos
- * > 59 y segundos > 59.
- *
  * @param {unknown} value - Candidato a hora.
  * @returns {boolean} `true` si es una hora válida.
  */
@@ -59,8 +43,7 @@ function isClockTime(value) {
   if (!match) return false;
   const hours = Number(match[1]);
   const minutes = Number(match[2]);
-  // `match[3]` es `undefined` en `HH:mm`: convertirlo con `Number`
-  // daría `NaN` y `NaN ?? 0` no es `0` (?? solo cubre null/undefined).
+  // `match[3]` es `undefined` en `HH:mm`: convertirlo con `Number` daría `NaN` y `NaN ?? 0` no es `0` (?? solo cubre null/undefined).
   const seconds = match[3] === undefined ? 0 : Number(match[3]);
   return hours <= 23 && minutes <= 59 && seconds <= 59;
 }
@@ -78,10 +61,6 @@ function toSeconds(value) {
 
 /**
  * Valida el formulario de creación de reunión con las mismas reglas
- * y mensajes que `MeetingModel.validateMeetingCreate` del backend.
- *
- * `agenda` no se valida aquí: es opcional y su límite de longitud
- * lo impone el propio control (`maxLength` en el `Textarea`).
  *
  * @param {Object} [form] - Valores del formulario.
  * @param {string} [form.title] - Título (obligatorio, ≤ 200 tras recortar).
@@ -107,6 +86,19 @@ export function validateMeetingForm({
 
   if (!isCalendarDate(date)) {
     errors.date = "La fecha debe ser una fecha válida con formato YYYY-MM-DD.";
+  } else if (isClockTime(start_time)) {
+    // Horario ya iniciado (espejo del backend): fecha anterior a hoy o de hoy con la hora de inicio igual o anterior a la actual.
+    const today = todayIso();
+    const now = new Date();
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    const startMinutes = Math.floor(toSeconds(start_time) / 60);
+    if (
+      date < today ||
+      (date === today && startMinutes <= nowMinutes)
+    ) {
+      errors.date =
+        "La junta no puede programarse en un horario pasado: elige una fecha y hora posteriores a la actual.";
+    }
   }
 
   if (!isClockTime(start_time)) {
@@ -138,19 +130,97 @@ export const ISSUE_MAX_DESCRIPTION = 5000;
 /**
  * Devuelve una ruta interna segura o `/` si el valor no lo es.
  *
- * Una ruta es interna si empieza por `/` (no por `//` ni `/\`, que el
- * navegador resolvería como protocolo relativo), no contiene segmentos `..`
- * y no supera la longitud máxima. Cualquier otro caso (`undefined`, `null`,
- * una URL absoluta, `javascript:`, etc.) se descarta.
- *
  * @param {unknown} value - Valor candidato (normalmente `location.state.from`).
  * @returns {string} Ruta interna normalizada; `/` cuando no es válida.
- *
- * @example
- * sanitizeInternalPath('/issues?estado=PENDING'); // '/issues?estado=PENDING'
- * sanitizeInternalPath('https://evil.example');   // '/'
- * sanitizeInternalPath('//evil.example');         // '/'
+ * @example sanitizeInternalPath('/issues?estado=PENDING'); // '/issues?estado=PENDING' sanitizeInternalPath('https://evil.example');   // '/' sanitizeInternalPath('//evil.example');         // '/'
  */
+/**
+ * Valida el formulario de creación de votación (espejo en cliente del backend).
+ *
+ * @param {{title?: string, meetingId?: string|number, opens_at?: string, closes_at?: string}} form
+ * @returns {Object<string, string>} Errores por campo (vacío si es válido).
+ */
+/**
+ * Valida los campos comunes de una votación (título y ventana de apertura/cierre).
+ *
+ * @param {Object} [data]
+ * @param {string} [data.title] - Título de la votación.
+ * @param {string} [data.opens_at] - Marca de apertura (ISO local o UTC).
+ * @param {string} [data.closes_at] - Marca de cierre.
+ * @returns {Object} Errores por campo (`title`, `opens_at`, `closes_at`).
+ */
+export function validateVoteWindow({ title, opens_at, closes_at } = {}) {
+  const errors = {};
+  const trimmed = typeof title === "string" ? title.trim() : "";
+  if (!trimmed) {
+    errors.title = "El título es obligatorio.";
+  } else if (trimmed.length > 200) {
+    errors.title = "El título no puede superar los 200 caracteres.";
+  }
+  if (!opens_at) {
+    errors.opens_at = "Indica la fecha y hora de apertura.";
+  }
+  if (!closes_at) {
+    errors.closes_at = "Indica la fecha y hora de cierre.";
+  }
+  if (
+    opens_at &&
+    closes_at &&
+    !(new Date(opens_at) < new Date(closes_at))
+  ) {
+    errors.closes_at =
+      "La fecha de cierre debe ser posterior a la de apertura.";
+  }
+  return errors;
+}
+
+/**
+ * Valida el formulario de **alta** de votación (título, junta y ventana).
+ *
+ * @param {Object} [data]
+ * @param {string} [data.title] - Título de la votación.
+ * @param {number|string} [data.meetingId] - Junta asignada.
+ * @param {string} [data.opens_at] - Marca de apertura.
+ * @param {string} [data.closes_at] - Marca de cierre.
+ * @returns {Object} Errores por campo.
+ */
+export function validateVoteForm({ title, meetingId, opens_at, closes_at } = {}) {
+  const errors = validateVoteWindow({ title, opens_at, closes_at });
+  if (!meetingId) {
+    errors.meetingId = "Selecciona la junta asociada.";
+  }
+  return errors;
+}
+
+/**
+ * Valida el formulario de **edición** de votación (espejo en cliente
+ *
+ * @param {{title?: string, opens_at?: string, closes_at?: string}} form
+ * @returns {Object<string, string>} Errores por campo (vacío si es válido).
+ */
+export function validateVoteEditForm({ title, opens_at, closes_at } = {}) {
+  const errors = {};
+  const trimmed = typeof title === "string" ? title.trim() : "";
+  if (!trimmed) {
+    errors.title = "El título es obligatorio.";
+  } else if (trimmed.length > 200) {
+    errors.title = "El título no puede superar los 200 caracteres.";
+  }
+  const hasOpens = Boolean(opens_at);
+  const hasCloses = Boolean(closes_at);
+  if (hasOpens !== hasCloses) {
+    // Espejo del backend: deben indicarse juntos.
+    if (!hasOpens) {
+      errors.opens_at = "Indica la fecha y hora de apertura.";
+    } else {
+      errors.closes_at = "Indica la fecha y hora de cierre.";
+    }
+  } else if (hasOpens && !(new Date(opens_at) < new Date(closes_at))) {
+    errors.closes_at = "La fecha de cierre debe ser posterior a la de apertura.";
+  }
+  return errors;
+}
+
 export function sanitizeInternalPath(value) {
   if (typeof value !== "string") return "/";
 
@@ -167,9 +237,6 @@ export function sanitizeInternalPath(value) {
 
 /**
  * Valida el formulario de incidencias en cliente (alta y edición).
- *
- * Reglas espejo del backend: título y descripción obligatorios y con
- * tope de longitud; categoría y prioridad las valida el servidor.
  *
  * @param {{title: string, description: string}} values - Valores crudos.
  * @returns {Record<string, string>} Errores por campo (vacío si es válido).
@@ -204,13 +271,9 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_PATTERN = /^\+?[\d\s-]{7,20}$/;
 
 /**
- * Valida la edición de datos personales con las mismas reglas y
- * mensajes que `UserModel.validateProfileUpdate` del backend
- * (`PATCH /auth/me`): nombre y apellidos obligatorios, correo con
- * formato válido y teléfono opcional (`null` o vacío lo limpian).
+ * Valida la edición de datos personales con las mismas reglas y mensajes que el alta.
  *
- * @param {{name?: string, surname?: string, email?: string, phone?: string|null}} values
- *   Valores del formulario.
+ * @param {{name?: string, surname?: string, email?: string, phone?: string|null}} values Valores del formulario.
  * @returns {Record<string, string>} Errores por campo (vacío si es válido).
  */
 export function validateProfileUpdate({ name, surname, email, phone } = {}) {
@@ -237,8 +300,7 @@ export function validateProfileUpdate({ name, surname, email, phone } = {}) {
     errors.email = "El correo electrónico no tiene un formato válido.";
   }
 
-  // Teléfono opcional: `null` o cadena vacío lo limpian (el backend
-  // los convierte en `NULL`), solo se valida si aporta contenido.
+  // Teléfono opcional: `null` o cadena vacío lo limpian (el backend los convierte en `NULL`), solo se valida si aporta contenido.
   if (phone !== null && phone !== undefined && phone !== "") {
     if (typeof phone !== "string" || !PHONE_PATTERN.test(phone.trim())) {
       errors.phone = "El teléfono no tiene un formato válido.";
@@ -266,15 +328,7 @@ export function timeToMinutes(value) {
 }
 
 /**
- * Valida el formulario de reserva con las mismas reglas que
- * `BookingModel.validateBookingCreate` del backend.
- *
- * Reglas cubiertas en cliente: fecha obligatoria y con formato
- * `YYYY-MM-DD`, sin fechas pasadas y con hasta 30 días de
- * antelación; horas `HH:mm[:ss]` con `end > start` y duración entre
- * 30 minutos y 4 horas. El solapamiento es asíncrono (depende de
- * la disponibilidad del servidor) y se comprueba con
- * `overlapsInterval` antes de enviar.
+ * Valida el formulario de reserva con las mismas reglas que el alta.
  *
  * @param {Object} [form] - Valores del formulario.
  * @param {string} [form.booking_date] - Fecha `YYYY-MM-DD`.
@@ -330,15 +384,8 @@ const PASSWORD_MAX_BYTES = 72;
 
 /**
  * Valida el cambio de contraseña con las mismas reglas y mensajes
- * que el backend (`UserModel.validatePasswordChange` +
- * `authService.changePassword`): la actual obligatoria, la nueva con
- * ≥ 8 caracteres, letra y número (≤ 72 bytes) y distinta de la
- * actual. `confirm` es solo cliente: el contrato
- * `PasswordChangeRequest` tiene `additionalProperties: false` y no
- * admite ese campo en el cuerpo.
  *
- * @param {{current_password?: string, new_password?: string, confirm?: string}} values
- *   Valores del formulario.
+ * @param {{current_password?: string, new_password?: string, confirm?: string}} values Valores del formulario.
  * @returns {Record<string, string>} Errores por campo (vacío si es válido).
  */
 export function validatePasswordChange({
@@ -363,9 +410,7 @@ export function validatePasswordChange({
     errors.new_password =
       "La nueva contraseña debe tener al menos 8 caracteres e incluir una letra y un número.";
   } else if (new_password === current_password) {
-    // Espejo del orden del servicio: primero la política, luego la
-    // comprobación de distinta (el backend solo llega a ella si la
-    // política pasa).
+    // Espejo del orden del servicio: primero la política, luego la comprobación de distinta (el backend solo llega a ella si la política pasa).
     errors.new_password =
       "La nueva contraseña no puede coincidir con la actual.";
   }
@@ -381,13 +426,9 @@ export function validatePasswordChange({
 const MEMBER_HOUSING_MAX_LENGTH = 50;
 
 /**
- * Valida el alta de un miembro con las mismas reglas y mensajes que
- * `CommunityModel.validateMemberLink` (`POST /communities/:id/members`):
- * `id_user` obligatorio entero positivo y `housing` opcional de hasta
- * 50 caracteres (`null` o vacío lo limpian).
+ * Valida el alta de un miembro con las mismas reglas y mensajes que la edición.
  *
- * @param {{id_user?: string|number, housing?: string|null}} values
- *   Valores del formulario (`id_user` llega como texto del input).
+ * @param {{id_user?: string|number, housing?: string|null}} values Valores del formulario (`id_user` llega como texto del input).
  * @returns {Record<string, string>} Errores por campo (vacío si es válido).
  */
 export function validateMemberLink({ id_user, housing } = {}) {
@@ -414,10 +455,6 @@ export function validateMemberLink({ id_user, housing } = {}) {
 /**
  * Comprueba si un intervalo solapa con alguna franja ocupada.
  *
- * Regla de solape clásica: `inicio < ocupadoFin && ocupadoInicio < fin`
- * (los extremos compartidos no se solapan, así que un turno que acaba
- * justo cuando empieza otro es válido).
- *
  * @param {string} start_time - Inicio propuesto `HH:mm[:ss]`.
  * @param {string} end_time - Fin propuesto `HH:mm[:ss]`.
  * @param {{start_time: string, end_time: string}[]} [occupied] - Franjas ocupadas.
@@ -438,10 +475,6 @@ export function overlapsInterval(start_time, end_time, occupied = []) {
 
 /**
  * Valida la edición de vivienda de un miembro con las mismas reglas
- * y mensajes que `CommunityModel.validateMemberUpdate`
- * (`PATCH /communities/:id/members/:userId`): solo se valida la
- * longitud del texto no vacío (el backend acepta `null`/vacío para
- * limpiar y coopera con `String()` en el servicio).
  *
  * @param {{housing?: string|null}} values - Valor del formulario.
  * @returns {Record<string, string>} Errores por campo (vacío si es válido).
@@ -466,16 +499,8 @@ const REGISTER_PASSWORD_MAX_BYTES = 72;
 const INVITE_CODE_PATTERN = /^[A-Za-z0-9]{4,12}$/;
 /**
  * Valida el formulario de registro en cliente con las mismas reglas
- * que `UserModel.validateRegister` del backend (`POST /auth/register`):
- * nombre y apellidos obligatorios ≤100, correo obligatorio ≤255 con
- * patrón, teléfono opcional con patrón, contraseña ≥8 con letra y
- * número (≤72 bytes), confirmación idéntica, código de invitación
- * **obligatorio** alfanumérico de 4 a 12 caracteres y términos
- * aceptados. La aceptación y la confirmación existen solo en cliente.
  *
- * @param {{name?: string, surname?: string, email?: string, phone?: string,
- *   password?: string, confirmPassword?: string, inviteCode?: string,
- *   terms?: boolean}} [values] - Valores crudos del formulario.
+ * @param {{name?: string, surname?: string, email?: string, phone?: string, password?: string, confirmPassword?: string, inviteCode?: string, terms?: boolean}} [values] - Valores crudos del formulario.
  * @returns {Record<string, string>} Errores por campo (vacío si es válido).
  */
 export function validateRegisterForm({
@@ -533,8 +558,7 @@ export function validateRegisterForm({
     errors.confirmPassword = "Las contraseñas no coinciden.";
   }
   if (typeof inviteCode !== "string" || inviteCode.trim() === "") {
-    // Obligatorio (decisión de producto2026-12-15): una cuenta sin
-    // comunidad no tiene sentido en la aplicación.
+    // Obligatorio (decisión de producto2026-12-15): una cuenta sin comunidad no tiene sentido en la aplicación.
     errors.inviteCode = "El código de invitación es obligatorio.";
   } else if (!INVITE_CODE_PATTERN.test(inviteCode.trim())) {
     errors.inviteCode =

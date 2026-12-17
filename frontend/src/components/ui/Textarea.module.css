@@ -1,9 +1,4 @@
-/* ============================================================
-   Textarea — área de texto del kit UI
-   ------------------------------------------------------------
-   Mismos estados que Input (borde, foco, inválido, deshabilitado)
-   con altura mínima de 96 px y redimensionado vertical.
-   ============================================================ */
+   /* Textarea — área de texto del kit UI */
 
 .textarea {
   width: 100%;
@@ -31,7 +26,7 @@
 .textarea:focus-visible {
   outline: none;
   border-color: var(--color-secondary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  box-shadow: var(--focus-ring);
 }
 
 .textarea[aria-invalid='true'] {

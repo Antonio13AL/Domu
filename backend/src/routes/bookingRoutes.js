@@ -4,10 +4,10 @@
 // | ------ | ----------------------------------------------- | ------------- | --------------------------- |
 // | GET    | /bookings/communities/:communityId              | Miembro/Admin | Listado con filtros y pag.  |
 // | GET    | /bookings/availability/communities/:communityId | Miembro/Admin | Franjas ocupadas del espacio|
-// | POST   | /bookings/communities/:communityId              | Miembro/Admin | Crear (nace `PENDING`)      |
+// | POST   | /bookings/communities/:communityId              | Miembro/Admin | Crear (nace `IN_PROGRESS`)  |
 // | GET    | /bookings/:bookingId                            | Autor/Admin   | Detalle                     |
-// | PATCH  | /bookings/:bookingId                            | Autor/Admin   | Editar mientras `PENDING`   |
-// | PATCH  | /bookings/:bookingId/status                     | Admin         | Confirmar/rechazar/cancelar |
+// | PATCH  | /bookings/:bookingId                            | Autor/Admin   | Editar mientras `IN_PROGRESS` |
+// | PATCH  | /bookings/:bookingId/status                     | Admin         | Cancelar                     |
 // | DELETE | /bookings/:bookingId                            | Autor/Admin   | Cancelar (no borra la fila) |
 
 import { Router } from "express";

@@ -11,11 +11,6 @@ import styles from "./AuthLayout.module.css";
 /**
  * Armazón de las pantallas de acceso.
  *
- * Estructura de landmarks: `SkipLink` (primer elemento enfocable),
- * `<header>` con la marca, `<main id="main-content">` con la tarjeta de dos
- * columnas —izquierda: la vista vía `<Outlet />`; derecha: el panel
- * lateral— y `<footer>`.
- *
  * @param {Object} [props]
  * @param {import('react').ReactNode} [props.children] - Contenido alternativo al `Outlet`.
  * @param {{to: string, label: string}} [props.backLink] - Enlace de vuelta opcional.
@@ -162,7 +157,7 @@ export default function AuthLayout({ children, backLink }) {
             </div>
 
             <p className={styles.seal}>
-              <LockIcon />
+              <LockIcon className={styles.seal__icon} width={20} height={20} />
               Conexión cifrada
             </p>
           </aside>

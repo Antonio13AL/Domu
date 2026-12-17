@@ -94,7 +94,7 @@ export class DashboardRepository {
   }
 
   /**
-   * Próxima reserva del vecino (PENDING/CONFIRMED) que aún no ha terminado: o es de un día posterior, o es de hoy y su hora de fin todavía no ha pasado.
+   * Próxima reserva del vecino aún no terminada (otro día o hoy sin llegar a `end_time`).
    * @param {number} communityId - `bookings.id_community`.
    * @param {number} userId - `bookings.id_user`.
    * @param {object} params - Reloj ya calculado por el servicio.
@@ -108,7 +108,7 @@ export class DashboardRepository {
       FROM bookings
       WHERE id_community = ?
         AND id_user = ?
-        AND status IN (?, ?)
+        AND status = ?
         AND (booking_date > ? OR (booking_date = ? AND end_time > ?))
       ORDER BY booking_date ASC, start_time ASC, id_booking ASC
       LIMIT 1;
@@ -116,8 +116,7 @@ export class DashboardRepository {
     const [rows] = await pool.query(query, [
       communityId,
       userId,
-      BookingStatus.PENDING,
-      BookingStatus.CONFIRMED,
+      BookingStatus.IN_PROGRESS,
       fromDate,
       fromDate,
       nowTime,
@@ -126,7 +125,7 @@ export class DashboardRepository {
   }
 
   /**
-   * Votaciones de la comunidad abiertas y dentro de su ventana `opens_at`–`closes_at` (acotada a la comunidad mediante su reunión), por orden de cierre.
+   * Votaciones abiertas de la comunidad dentro de su ventana, por orden de cierre.
    * @param {number} communityId - `meetings.id_community`.
    * @param {object} params - Reloj y límite ya validados.
    * @param {string} params.now - Marca UTC `YYYY-MM-DD HH:mm:ss`.
@@ -217,7 +216,7 @@ export class DashboardRepository {
   }
 
   /**
-   * KPI del panel de presidente — incidencias `URGENT` aún abiertas (`PENDING`/`IN_PROGRESS`, los mismos estados que `OPEN_ISSUE_STATES` del servicio).
+   * KPI del presidente: incidencias `URGENT` aún abiertas (`PENDING`/`IN_PROGRESS`).
    * @param {number} communityId - `issues.id_community`.
    * @returns {Promise<number>} Recuento.
    */

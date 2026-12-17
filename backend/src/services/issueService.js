@@ -299,9 +299,7 @@ export class IssueService {
     const allowed = ISSUE_TRANSITIONS[row.status] ?? [];
 
     if (!allowed.includes(nextStatus)) {
-      // `errorHandler` solo emite `details` en `VALIDATION_ERROR`,
-      // así que la información útil va en el mensaje: estado actual
-      // y transición intentada.
+      // `errorHandler` solo emite `details` en `VALIDATION_ERROR`, así que la información útil va en el mensaje: estado actual y transición intentada.
       throw AppError.conflict(
         `Transición de estado no permitida: ${row.status} → ${nextStatus}.`,
       );

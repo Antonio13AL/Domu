@@ -1,12 +1,5 @@
 /**
  * Hook `useAuth`: acceso directo a `authStore` con helpers de rol.
- *
- * Devuelve únicamente lo que una vista necesita para decidir qué renderizar:
- * datos de sesión, estado de hidratación y comprobación de roles.
- *
- * const { user, isAuthenticated, hasRole, logout } = useAuth();
- * if (!isAuthenticated) return <Navigate to="/login" replace />;
- * 
  */
 import { useCallback } from 'react';
 
@@ -15,20 +8,7 @@ import { useAuthStore } from '../stores/authStore.js';
 /**
  * Lee la sesión actual y expone sus acciones.
  *
- * @returns {{
- *   user: object|null,
- *   token: string|null,
- *   status: 'idle'|'loading'|'authenticated'|'error',
- *   error: string|null,
- *   isHydrating: boolean,
- *   isAuthenticated: boolean,
- *   role: string|null,
- *   hasRole: (role: string|string[]) => boolean,
- *   login: (credentials: object) => Promise<object>,
- *   register: (credentials: object) => Promise<object>,
- *   logout: () => void,
- *   hydrate: () => Promise<object|null>
- * }}
+ * @returns {{ user: object|null, token: string|null, status: 'idle'|'loading'|'authenticated'|'error', error: string|null, isHydrating: boolean, isAuthenticated: boolean, role: string|null, hasRole: (role: string|string[]) => boolean, login: (credentials: object) => Promise<object>, register: (credentials: object) => Promise<object>, logout: () => void, hydrate: () => Promise<object|null> }}
  */
 export function useAuth() {
   const user = useAuthStore((state) => state.user);

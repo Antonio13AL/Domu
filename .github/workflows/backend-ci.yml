@@ -9,26 +9,6 @@
 #      etiqueta `latest` y descarga la imagen nueva.
 #   3. El servidor tiene su propio `docker-compose.yml` junto a su
 #      `.env`; ahí se configura la base de datos.
-#
-# La base de datos no forma parte de este workflow: migraciones y
-# seed se aplican desde el equipo, fuera de CI. Por eso el job de
-# tests desaparece (necesitaba un MySQL de servicio) y la imagen
-# publicada lleva únicamente la aplicación — sin `tests/`,
-# `database/` (migraciones ni seed) ni `.env`.
-#
-# GitHub solo lee los workflows desde `.github/workflows/` en la
-# raíz del repositorio, de ahí que el fichero viva aquí y no en
-# `backend/`.
-#
-# Convención: los pasos `run:` se ejecutan en `backend/` mediante
-# `defaults.run.working-directory`. Los pasos `uses:` no heredan
-# ese default, por eso `setup-node` declara `cache-dependency-path`
-# con la ruta completa contada desde la raíz del repositorio.
-#
-# El contenedor de desarrollo no tiene Docker operativo (`unshare` y
-# `mount` denegados por seccomp), así que la validación aquí es
-# estática (esquema oficial de GitHub Actions + comprobaciones) más
-# la ejecución local de los comandos que declara.
 # =============================================================
 
 name: Backend CI/CD

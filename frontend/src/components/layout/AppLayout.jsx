@@ -10,34 +10,13 @@ import Footer from "./Footer.jsx";
 
 /**
  * Posiciones de scroll por clave de historial.
+ *
  * @type {Map<string, number>}
  */
 const scrollPositions = new Map();
 
 /**
  * Armazón de la aplicación autenticada.
- *
- * Estructura de landmarks: `SkipLink` (primer elemento enfocable),
- * `Sidebar` (`<aside>` + `<nav>` de navegación), `Topbar` (`<header>`) y
- * `<main id="main-content">` como destino del salto, con `<Outlet />` para
- * la vista de la ruta.
- *
- * Restauración de scroll: al cambiar de ruta (`PUSH`/`REPLACE`) vuelve
- * al inicio y, en un `POP` (botón atrás/adelante), recupera la posición
- * guardada para esa entrada de historial. Las navegaciones que solo
- * cambian la búsqueda (p. ej. `?issue=` al elegir una incidencia de la
- * cola) **no tocan el scroll**: la selección cambia la ficha sin
- * arrastrar la página.
- *
- * Cajón lateral (móvil/tablet): el estado vive en `uiStore.sidebarOpen`;
- * aquí se pliega al cambiar de ruta, al pasar a escritorio (`useMediaQuery`)
- * y con la tecla `Escape`.
- *
- * Espera de hidratación: mientras `authStore.isHydrating` (lanzado por
- * `main.jsx` al arrancar) el `main` muestra el fallback de carga en
- * lugar de `<Outlet />`. Así, en una carga directa de URL, las vistas
- * que dependen de la membresía montan con el estado ya restaurado y
- * nunca llegan a pintar "Sin comunidad asignada".
  *
  * @param {Object} [props]
  * @param {import('react').ReactNode} [props.children] - Contenido alternativo al `Outlet`.
@@ -52,11 +31,7 @@ export default function AppLayout({ children }) {
   const { isHydrating } = useAuth();
   const previousKeyRef = useRef(location.key);
 
-  // El salto al inicio solo corresponde a un cambio de ruta o a un
-  // `POP`: la clave de historial cambia también al cambiar la
-  // búsqueda, y con ella se disparaba `scrollTo(0, 0)` al elegir una
-  // incidencia de la cola. La posición se sigue guardando por clave
-  // para que el botón atrás restaure dónde estaba cada entrada.
+  // El salto al inicio solo corresponde a un cambio de ruta o a un `POP`: la clave de historial cambia también al cambiar la búsqueda, y con ella se disparaba `scrollTo(0, 0)` al elegir una incidencia de la cola. La posición se sigue guardando por clave para que el botón atrás restaure dónde estaba cada entrada.
   const lastPathRef = useRef(null);
   useEffect(() => {
     const key = location.key;
@@ -104,9 +79,7 @@ export default function AppLayout({ children }) {
         <Topbar />
         <main id="main-content" tabIndex={-1} className="app-main">
           <div className="app-main__container">
-            {/* Mientras hidrata la sesión (solo en cargas directas):
-                la vista aún no monta, así que no puede mostrar el
-                estado vacío "Sin comunidad asignada". */}
+                            {/* Mientras hidrata la sesión (solo en cargas directas): la vista aún no monta, así que no puede mostrar el estado vacío "Sin comunidad asignada". */}
             {isHydrating ? (
               <div className="route-fallback" role="status" aria-live="polite">
                 <p className="route-fallback__text">Cargando…</p>

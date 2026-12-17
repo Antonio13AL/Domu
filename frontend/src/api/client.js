@@ -1,24 +1,5 @@
 /**
  * Cliente HTTP centralizado de Domu.
- *
- * Sub-bloques cubiertos:
- *  - Base: `baseURL` desde `VITE_API_BASE_URL` (fallback `/api/v1`),
- *    cabeceras JSON, timeout de 15 000 ms con `AbortController`, cancelación
- *    externa mediante `signal` y composición de query params.
- *  - Autenticación: adjunta `Authorization: Bearer <token>` y, ante un
- *    `401`, dispara el cierre de sesión registrado por la aplicación.
- *  - Normalización: todo fallo sale como `ApiError` con
- *    `{ code, message, details, status }`, reutilizando el contrato de la API
- *    (`{ status: "error", error: { code, message, details } }`) y con códigos
- *    propios para red (`NETWORK_ERROR`), timeout (`TIMEOUT`), cancelación
- *    (`ABORTED`) y JSON inválido (`PARSE_ERROR`).
- *
- * El token no se lee directamente del store para evitar el ciclo de imports
- * `authStore` → módulo de API → `client` → `authStore`: el store se registra
- * con `registerAuthContext()` al arrancar la aplicación.
- *
- * Regla del proyecto: ninguna vista ni componente llama a `fetch` directamente;
- * todo pasa por estos helpers.
  */
 
 /** Base URL de la API. En desarrollo Vite la resuelve con el proxy `/api`. */
@@ -28,8 +9,8 @@ export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
 export const DEFAULT_TIMEOUT_MS = 15000;
 
 /**
- * Códigos de error admitidos por el cliente. Los siete primeros coinciden con
- * `ErrorCodes` del backend; los últimos describen fallos propios del cliente.
+ * Códigos de error admitidos por el cliente.
+ *
  * @type {Readonly<string[]>}
  */
 export const API_ERROR_CODES = Object.freeze([
@@ -49,9 +30,6 @@ export const API_ERROR_CODES = Object.freeze([
 
 /**
  * Error normalizado lanzado por el cliente HTTP.
- *
- * Todas las fallas (HTTP, red, timeout, cancelación o JSON inválido) salen
- * como esta clase, de modo que las vistas manejan un único tipo de error.
  */
 export class ApiError extends Error {
   /**
@@ -83,7 +61,8 @@ export function isApiError(error) {
 }
 
 /**
- * Mensajes en español usados cuando el servidor no sigue el contrato.
+ * Mensajes usados cuando el servidor no sigue el contrato.
+ *
  * @type {Record<number, string>}
  */
 const STATUS_FALLBACK = {
@@ -99,8 +78,7 @@ const STATUS_FALLBACK = {
 const SERVER_ERROR_FALLBACK = 'Se ha producido un error interno. Inténtelo de nuevo más tarde.';
 
 /**
- * Deriva un código de negocio a partir del estado HTTP cuando el cuerpo no
- * sigue el contrato de errores de la API.
+ * Deriva un código de negocio a partir del estado HTTP
  *
  * @param {number} status - Estado HTTP.
  * @returns {string} Código normalizado.
@@ -119,8 +97,7 @@ function codeFromStatus(status) {
 /**
  * @typedef {Object} AuthContext
  * @property {() => string|null} getToken - Devuelve el JWT actual o `null`.
- * @property {() => void} onUnauthorized - Cierra la sesión ante un `401`
- *   (logout + redirección a `/login`, decisión de quien registra el contexto).
+ * @property {() => void} onUnauthorized - Cierra la sesión ante un `401` (logout + redirección a `/login`, decisión de quien registra el contexto).
  */
 
 /** Contexto de autenticación registrado por la aplicación. */
@@ -146,10 +123,6 @@ export function clearAuthContext() {
 
 /**
  * Compone una cadena de query params a partir de un objeto.
- *
- * - `undefined`, `null` y `''` se omiten.
- * - Los arrays generan una clave repetida (`tags=a&tags=b`).
- * - `Date` se serializa en ISO 8601; el resto con `String(...)`.
  *
  * @param {Record<string, unknown>} [params] - Parámetros de consulta.
  * @param {boolean} [leadingQuestionMark=false] - Si debe incluir el `?` inicial.
@@ -228,9 +201,6 @@ function createTimeoutSignal(externalSignal, timeoutMs) {
 /**
  * Crea el `ApiError` de una respuesta HTTP.
  *
- * Reutiliza `{ code, message, details }` cuando el cuerpo respeta el contrato
- * de la API y, si no, aplica un mensaje/código derivado del estado HTTP.
- *
  * @param {number} status - Código HTTP.
  * @param {unknown} payload - Cuerpo de la respuesta (JSON o texto).
  * @returns {ApiError} Error normalizado.
@@ -255,7 +225,7 @@ function createApiError(status, payload) {
 }
 
 /**
- * Ejecuta una petición HTTP contra la API de Domu.
+ * Ejecuta una petición HTTP contra la API.
  *
  * @param {string} path - Ruta relativa (ej. `/issues/12`).
  * @param {Object} [options]
@@ -312,6 +282,8 @@ export async function request(path, options = {}) {
       method,
       headers: finalHeaders,
       body: method === 'GET' || method === 'HEAD' ? undefined : payload,
+      // Sin caché en el navegador: el panel y las listas deben reflejar el último estado del servidor al refrescar o volver a una vista.
+      cache: 'no-store',
       signal,
     });
   } catch (err) {

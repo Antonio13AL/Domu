@@ -1,10 +1,4 @@
-/* ============================================================
-   Input — campo de texto del kit UI
-   ------------------------------------------------------------
-   Altura 42 px (spec), borde `--color-border`, foco
-   `--color-secondary` con anillo rgba(37, 99, 235, 0.12) y
-   borde rojo cuando el DOM lleva `aria-invalid="true"`.
-   ============================================================ */
+   /* Input — campo de texto del kit UI */
 
 .input {
   width: 100%;
@@ -37,7 +31,7 @@
 .input:focus-visible {
   outline: none;
   border-color: var(--color-secondary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  box-shadow: var(--focus-ring);
 }
 
 .input[aria-invalid='true'] {

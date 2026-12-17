@@ -1,19 +1,5 @@
 /**
  * Store de comunidad activa (`communityStore`) de Domu.
- *
- * Mantiene dos niveles de información:
- *
- *  - `membership`: contexto de membresía y rol del usuario
- *    (`{ id_community, housing, role }`), fijado por `authStore` al iniciar
- *    sesión y al hidratar; es lo que permite responder "¿a qué comunidad
- *    pertenezco y con qué rol?" sin llamadas a la red.
- *  - `community`: detalle completo de la comunidad activa, cargado con
- *    `loadCommunity()` vía `GET /communities/:id`.
- *
- * `reset()` se invoca desde `authStore.logout()` para que ninguna vista
- * conserve datos de una sesión anterior.
- *
- * No se persiste: todo vive en memoria.
  */
 import { create } from 'zustand';
 
@@ -45,10 +31,8 @@ export const useCommunityStore = create((set, get) => ({
 
   /**
    * Fija el contexto de membresía/rol sin llamada a la API.
-   * Se alimenta de la sesión (`/auth/me` o el usuario devuelto por el login).
    *
-   * @param {Membership|null} membership - Membresía activa o `null`/vacía
-   *   (`id_community` ausente) para limpiar el contexto.
+   * @param {Membership|null} membership - Membresía activa o `null`/vacía (`id_community` ausente) para limpiar el contexto.
    */
   setMembership(membership) {
     if (!membership || membership.id_community === null || membership.id_community === undefined) {
@@ -69,8 +53,7 @@ export const useCommunityStore = create((set, get) => ({
    * @param {number|string} communityId - Identificador de la comunidad.
    * @param {{signal?: AbortSignal, timeout?: number}} [options] - Cancelación y timeout.
    * @returns {Promise<object>} Comunidad cargada.
-   * @throws {import('../api/client.js').ApiError} `UNAUTHORIZED`, `FORBIDDEN`
-   *   o `NOT_FOUND`; el store queda en `status: 'error'`.
+   * @throws {import('../api/client.js').ApiError} `UNAUTHORIZED`, `FORBIDDEN` o `NOT_FOUND`; el store queda en `status: 'error'`.
    */
   async loadCommunity(communityId, options = {}) {
     if (communityId === null || communityId === undefined) {

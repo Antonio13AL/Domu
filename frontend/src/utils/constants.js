@@ -1,11 +1,5 @@
 /**
  * Constantes de dominio compartidas por las vistas.
- *
- * En este fichero viven los catálogos y umbrales que el backend no
- * expone como recurso. Los valores de reserva replican las reglas
- * del modelo del servidor (`space_name` de texto libre, duración entre
- * 30 y 240 minutos y hasta 30 días de antelación): si cambian allí,
- * deben cambiar aquí.
  */
 
 /**

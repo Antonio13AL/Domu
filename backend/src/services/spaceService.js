@@ -65,7 +65,7 @@ export class SpaceService {
   }
 
   /**
-   * Su propósito: cargar un espacio exigiendo que pertenezca a la comunidad de la ruta (404 si no coincide, para no revelar la existencia de espacios ajenos), tras validar comunidad (404) y membresía (403).
+   * Cargar un espacio exigiendo su comunidad en la ruta (404 si es ajeno).
    * @param {number} userId - Usuario autenticado.
    * @param {number} communityId - Comunidad de la ruta.
    * @param {number} spaceId - Espacio de la ruta.

@@ -31,247 +31,60 @@ import {
   getIssueStatusLabel,
   getPriorityLabel,
   getRelativeTimeLabel,
+  toLocalTimestamps,
 } from "../../../utils/formatters.js";
 import styles from "./IssuesView.module.css";
-import useIssuesCounts from "./useIssuesCounts.js";
-import useIssuesQuery from "./useIssuesQuery.js";
+import useIssuesCounts from "../../../hooks/useIssuesCounts.js";
+import useIssuesQuery from "../../../hooks/useIssuesQuery.js";
+import SearchIcon from "../../../assets/issues/search.svg?react";
+import SortIcon from "../../../assets/issues/sort.svg?react";
+import DownloadIcon from "../../../assets/issues/download.svg?react";
+import PlusIcon from "../../../assets/issues/plus.svg?react";
+import ShareIcon from "../../../assets/issues/share.svg?react";
+import LocationIcon from "../../../assets/issues/location.svg?react";
+import ClockIcon from "../../../assets/issues/clock.svg?react";
+import ActivityIcon from "../../../assets/issues/activity.svg?react";
+import AlertIcon from "../../../assets/issues/alert.svg?react";
+import RepairIcon from "../../../assets/issues/repair.svg?react";
+import CheckIcon from "../../../assets/issues/check.svg?react";
+import SendIcon from "../../../assets/issues/send.svg?react";
+import ChevronIcon from "../../../assets/issues/chevron.svg?react";
+import TimelineIcon from "../../../assets/issues/timeline.svg?react";
+import PhotoIcon from "../../../assets/issues/photo.svg?react";
+import TerminalIcon from "../../../assets/issues/terminal.svg?react";
+import FileIcon from "../../../assets/issues/file.svg?react";
 
 /**
  * Módulo de incidencias (`/issues`) en un único fichero.
- *
- * Aquí conviven la vista y todos los bloques que solo usa ella —
- * iconos, tarjetas métricas, franja de filtros, cola priorizada,
- * bitácora de comunicaciones y ficha técnica — porque no se
- * reutilizan en ningún otro sitio; la lógica de estado y consulta
- * sigue en `useIssuesQuery` y `useIssuesCounts`. El patrón visual
- * sigue la referencia `examples/indicencias.html`.
  */
 
-/* ============================================================
-   Iconos en línea del módulo
-   ============================================================ */
+   /* Iconos en línea del módulo */
 /**
  * Iconos en línea del módulo de incidencias.
- *
- * SVG locales con `currentColor` (sin fuentes remotas ni imágenes
- * externas), el mismo criterio que el resto del proyecto: cada icono
- * es decorativo (`aria-hidden`) y el texto circundante nombra el
- * elemento. Todos comparten la caja de 24×24 y el trazo redondeado.
  */
 
-/** Atributos comunes de los iconos del módulo. */
-const BASE = {
-  xmlns: "http://www.w3.org/2000/svg",
-  viewBox: "0 0 24 24",
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: 2,
-  strokeLinecap: "round",
-  strokeLinejoin: "round",
-  "aria-hidden": true,
-  focusable: false,
-};
 
-/**
- * Envoltorio de icono con tamaño uniforme.
- *
- * @param {Object} props
- * @param {number} [props.size=16] - Lado del icono en píxeles.
- * @param {import('react').ReactNode} props.children - Trazos del icono.
- * @returns {JSX.Element} SVG decorativo.
- */
-function Icon({ size = 16, children }) {
-  return (
-    <svg {...BASE} width={size} height={size}>
-      {children}
-    </svg>
-  );
-}
 
-/** Lupa de la barra de búsqueda. */
-function SearchIcon({ size }) {
-  return (
-    <Icon size={size}>
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-3.6-3.6" />
-    </Icon>
-  );
-}
 
-/** Flechas de orden de la cola. */
-function SortIcon({ size }) {
-  return (
-    <Icon size={size}>
-      <path d="M4 7h11M4 12h8M4 17h5" />
-      <path d="M18 6v12m0 0 3-3m-3 3-3-3" />
-    </Icon>
-  );
-}
 
-/** Descarga del CSV. */
-function DownloadIcon({ size }) {
-  return (
-    <Icon size={size}>
-      <path d="M12 4v10m0 0 4-4m-4 4-4-4" />
-      <path d="M5 19h14" />
-    </Icon>
-  );
-}
 
-/** Más: alta de incidencia. */
-function PlusIcon({ size }) {
-  return (
-    <Icon size={size}>
-      <path d="M12 5v14M5 12h14" />
-    </Icon>
-  );
-}
 
-/** Compartir la ficha (copia el enlace). */
-function ShareIcon({ size }) {
-  return (
-    <Icon size={size}>
-      <circle cx="18" cy="5" r="2.5" />
-      <circle cx="6" cy="12" r="2.5" />
-      <circle cx="18" cy="19" r="2.5" />
-      <path d="m8.3 10.8 7.4-4.3M8.3 13.2l7.4 4.3" />
-    </Icon>
-  );
-}
 
-/** Ubicación del espacio afectado. */
-function LocationIcon({ size }) {
-  return (
-    <Icon size={size}>
-      <path d="M12 21s7-5.7 7-11a7 7 0 1 0-14 0c0 5.3 7 11 7 11Z" />
-      <circle cx="12" cy="10" r="2.5" />
-    </Icon>
-  );
-}
 
-/** Reloj de fechas. */
-function ClockIcon({ size }) {
-  return (
-    <Icon size={size}>
-      <circle cx="12" cy="12" r="8" />
-      <path d="M12 8v4.5l3 1.5" />
-    </Icon>
-  );
-}
 
-/** Pulso de actividad: total de incidencias activas. */
-function ActivityIcon({ size }) {
-  return (
-    <Icon size={size}>
-      <path d="M3 12h4l3-7 4 14 3-7h4" />
-    </Icon>
-  );
-}
 
-/** Aviso de urgencia. */
-function AlertIcon({ size }) {
-  return (
-    <Icon size={size}>
-      <path d="M12 4 2.8 20h18.4L12 4Z" />
-      <path d="M12 10v4" />
-      <path d="M12 17.4v.2" />
-    </Icon>
-  );
-}
 
-/** Ciclo de reparación en curso. */
-function RepairIcon({ size }) {
-  return (
-    <Icon size={size}>
-      <path d="M20.5 12a8.5 8.5 0 1 1-2.5-6" />
-      <path d="M20.5 4v5h-5" />
-    </Icon>
-  );
-}
 
-/** Palomita de resueltas. */
-function CheckIcon({ size }) {
-  return (
-    <Icon size={size}>
-      <path d="m5 13 4 4 10-10" />
-    </Icon>
-  );
-}
 
-/** Avión de papel del envío de comentarios. */
-function SendIcon({ size }) {
-  return (
-    <Icon size={size}>
-      <path d="m4 12 16-7-7 16-2.6-6.4L4 12Z" />
-    </Icon>
-  );
-}
 
-/** Chevron de los selectores. */
-function ChevronIcon({ size }) {
-  return (
-    <Icon size={size}>
-      <path d="m6 9 6 6 6-6" />
-    </Icon>
-  );
-}
 
-/** Hitos de la traza. */
-function TimelineIcon({ size }) {
-  return (
-    <Icon size={size}>
-      <circle cx="5" cy="6" r="2" />
-      <circle cx="12" cy="12" r="2" />
-      <circle cx="19" cy="18" r="2" />
-      <path d="m6.6 7.4 3.8 3.8M13.6 13.6l3.8 3.8" />
-    </Icon>
-  );
-}
 
-/** Marco de fotografía de evidencias. */
-function PhotoIcon({ size }) {
-  return (
-    <Icon size={size}>
-      <rect x="3" y="5" width="18" height="14" rx="2" />
-      <circle cx="9" cy="10" r="2" />
-      <path d="m4 17 5-4 4 3 3-2 4 3" />
-    </Icon>
-  );
-}
 
-/** Consola de la bitácora. */
-function TerminalIcon({ size }) {
-  return (
-    <Icon size={size}>
-      <rect x="3" y="4" width="18" height="16" rx="2" />
-      <path d="m7 9 3 3-3 3M13 15h4" />
-    </Icon>
-  );
-}
 
-/** Documento de la descripción. */
-function FileIcon({ size }) {
-  return (
-    <Icon size={size}>
-      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" />
-      <path d="M14 3v5h5" />
-    </Icon>
-  );
-}
 
-/* ============================================================
-   Tarjetas métricas
-   ============================================================ */
+   /* Tarjetas métricas */
 /**
  * Fila de tarjetas métricas del listado de incidencias.
- *
- * Replica la fila de indicadores de la referencia
- * (`examples/indicencias.html`): etiqueta en mayúsculas, azulejo con
- * icono, valor grande, píldora de contexto y barra de progreso. Los
- * números salen de los recuentos reales de la cola (una petición por
- * estado más una de urgentes, con `limit=1`), nunca de datos
- * inventados; mientras llegan se pintan esqueletos para no mover el
- * layout.
  *
  * @param {Object} props
  * @param {Record<string, number>|null} [props.counts] - Recuentos por estado.
@@ -310,7 +123,7 @@ function IssuesMetrics({ counts, urgent, loading = false }) {
       value: active,
       pill: `${total} registradas`,
       tone: styles["tone-info"],
-      icon: <ActivityIcon />,
+      icon: <ActivityIcon width={16} height={16} />,
       bar: share(active),
     },
     {
@@ -319,7 +132,7 @@ function IssuesMetrics({ counts, urgent, loading = false }) {
       value: urgent ?? 0,
       pill: (urgent ?? 0) > 0 ? "Atención inmediata" : "Sin urgencias",
       tone: styles["tone-danger"],
-      icon: <AlertIcon />,
+      icon: <AlertIcon width={16} height={16} />,
       bar: share(urgent ?? 0),
     },
     {
@@ -328,7 +141,7 @@ function IssuesMetrics({ counts, urgent, loading = false }) {
       value: counts.IN_PROGRESS ?? 0,
       pill: "En curso",
       tone: styles["tone-primary"],
-      icon: <RepairIcon />,
+      icon: <RepairIcon width={16} height={16} />,
       bar: share(counts.IN_PROGRESS ?? 0),
     },
     {
@@ -337,7 +150,7 @@ function IssuesMetrics({ counts, urgent, loading = false }) {
       value: counts.RESOLVED ?? 0,
       pill: "Histórico",
       tone: styles["tone-success"],
-      icon: <CheckIcon />,
+      icon: <CheckIcon width={16} height={16} />,
       bar: share(counts.RESOLVED ?? 0),
     },
   ];
@@ -374,9 +187,7 @@ function IssuesMetrics({ counts, urgent, loading = false }) {
   );
 }
 
-/* ============================================================
-   Franja de búsqueda y filtros
-   ============================================================ */
+   /* Franja de búsqueda y filtros */
 /** Valores de los enums del backend para los dos selectores. */
 const PRIORITY_VALUES = ["LOW", "MEDIUM", "HIGH", "URGENT"];
 const CATEGORY_VALUES = [
@@ -398,12 +209,6 @@ const STATUS_TABS = [
 
 /**
  * Barra de búsqueda y filtros del listado de incidencias.
- *
- * Presentacional: la URL y la consulta viven en `useIssuesQuery`.
- * Sigue la franja de la referencia `examples/indicencias.html` —
- * campo de búsqueda con icono, segmentación de estado con recuento y
- * dos selectores con el valor delante — manteniendo controles
- * nativos etiquetados para lectores de pantalla.
  *
  * @param {Object} props
  * @param {string} props.search - Texto de búsqueda actual.
@@ -437,7 +242,7 @@ function IssuesFilters({
     <div className={styles.strip}>
       <div className={styles.searchBox}>
         <span className={styles.searchIcon}>
-          <SearchIcon />
+          <SearchIcon width={16} height={16} />
         </span>
         <label className="sr-only" htmlFor="issues-search">
           Buscar
@@ -498,7 +303,7 @@ function IssuesFilters({
             ))}
           </select>
           <span className={styles.chevron}>
-            <ChevronIcon size={14} />
+            <ChevronIcon width={14} height={14} />
           </span>
         </span>
 
@@ -523,7 +328,7 @@ function IssuesFilters({
             ))}
           </select>
           <span className={styles.chevron}>
-            <ChevronIcon size={14} />
+            <ChevronIcon width={14} height={14} />
           </span>
         </span>
 
@@ -537,9 +342,7 @@ function IssuesFilters({
   );
 }
 
-/* ============================================================
-   Cola priorizada
-   ============================================================ */
+   /* Cola priorizada */
 /** Variante de color de la píldora de prioridad. */
 const PRIORITY_TONES = Object.freeze({
   URGENT: styles["priority--danger"],
@@ -575,12 +378,6 @@ function technicianInitials(name) {
 /**
  * Cola priorizada de incidencias (panel izquierdo del maestro-detalles).
  *
- * Cada registro es un enlace que lleva la selección a la URL
- * (`?issue=<id>`), de modo que la ficha de la derecha se puede
- * enlazar y el botón "atrás" recorre la cola. La fila seleccionada
- * se marca con `aria-current` y realza el borde, como en la
- * referencia `examples/indicencias.html`.
- *
  * @param {Object} props
  * @param {object[]} props.issues - Incidencias de la página actual.
  * @param {number|null} props.selectedId - Identificador seleccionado.
@@ -608,7 +405,7 @@ function IssueQueue({ issues, selectedId, total, order, onToggleSort }) {
           Cola priorizada • {total} registros
         </span>
         <button type="button" className={styles.sort} onClick={onToggleSort}>
-          <SortIcon size={14} />
+          <SortIcon width={14} height={14} />
           {order === "desc" ? "Más recientes" : "Más antiguas"}
         </button>
       </div>
@@ -651,7 +448,7 @@ function IssueQueue({ issues, selectedId, total, order, onToggleSort }) {
 
                 <span className={styles.meta}>
                   <span className={styles.location}>
-                    <LocationIcon size={14} />
+                    <LocationIcon width={14} height={14} />
                     {issue.location || getIssueCategoryLabel(issue.category)}
                   </span>
                   <span className={`${styles.status} ${statusClass}`}>
@@ -684,17 +481,9 @@ function IssueQueue({ issues, selectedId, total, order, onToggleSort }) {
   );
 }
 
-/* ============================================================
-   Registro de comunicaciones de una incidencia
-   ============================================================ */
+   /* Registro de comunicaciones de una incidencia */
 /**
  * Registro de comunicaciones de una incidencia + campo de envío.
- *
- * Usa el historial real de la API (`GET/POST /issues/:id/updates`):
- * cualquier miembro lee, y solo el autor o el presidente escriben —
- * para el resto el campo queda deshabilitado con la explicación a la
- * vista. Sustituye al muro de la referencia
- * (`examples/indicencias.html`) con el mismo bloque visual.
  *
  * @param {Object} props
  * @param {number|string} props.issueId - Incidencia de la que mostrar el historial.
@@ -702,10 +491,16 @@ function IssueQueue({ issues, selectedId, total, order, onToggleSort }) {
  * @returns {JSX.Element} Bloque de historial y formulario de comentario.
  */
 function IssueUpdatesLog({ issueId, canComment }) {
-  // `useApi` antepone el contexto `{ signal }`: el envoltorio recoloca
-  // los argumentos para que la función de la API reciba el id primero.
+  // `useApi` antepone el contexto `{ signal }`: el envoltorio recoloca los argumentos para que la función de la API reciba el id primero.
   const fetchUpdates = useCallback(
-    (options, id) => listIssueUpdates(id, options),
+    async (options, id) => {
+      const payload = await listIssueUpdates(id, options);
+      // Estándar de fechas: timestamps del backend en hora local.
+      return {
+        ...payload,
+        updates: (payload.updates ?? []).map(toLocalTimestamps),
+      };
+    },
     [],
   );
   const { data, loading, error, execute } = useApi(fetchUpdates, {
@@ -720,7 +515,6 @@ function IssueUpdatesLog({ issueId, canComment }) {
   useEffect(() => {
     execute(issueId);
   }, [issueId, execute]);
-
   const handleSubmit = async (event) => {
     event.preventDefault();
     const text = comment.trim();
@@ -747,7 +541,7 @@ function IssueUpdatesLog({ issueId, canComment }) {
     <div className={styles.logBlock}>
       <div className={styles.logHead}>
         <span className={styles.logLabel}>
-          <TerminalIcon size={16} />
+          <TerminalIcon width={16} height={16} />
           Registro de comunicaciones
         </span>
         <span className={styles.note}>Historial de la incidencia</span>
@@ -812,7 +606,7 @@ function IssueUpdatesLog({ issueId, canComment }) {
           className={styles.send}
           disabled={!canComment || sending || comment.trim() === ""}
         >
-          <SendIcon size={14} />
+          <SendIcon width={14} height={14} />
           Enviar
         </button>
       </form>
@@ -820,9 +614,7 @@ function IssueUpdatesLog({ issueId, canComment }) {
   );
 }
 
-/* ============================================================
-   Ficha técnica
-   ============================================================ */
+   /* Ficha técnica */
 /** Máquina de transiciones: espejo de la del backend. */
 const ISSUE_TRANSITIONS = Object.freeze({
   PENDING: ["IN_PROGRESS", "REJECTED"],
@@ -836,9 +628,6 @@ const STEP_LABELS = ["Reportada", "Revisada", "Asignada", "Reparación", "Cierre
 
 /**
  * Estado de cada etapa según el estado de la incidencia.
- *
- * `done` completada, `current` en curso, `pending` pendiente y
- * `stopped` descartada (la traza se corta ahí).
  *
  * @param {string} status - Estado de la incidencia.
  * @returns {string[]} Estados por etapa.
@@ -858,10 +647,6 @@ function stepStates(status) {
 
 /**
  * Traza de la incidencia: etapas con su marca de tiempo real.
- *
- * Solo se fechan los hitos que el backend registra (alta, última
- * actualización, resolución); el resto queda sin hora en lugar de
- * inventarla.
  *
  * @param {object} issue - Incidencia seleccionada.
  * @returns {{label: string, state: string, time: string|null}[]} Etapas.
@@ -885,18 +670,9 @@ function buildSteps(issue) {
 /**
  * Ficha técnica de la incidencia (panel derecho del maestro-detalles).
  *
- * Réplica del dossier de la referencia `examples/indicencias.html`
- * con datos reales: cabecera con identificador y selector de estado
- * (solo `PRESIDENT` y solo con transiciones legales), rejilla de
- * metadatos, traza derivada de los timestamps, historial de
- * comunicaciones y bandeja de acciones. El estado de carga/vacío/
- * error del listado lo resuelve la vista; aquí solo se pinta la
- * incidencia recibida.
- *
  * @param {Object} props
  * @param {object} props.issue - Incidencia seleccionada de la cola.
- * @param {() => void} [props.onChanged] - Avisa tras un cambio de estado
- *   para que la vista refresque recuentos y cola.
+ * @param {() => void} [props.onChanged] - Avisa tras un cambio de estado para que la vista refresque recuentos y cola.
  * @returns {JSX.Element|null} Panel de ficha o `null` sin incidencia.
  */
 function IssueDossier({ issue, onChanged }) {
@@ -997,8 +773,7 @@ function IssueDossier({ issue, onChanged }) {
                 {getIssueStatusLabel(issue.status)}
               </span>
             )}
-            {/* La cola solo selecciona en el panel: desde aquí se
-                abre la ficha completa (visible para cualquier rol). */}
+                            {/* La cola solo selecciona en el panel: desde aquí se abre la ficha completa (visible para cualquier rol). */}
             <Link
               className={styles.openBtn}
               to={`/issues/${issue.id_issue}`}
@@ -1011,7 +786,7 @@ function IssueDossier({ issue, onChanged }) {
               title="Copiar enlace de la ficha"
               onClick={copyLink}
             >
-              <ShareIcon />
+              <ShareIcon width={16} height={16} />
             </button>
           </div>
         </div>
@@ -1067,7 +842,7 @@ function IssueDossier({ issue, onChanged }) {
         {/* Descripción reportada */}
         <div className={styles.block}>
           <span className={styles.blockLabel}>
-            <FileIcon size={16} />
+            <FileIcon width={16} height={16} />
             Descripción
           </span>
           <p className={styles.description}>{issue.description}</p>
@@ -1077,7 +852,7 @@ function IssueDossier({ issue, onChanged }) {
         <div className={styles.stepper}>
           <div className={styles.stepperHead}>
             <span className={styles.blockLabel}>
-              <TimelineIcon size={16} />
+              <TimelineIcon width={16} height={16} />
               Traza de la incidencia
             </span>
             <span className={styles.stepperNote}>
@@ -1092,12 +867,12 @@ function IssueDossier({ issue, onChanged }) {
               >
                 <span className={styles.stepDot}>
                   {step.state === "done" ? (
-                    <CheckIcon size={14} />
+                    <CheckIcon width={14} height={14} />
                   ) : step.state === "current" ||
                     step.state === "stopped" ? (
-                    <RepairIcon size={14} />
+                    <RepairIcon width={14} height={14} />
                   ) : (
-                    <ClockIcon size={14} />
+                    <ClockIcon width={14} height={14} />
                   )}
                 </span>
                 <span className={styles.stepLabel}>
@@ -1114,7 +889,7 @@ function IssueDossier({ issue, onChanged }) {
         {/* Evidencias: sin endpoint todavía */}
         <div className={styles.block}>
           <span className={styles.blockLabel}>
-            <PhotoIcon size={16} />
+            <PhotoIcon width={16} height={16} />
             Evidencias fotográficas (0)
           </span>
           <p className={styles.mutedNote}>
@@ -1170,21 +945,10 @@ function IssueDossier({ issue, onChanged }) {
   );
 }
 
-/* ============================================================
-   Vista del listado
-   ============================================================ */
+   /* Vista del listado */
 
 /**
  * Listado de incidencias de la comunidad (`/issues`).
- *
- * Maestro-detalles al estilo de la referencia
- * `examples/indicencias.html`: cabecera con eyebrow y acciones,
- * fila de tarjetas métricas, franja de búsqueda y filtros, y una
- * rejilla con la cola priorizada (izquierda) y la ficha técnica de
- * la incidencia seleccionada (derecha). El estado en URL, el debounce
- * y la consulta viven en `useIssuesQuery`; los recuentos de las
- * tarjetas y de la segmentación, en `useIssuesCounts`. Sin comunidad
- * activa no se pide nada al backend: estado vacío.
  *
  * @returns {JSX.Element} Sección del listado con un único `h1`.
  */
@@ -1212,8 +976,7 @@ export default function IssuesView() {
   } = useIssuesQuery();
   const membership = useCommunityStore(selectMembership);
   const community = useCommunityStore(selectCommunity);
-  // La membresía (de la sesión o de `/auth/me`) manda; el detalle de
-  // la comunidad aporta el nombre cuando la sesión no lo trae.
+  // La membresía (de la sesión o de `/auth/me`) manda; el detalle de la comunidad aporta el nombre cuando la sesión no lo trae.
   const communityName = membership?.name ?? community?.name ?? null;
   const active = Boolean(search || status || priority || category);
   const {
@@ -1223,8 +986,7 @@ export default function IssuesView() {
     refresh: refreshCounts,
   } = useIssuesCounts(communityId);
 
-  // Si ningún origen trae el nombre de la comunidad, se pide su
-  // detalle una sola vez (mismo criterio que el panel de inicio).
+  // Si ningún origen trae el nombre de la comunidad, se pide su detalle una sola vez (mismo criterio que el panel de inicio).
   useEffect(() => {
     if (!communityId || communityName) return;
     if (useCommunityStore.getState().status === "loading") return;
@@ -1233,8 +995,7 @@ export default function IssuesView() {
     });
   }, [communityId, communityName]);
 
-  // Atajos de la referencia: ⌘F/Ctrl+F enfoca la búsqueda y "N"
-  // abre el alta; nunca se disparan mientras se escribe en un campo.
+  // Atajos de la referencia: ⌘F/Ctrl+F enfoca la búsqueda y "N" abre el alta; nunca se disparan mientras se escribe en un campo.
   useEffect(() => {
     const onKeyDown = (event) => {
       const target = event.target;
@@ -1340,11 +1101,11 @@ export default function IssuesView() {
             onClick={exportCsv}
             disabled={!data?.issues?.length}
           >
-            <DownloadIcon size={16} />
+            <DownloadIcon width={16} height={16} />
             Exportar CSV
           </Button>
           <Link className={styles.primaryAction} to="/issues/new">
-            <PlusIcon size={16} />
+            <PlusIcon width={16} height={16} />
             Reportar nueva incidencia
           </Link>
         </div>
@@ -1367,7 +1128,11 @@ export default function IssuesView() {
       <AsyncState
         loading={loading}
         error={error}
-        data={data}
+        data={
+          data
+            ? { ...data, issues: (data.issues ?? []).map(toLocalTimestamps) }
+            : data
+        }
         onRetry={retry}
         isEmpty={(payload) => !payload?.issues?.length}
         empty={

@@ -12,10 +12,12 @@ const MEETING_COLUMNS = `
 
 /** Campos que puede ordenar el listado de reuniones. */
 const MEETING_SORTABLE_FIELDS = Object.freeze({
-  date: "`date`",
-  created_at: "created_at",
-  title: "title",
-  state: "state",
+  date: ["`date`"],
+  created_at: ["created_at"],
+  title: ["title"],
+  state: ["state"],
+  // Compuesto: la franja real de celebración (fecha + hora de inicio).
+  start: ["`date`", "start_time"],
 });
 
 /** Columnas editables de `meetings` (lista blanca anti mass-assignment). */
@@ -39,7 +41,7 @@ function escapeLike(value) {
 }
 
 /**
-   * Montar el `WHERE` del listado de reuniones de una comunidad, siempre acotado por comunidad (aislamiento entre comunidades).
+   * Montar el `WHERE` del listado de reuniones acotado siempre por comunidad.
  * @param {number} communityId - `communities.id_community`.
  * @param {object} [filters] - Filtros ya validados por el servicio.
  * @param {string} [filters.state] - Estado de la reunión.
@@ -102,14 +104,17 @@ export class MeetingRepository {
    */
   async findByCommunityId(communityId, { limit, offset, sort, order, ...filters }) {
     const { clause, values } = buildMeetingWhere(communityId, filters);
-    const sortColumn = MEETING_SORTABLE_FIELDS[sort] ?? MEETING_SORTABLE_FIELDS.date;
+    const sortColumns = MEETING_SORTABLE_FIELDS[sort] ?? MEETING_SORTABLE_FIELDS.date;
     const direction = order === "desc" ? "DESC" : "ASC";
+    const orderBy = [...sortColumns, "id_meeting"]
+      .map((column) => `${column} ${direction}`)
+      .join(", ");
 
     const query = `
       SELECT ${MEETING_COLUMNS}
       FROM meetings
       ${clause}
-      ORDER BY ${sortColumn} ${direction}, id_meeting ${direction}
+      ORDER BY ${orderBy}
       LIMIT ? OFFSET ?;
     `;
     const [rows] = await pool.query(query, [...values, limit, offset]);
@@ -138,9 +143,7 @@ export class MeetingRepository {
    * @returns {Promise<number>} `meetings.id_meeting` generado.
    */
   async createMeeting({ idCommunity, date, startTime, endTime, title, agenda, type = "ORDINARY" }) {
-    // Número de junta correlativo por comunidad: se calcula
-    // en cada intento; una colisión simultánea (uq_meetings_
-    // community_number) es rarísima y se reintenta una vez.
+    // Número de junta correlativo por comunidad: se calcula en cada intento; una colisión simultánea (uq_meetings_ community_number) es rarísima y se reintenta una vez.
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const [[{ next }]] = await pool.query(
         "SELECT COALESCE(MAX(number), 0) + 1 AS next FROM meetings WHERE id_community = ?;",
@@ -190,11 +193,35 @@ export class MeetingRepository {
   }
 
   /**
-   * Cambiar el estado de una reunión y, si termina, cerrar en la misma transacción sus votaciones abiertas (delegando la SQL de `votes` en `VoteRepository`).
+   * Cambiar el estado de una junta y cerrar sus votos en la misma transacción.
    * @param {number} meetingId - `meetings.id_meeting`.
    * @param {string} state - Nuevo estado (ya validado).
    * @returns {Promise<number>} Filas afectadas en `meetings`.
    */
+  /**
+   * Avanzar juntas por reloj: `SCHEDULED`→`IN_PROGRESS`→`COMPLETED`; `CANCELLED` es terminal.
+   * @returns {Promise<number>} Filas actualizadas.
+   */
+  async advanceMeetingStates() {
+    const queryStart = `
+      UPDATE meetings
+      SET state = ?
+      WHERE state = 'SCHEDULED'
+        AND (date < UTC_DATE()
+             OR (date = UTC_DATE() AND start_time <= CURTIME()));
+    `;
+    const queryEnd = `
+      UPDATE meetings
+      SET state = ?
+      WHERE state IN ('SCHEDULED', 'IN_PROGRESS')
+        AND (date < UTC_DATE()
+             OR (date = UTC_DATE() AND end_time <= CURTIME()));
+    `;
+    const [first] = await pool.query(queryStart, [MeetingStatus.IN_PROGRESS]);
+    const [second] = await pool.query(queryEnd, [MeetingStatus.COMPLETED]);
+    return first.affectedRows + second.affectedRows;
+  }
+
   async changeMeetingStatus(meetingId, state) {
     const connection = await pool.getConnection();
     try {
@@ -205,8 +232,9 @@ export class MeetingRepository {
         [state, meetingId],
       );
 
-      if (state === MeetingStatus.CLOSED || state === MeetingStatus.CANCELLED) {
-        await voteRepository.closeOpenByMeetingId(meetingId, connection);
+      // Solo la cancelación deja la junta sin votaciones. Al completarse no se cierra nada: los `DRAFT` se abren y las `OPEN` siguen su ventana (los aplica `advanceVoteStates` en la primera lectura).
+      if (state === MeetingStatus.CANCELLED) {
+        await voteRepository.closeVotesByMeetingId(meetingId, connection);
       }
 
       await connection.commit();
@@ -279,13 +307,13 @@ export class MeetingRepository {
    * @returns {Promise<number>} Filas insertadas o afectadas.
    */
   async upsertAttendance(meetingId, userId, status, confirmedAt) {
+    // Usar `VALUES(col)` (MySQL ≥8.0.19) en vez del alias `AS new_row`: MariaDB no lo admite y MySQL 8.4 lo sigue aceptando.
     const query = `
       INSERT INTO meeting_attendees (id_meeting, id_user, attendance_status, confirmed_at)
       VALUES (?, ?, ?, ?)
-      AS new_row
       ON DUPLICATE KEY UPDATE
-        attendance_status = new_row.attendance_status,
-        confirmed_at = new_row.confirmed_at;
+        attendance_status = VALUES(attendance_status),
+        confirmed_at = VALUES(confirmed_at);
     `;
     const [result] = await pool.query(query, [meetingId, userId, status, confirmedAt]);
     return result.affectedRows;

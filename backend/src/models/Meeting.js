@@ -1,7 +1,13 @@
 // Modelo de reuniones y asistencia — validación de entrada.
 
 import { AttendanceStatus, isMeetingStatus } from "../enums/State.js";
-import { formatDate, formatTime, normalizeDate, normalizeTime } from "../utils/datetime.js";
+import {
+  formatDate,
+  formatTime,
+  isSchedulePast,
+  normalizeDate,
+  normalizeTime,
+} from "../utils/datetime.js";
 
 /** Longitudes máximas de las columnas del bloque reuniones. */
 const MAX_LENGTHS = Object.freeze({
@@ -13,7 +19,15 @@ const MAX_LENGTHS = Object.freeze({
    * Lista blanca de ordenación del listado de reuniones.
  * @type {Readonly<string[]>}
  */
-export const MEETING_SORT_FIELDS = Object.freeze(["date", "created_at", "title", "state"]);
+/** Campos que puede ordenar el listado de reuniones. */
+export const MEETING_SORT_FIELDS = Object.freeze([
+  "date",
+  "created_at",
+  "title",
+  "state",
+  // Compuesto: la franja real de celebración (fecha + hora de inicio).
+  "start",
+]);
 
 /**
    * Campos que `POST /meetings/communities/:communityId` acepta recibir.
@@ -133,7 +147,8 @@ export class MeetingModel {
 
     pushUnknownFields(body, MEETING_CREATE_FIELDS, errors);
 
-    if (normalizeDate(body.date) === null) {
+    const date = normalizeDate(body.date);
+    if (date === null) {
       errors.push("La fecha debe ser una fecha válida con formato YYYY-MM-DD.");
     }
 
@@ -146,8 +161,16 @@ export class MeetingModel {
     if (endTime === null) {
       errors.push("La hora de finalización debe tener formato HH:mm o HH:mm:ss.");
     }
+
+
     if (startTime !== null && endTime !== null && !(startTime < endTime)) {
       errors.push("La hora de finalización debe ser posterior a la de inicio.");
+    }
+    // No se puede programar una junta en un horario ya iniciado.
+    if (date !== null && startTime !== null && isSchedulePast(date, startTime)) {
+      errors.push(
+        "La junta no puede programarse en un horario pasado: elige una fecha y hora posteriores a la actual.",
+      );
     }
 
     validateTitle(body.title, "título", errors);
@@ -191,15 +214,26 @@ export class MeetingModel {
       }
     }
 
-    // El par de horas se valida aquí solo si llega completo; si no,
-    // el servicio lo comprueba contra la fila guardada (CHECK
-    // `chk_meetings_time` de la base de datos).
+    // El par de horas se valida aquí solo si llega completo; si no, el servicio lo comprueba contra la fila guardada (CHECK `chk_meetings_time` de la base de datos).
     if (body.start_time !== undefined && body.end_time !== undefined) {
       const startTime = normalizeTime(body.start_time);
       const endTime = normalizeTime(body.end_time);
       if (startTime !== null && endTime !== null && !(startTime < endTime)) {
         errors.push("La hora de finalización debe ser posterior a la de inicio.");
       }
+    }
+    // Horario completo en el cuerpo: no puede ser anterior al actual
+    // (con parcial, el servicio lo comprueba sobre el valor final).
+    if (
+      body.date !== undefined &&
+      body.start_time !== undefined &&
+      normalizeDate(body.date) !== null &&
+      normalizeTime(body.start_time) !== null &&
+      isSchedulePast(normalizeDate(body.date), normalizeTime(body.start_time))
+    ) {
+      errors.push(
+        "La junta no puede programarse en un horario pasado: elige una fecha y hora posteriores a la actual.",
+      );
     }
 
     if (body.title !== undefined) {
@@ -224,7 +258,9 @@ export class MeetingModel {
     pushUnknownFields(body, ["state"], errors);
 
     if (!isMeetingStatus(body.state)) {
-      errors.push("El estado debe ser SCHEDULED, IN_PROGRESS, CLOSED o CANCELLED.");
+      errors.push(
+        "El estado debe ser SCHEDULED, IN_PROGRESS, COMPLETED o CANCELLED.",
+      );
     }
 
     return errors;

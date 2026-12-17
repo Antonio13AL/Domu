@@ -1,11 +1,4 @@
-/* ============================================================
-   ErrorState — estado de error del kit UI
-   ------------------------------------------------------------
-   Variante "peligro" del EmptyState: icono + título + mensaje en
-   español, código normalizado en monoespaciada y acción de
-   reintento primaria. Icono y texto comunican el estado (nunca
-   solo el color).
-   ============================================================ */
+   /* ErrorState — estado de error del kit UI */
 
 .error-state {
   display: flex;

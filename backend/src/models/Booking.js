@@ -9,7 +9,7 @@ const MAX_LENGTHS = Object.freeze({
   text: 65535,
 });
 
-/** Fijar en el modelo los umbrales de negocio (duración mínima y máxima, antelación máxima) para que servicio y tests los compartan sin duplicar literales. */
+/** Umbrales de negocio de la reserva (duración y antelación) compartidos por servicio y tests. */
 export const BOOKING_MIN_DURATION_MINUTES = Object.freeze({ value: 30 });
 export const BOOKING_MAX_DURATION_MINUTES = Object.freeze({ value: 240 });
 export const BOOKING_MAX_ADVANCE_DAYS = Object.freeze({ value: 30 });
@@ -27,7 +27,7 @@ export const BOOKING_CREATE_FIELDS = Object.freeze([
 ]);
 
 /**
-   * Campos que `PATCH /bookings/:bookingId` admite mientras la reserva sigue en `PENDING`.
+   * Campos que admite `PATCH /bookings/:bookingId` (reserva `IN_PROGRESS` sin empezar).
  * @type {Readonly<string[]>}
  */
 export const BOOKING_UPDATABLE_FIELDS = Object.freeze([
@@ -39,13 +39,11 @@ export const BOOKING_UPDATABLE_FIELDS = Object.freeze([
 ]);
 
 /**
-   * Estados que `PATCH /bookings/:bookingId/status` admite.
+   * Estados de `PATCH /bookings/:bookingId/status`: solo `CANCELLED`; `COMPLETED` lo da el sistema.
  * @type {Readonly<string[]>}
  */
 export const BOOKING_STATUS_CHANGE_VALUES = Object.freeze([
-  "CONFIRMED",
   "CANCELLED",
-  "REJECTED",
 ]);
 
 /**
@@ -230,7 +228,7 @@ export class BookingModel {
   }
 
   /**
-   * Validar `PATCH /bookings/:bookingId` (edición mientras la reserva está en `PENDING`).
+   * Validar `PATCH /bookings/:bookingId` (edición mientras la reserva está en `IN_PROGRESS`).
    * @param {object} data - Cuerpo de la petición.
    * @param {string | Date} [referenceDate] - Fecha de referencia
    * opcional, igual que en la creación.
@@ -261,9 +259,7 @@ export class BookingModel {
       }
     }
 
-    // El par de horas se valida aquí solo si llega completo; si no,
-    // el servicio lo comprueba contra la fila guardada (CHECK
-    // `chk_bookings_time` de la base de datos).
+    // El par de horas se valida aquí solo si llega completo; si no, el servicio lo comprueba contra la fila guardada (CHECK `chk_bookings_time` de la base de datos).
     if (body.start_time !== undefined && body.end_time !== undefined) {
       validateTimeRange(body.start_time, body.end_time, errors);
     } else if (body.start_time !== undefined && normalizeTime(body.start_time) === null) {
@@ -289,7 +285,9 @@ export class BookingModel {
     pushUnknownFields(body, ["status"], errors);
 
     if (!isBookingStatus(body.status) || !BOOKING_STATUS_CHANGE_VALUES.includes(body.status)) {
-      errors.push("El estado debe ser CONFIRMED, CANCELLED o REJECTED.");
+      errors.push(
+        "El estado debe ser CANCELLED: COMPLETED la asigna el sistema al terminar la reserva.",
+      );
     }
 
     return errors;

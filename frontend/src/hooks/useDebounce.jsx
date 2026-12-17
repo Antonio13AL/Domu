@@ -1,9 +1,5 @@
 /**
  * Hook `useDebounce`: retrasa la propagación de un valor.
- *
- * Pensado para campos de búsqueda: el valor "debounced" solo cambia cuando
- * deja de llegar actualizaciones durante `delay` ms. Se limpia el temporizador
- * al desmontar.
  */
 import { useEffect, useState } from 'react';
 

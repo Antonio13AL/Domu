@@ -5,12 +5,8 @@ import styles from "./Footer.module.css";
  * Pie de página compartido por los dos armazones.
  *
  * @param {Object} [props]
- * @param {{to: string, label: string}} [props.backLink] - Enlace de
- *   vuelta opcional (armazón público: p. ej. «Regístrate»).
- * @param {boolean} [props.wide=false] - Variante ancha para el área
- *   autenticada: se desplaza con la sidebar fija y adopta el ancho
- *   máximo del contenido (`app-main__container`) para que el texto
- *   quede alineado con las vistas.
+ * @param {{to: string, label: string}} [props.backLink] - Enlace de vuelta opcional (armazón público: p. ej. «Regístrate»).
+ * @param {boolean} [props.wide=false] - Variante ancha para el área autenticada: se desplaza con la sidebar fija y adopta el ancho máximo del contenido (`app-main__container`) para que el texto quede alineado con las vistas.
  * @returns {JSX.Element} Elemento `footer` con copyright y enlace opcional.
  */
 export default function Footer({ backLink, wide = false }) {

@@ -5,7 +5,9 @@ import { MeetingStatus, isMeetingStatus } from "../enums/State.js";
 import { MEETING_SORT_FIELDS, MeetingModel } from "../models/Meeting.js";
 import {
   currentTimestamp,
+  formatDate,
   formatTime,
+  isSchedulePast,
   normalizeDate,
   normalizeTime,
 } from "../utils/datetime.js";
@@ -19,8 +21,8 @@ import { MembershipService } from "./membershipService.js";
  */
 const MEETING_TRANSITIONS = Object.freeze({
   [MeetingStatus.SCHEDULED]: [MeetingStatus.IN_PROGRESS, MeetingStatus.CANCELLED],
-  [MeetingStatus.IN_PROGRESS]: [MeetingStatus.CLOSED, MeetingStatus.CANCELLED],
-  [MeetingStatus.CLOSED]: [],
+  [MeetingStatus.IN_PROGRESS]: [MeetingStatus.COMPLETED, MeetingStatus.CANCELLED],
+  [MeetingStatus.COMPLETED]: [],
   [MeetingStatus.CANCELLED]: [],
 });
 
@@ -85,9 +87,11 @@ export class MeetingService {
       throw AppError.conflict("La reunión está cancelada y no admite cambios.");
     }
 
-    if (meeting.state === MeetingStatus.CLOSED) {
+    if (meeting.state === MeetingStatus.COMPLETED) {
       if (!keys.every((key) => key === "minutes")) {
-        throw AppError.conflict("La reunión está cerrada: solo puede modificarse el acta.");
+        throw AppError.conflict(
+          "La reunión está completada: solo puede modificarse el acta.",
+        );
       }
       return;
     }
@@ -107,6 +111,7 @@ export class MeetingService {
    */
   async listMeetings(communityId, query = {}, requesterId) {
     const id = this.#parseId(communityId, "communityId", "comunidad");
+    await this.#meetingRepository.advanceMeetingStates();
     await this.#membership.assertCommunityMember(requesterId, id);
 
     const params = parseListParams(query, {
@@ -181,6 +186,7 @@ export class MeetingService {
    */
   async getMeeting(meetingId, requesterId) {
     const id = this.#parseId(meetingId, "meetingId", "reunión");
+    await this.#meetingRepository.advanceMeetingStates();
     const meeting = await this.#loadMeeting(id);
     await this.#membership.assertCommunityMember(requesterId, Number(meeting.id_community));
 
@@ -197,6 +203,7 @@ export class MeetingService {
    */
   async updateMeeting(meetingId, input, requesterId) {
     const id = this.#parseId(meetingId, "meetingId", "reunión");
+    await this.#meetingRepository.advanceMeetingStates();
     const meeting = await this.#loadMeeting(id);
     const user = await this.#membership.assertCommunityMember(
       requesterId,
@@ -236,6 +243,15 @@ export class MeetingService {
       throw AppError.validation("La hora de finalización debe ser posterior a la de inicio.", {
         field: "end_time",
       });
+    }
+    // El horario definitivo (cuerpo + fila guardada) no puede ser
+    // anterior al momento actual.
+    const finalDate = formatDate(fields.date ?? meeting.date);
+    if (isSchedulePast(finalDate, finalStart)) {
+      throw AppError.validation(
+        "La junta no puede programarse en un horario pasado: elige una fecha y hora posteriores a la actual.",
+        { field: "date" },
+      );
     }
 
     await this.#meetingRepository.updateMeeting(id, fields);
@@ -278,6 +294,7 @@ export class MeetingService {
       throw AppError.conflict(`No se puede pasar de ${current} a ${next}.`);
     }
 
+    await this.#meetingRepository.advanceMeetingStates();
     await this.#meetingRepository.changeMeetingStatus(id, next);
     const updated = await this.#loadMeeting(id);
 

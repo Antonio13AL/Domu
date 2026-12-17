@@ -6,16 +6,6 @@ import styles from './Pagination.module.css';
 /**
  * Paginación de listados del kit de UI.
  *
- * Navegación `<nav>` con nombre accesible, resumen visible de
- * resultados y página actual, números en ventana (primera, última y
- * vecinas con `…`) y `aria-current="page"` en la página en curso.
- * Los extremos se deshabilitan en la primera/última página y todo el
- * control cuando `disabled` indica que el listado está cargando.
- *
- * Se empareja con `usePagination` (`page`, `totalPages`, `limit`,
- * `setLimit`); la vista decide cuándo montarlo (p. ej. ocultarlo con
- * `totalPages > 1`).
- *
  * @param {Object} props
  * @param {number} props.page - Página actual (1-based).
  * @param {number} props.totalPages - Total de páginas (0 se trata como 1).

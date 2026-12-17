@@ -5,10 +5,6 @@ import styles from './ForbiddenView.module.css';
 /**
  * Vista `403`: acceso denegado por rol o por pertenencia al recurso.
  *
- * Se sirve desde la ruta `/403` y es el destino de `AllowedRoles`,
- * `CommunityGuard` y `OwnerGuard`.
- * Un único `h1` por vista y enlace de vuelta al inicio.
- *
  * @returns {JSX.Element} Bloque de error 403.
  */
 export default function ForbiddenView() {

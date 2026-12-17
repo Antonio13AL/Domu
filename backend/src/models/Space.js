@@ -62,7 +62,7 @@ function toNumber(value) {
 }
 
 /**
-   * Validaciones compartidas por el alta y la edición (todo el catálogo salvo `name` y `capacity`, que exigen reglas propias).
+   * Validaciones comunes de alta y edición (salvo `name` y `capacity`).
  * @param {object} body - Cuerpo recibido.
  * @returns {string[]} Errores en español.
  */
@@ -81,9 +81,7 @@ function validateCommonFields(body) {
     }
   }
 
-  // Horario: `open_time` y `close_time` van juntos o no llegan; si
-  // llegan, ambos con valor o ambos vacíos, y apertura < cierre
-  // (consistente con `chk_spaces_hours`).
+  // Horario: `open_time` y `close_time` van juntos o no llegan; si llegan, ambos con valor o ambos vacíos, y apertura < cierre (consistente con `chk_spaces_hours`).
   const hasOpen = Object.hasOwn(body, "open_time");
   const hasClose = Object.hasOwn(body, "close_time");
   if (hasOpen !== hasClose) {
@@ -152,7 +150,7 @@ function validateCommonFields(body) {
 
 export class SpaceModel {
   /**
-   * Su propósito: normalizar una hora a `HH:MM:SS` (o `null` si está vacía); cualquier otro tipo se devuelve tal cual para que lo rechace la validación de formato.
+   * Normalizar una hora a `HH:MM:SS` o `null` si está vacía.
    * @param {unknown} value - Hora recibida.
    * @returns {string|null|unknown}
    */
@@ -231,7 +229,7 @@ export class SpaceModel {
   }
 
   /**
-   * Su propósito: proyectar la fila sin datos internos; `price` y `deposit` llegan de MySQL como string decimal y se devuelven como número (el contrato los declara `number`).
+   * Proyectar la fila sin datos internos; `price`/`deposit` de decimal string a número.
    * @param {object|null|undefined} row - Fila de `spaces`.
    * @returns {object|null}
    */

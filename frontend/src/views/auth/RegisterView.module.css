@@ -1,12 +1,4 @@
-/* ============================================================
-   Vista de alta — RegisterView
-   ------------------------------------------------------------
-   Columna izquierda de la tarjeta de `AuthLayout` (el cromado y el
-   panel lateral lo aporta el armazón): badge, título, entrádilla y
-   formulario sobre los componentes del kit (FormField, Input,
-   Checkbox). Réplica del mockup `examples/registro.html` adaptada
-   al contrato `RegisterRequest`.
-   ============================================================ */
+   /* Vista de alta — RegisterView */
 .register-view {
   display: flex;
   flex-direction: column;
@@ -43,10 +35,7 @@
   flex-direction: column;
   gap: var(--space-md);
 }
-/* ------------------------------------------------------------
-   Código de invitación: bloque destacado con el chip "Finca
-   verificable" en la fila de la etiqueta
-   ------------------------------------------------------------ */
+   /* Código de invitación: bloque destacado con el chip "Finca verificable" en la fila de la etiqueta */
 .invite {
   padding: var(--space-md);
   border: 1px solid var(--color-secondary);
@@ -70,21 +59,16 @@
   width: 14px;
   height: 14px;
 }
-/* ------------------------------------------------------------
-   Rejilla de campos:2 columnas en escritorio, 1 en móvil (≤639 px)
-   ------------------------------------------------------------ */
+   /* Rejilla de campos:2 columnas en escritorio, 1 en móvil (≤639 px) */
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-md);
 }
-/* ------------------------------------------------------------
-   Campo con botón de visibilidad de la contraseña
-   ------------------------------------------------------------ */
+   /* Campo con botón de visibilidad de la contraseña */
 .password-field {
   position: relative;
 }
-/* El selector descendiente (clase + elemento) gana a la clase del kit. */
 .password-field input {
   padding-right: 2.75rem;
 }
@@ -113,10 +97,7 @@
   outline: 2px solid var(--color-secondary);
   outline-offset: -2px;
 }
-/* ------------------------------------------------------------
-   Aceptación de términos con los dos enlaces legales (botones,
-   nunca `href="#"`) y su nota honesta desplegable
-   ------------------------------------------------------------ */
+   /* Aceptación de términos con los dos enlaces legales (botones, nunca `href="#"`) y su nota honesta desplegable */
 .terms {
   display: flex;
   flex-direction: column;
@@ -144,7 +125,7 @@
 .legal-link:focus-visible {
   outline: 2px solid var(--color-secondary);
   outline-offset: 2px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
 }
 .legal-note {
   margin: 0;
@@ -159,9 +140,7 @@
 .legal-note[hidden] {
   display: none;
 }
-/* ------------------------------------------------------------
-   Botón principal (espejo del de LoginView)
-   ------------------------------------------------------------ */
+   /* Botón principal (espejo del de LoginView) */
 .submit {
   display: inline-flex;
   align-items: center;
@@ -198,9 +177,7 @@
   font-size: var(--font-size-title);
   line-height: 1;
 }
-/* ------------------------------------------------------------
-   Enlace recíproco al acceso
-   ------------------------------------------------------------ */
+   /* Enlace recíproco al acceso */
 .switch {
   margin: var(--space-lg) 0 0;
   font-size: var(--font-size-body);
@@ -214,9 +191,7 @@
 .switch__link:hover {
   color: var(--color-primary-hover);
 }
-/* ------------------------------------------------------------
-   Móvil estrecho: título compacto y rejilla a una columna
-   ------------------------------------------------------------ */
+   /* Móvil estrecho: título compacto y rejilla a una columna */
 @media (max-width: 479px) {
   .title {
     font-size: var(--font-size-h2);
@@ -227,7 +202,6 @@
     grid-template-columns: 1fr;
   }
 }
-/* Objetivo táctil ≥ 44 px en móvil o puntero grueso. */
 @media (max-width: 767px), (pointer: coarse) {
   .submit,
   .password-field input {

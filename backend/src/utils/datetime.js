@@ -11,7 +11,7 @@ const DATETIME_PATTERN =
   /^(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d{1,6})?(Z|[+-]\d{2}:?\d{2})?$/;
 
 /**
-   * Convertir un `Date` a `YYYY-MM-DD HH:mm:ss` en UTC, el formato que se guarda en `DATETIME` y el que se compara en la ventana de votación.
+   * Convertir un `Date` a `YYYY-MM-DD HH:mm:ss` en UTC (formato `DATETIME`).
  * @param {Date} date - Fecha a convertir.
  * @returns {string} Marca de tiempo normalizada.
  */
@@ -95,9 +95,7 @@ export function normalizeDateTime(value) {
   const seconds = secondsRaw ?? "00";
   if (Number(hours) > 23 || Number(minutes) > 59 || Number(seconds) > 59) return null;
 
-  // Con zona horaria: se convierte al instante real y se guarda en
-  // UTC. Sin zona: los componentes ya son UTC (la API trabaja en
-  // UTC), por lo que no se hacen conversiones.
+  // Con zona horaria: se convierte al instante real y se guarda en UTC. Sin zona: los componentes ya son UTC (la API trabaja en UTC), por lo que no se hacen conversiones.
   if (zone !== undefined) {
     const parsed = new Date(value.trim().replace(" ", "T"));
     if (Number.isNaN(parsed.getTime())) return null;
@@ -179,4 +177,24 @@ export function formatTime(value) {
     return value;
   }
   return null;
+}
+
+/**
+ * ¿El horario de inicio de una junta ya ha pasado? (fecha UTC + hora local; igual = pasado).
+ * @param {string|null} date - Fecha `YYYY-MM-DD` ya normalizada.
+ * @param {string|null} startTime - Hora `HH:mm[:ss]` ya normalizada.
+ * @returns {boolean} `true` si el horario de inicio ya venció.
+ */
+export function isSchedulePast(date, startTime) {
+  if (typeof date !== "string" || typeof startTime !== "string") return false;
+  const today = formatDate(new Date());
+  if (date < today) return true;
+  if (date > today) return false;
+  const match = /^(\d{2}):(\d{2})/.exec(startTime);
+  if (!match) return false;
+  const now = new Date();
+  return (
+    Number(match[1]) * 60 + Number(match[2]) <=
+    now.getHours() * 60 + now.getMinutes()
+  );
 }

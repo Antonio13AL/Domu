@@ -7,24 +7,6 @@
 #   1. Este workflow construye la imagen y la sube a Docker Hub.
 #   2. El servidor, con watchtower, detecta el cambio de la
 #      etiqueta `latest` y descarga la imagen nueva.
-#
-# GitHub solo lee los workflows desde `.github/workflows/` en la
-# raíz del repositorio, de ahí que el fichero viva aquí y no en
-# `frontend/`.
-#
-# Convención: los pasos `run:` se ejecutan en `frontend/` mediante
-# `defaults.run.working-directory`. Los pasos `uses:` no heredan
-# ese default, por eso `setup-node` declara `cache-dependency-path`
-# con la ruta completa contada desde la raíz del repositorio.
-#
-# El build de la imagen no necesita argumentos: el `ARG
-# VITE_API_BASE_URL` del `frontend/Dockerfile` ya tiene el valor por
-# defecto `/api/v1`, el mismo que usan compose local y producción.
-#
-# El contenedor de desarrollo no tiene Docker operativo (`unshare` y
-# `mount` denegados por seccomp), así que la validación aquí es
-# estática (esquema oficial de GitHub Actions + comprobaciones) más
-# la ejecución local de los comandos que declara.
 # =============================================================
 
 name: Frontend CI/CD

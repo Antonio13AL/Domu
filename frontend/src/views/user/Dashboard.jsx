@@ -48,25 +48,19 @@ import {
   getRelativeTimeLabel,
   getRoleLabel,
   getVoteStatusLabel,
+  toLocalSchedule,
+  toLocalStamp,
+  toLocalTimestamps,
   todayIso,
 } from "../../utils/formatters.js";
 import styles from "./Dashboard.module.css";
 
-/* ============================================================
-   Contactos fijos (la API no expone contactos de la comunidad)
-   ============================================================ */
+   /* Contactos fijos (la API no expone contactos de la comunidad) */
 
 /**
  * Contactos: conserjería, ascensores y seguros.
  *
- * Son datos fijos de configuración: no hay endpoint de contactos,
- * así que se quedan en la vista.
- *
- * `icon` es el componente SVG importado de `src/assets/`.
- *
- * @type {Array<{id: string, name: string, meta: string,
- *   phone: string,
- *   icon: import('react').ComponentType<{width?: number, height?: number}>}>}
+ * @type {Array<{id: string, name: string, meta: string, phone: string, icon: import('react').ComponentType<{width?: number, height?: number}>}>}
  */
 const CONTACTS = [
   {
@@ -111,15 +105,10 @@ const MONTHS = [
   "Diciembre",
 ];
 
-/* ============================================================
-   Helpers de datos (no son componentes: devuelven datos)
-   ============================================================ */
+   /* Helpers de datos (no son componentes: devuelven datos) */
 
 /**
  * Descompone un `YYYY-MM-DD` en día de semana, día del mes, mes y año.
- *
- * Se construye la fecha con el constructor local (año, mes-1, día)
- * para que el navegador no aplique el desfase UTC.
  *
  * @param {string} iso - Fecha en formato ISO de fecha.
  * @returns {{dow: string, day: string, month: number, year: number}} Partes.
@@ -140,13 +129,6 @@ function dateParts(iso) {
 
 /**
  * Datos complementarios del panel: incidencias recientes y urgentes,
- * juntas, reservas y la votación de la próxima junta.
- *
- * Se piden juntos para que las tarjetas, el aviso, el calendario y la
- * bitácora compartan una única pasada de red; si alguno falla, la
- * tarjeta correspondiente muestra su estado vacío (el resumen del
- * panel, con su propio `AsyncState`, sigue siendo el que gestiona
- * errores y reintento).
  *
  * @param {{signal?: AbortSignal}} options - Contexto de `useApi`.
  * @param {number|string} communityId - Comunidad activa.
@@ -154,27 +136,55 @@ function dateParts(iso) {
  */
 async function fetchPanel(options, communityId) {
   const hoy = todayIso();
-  const [issues, urgent, meetings, bookings] = await Promise.all([
-    getIssues(communityId, { limit: 5, order: "desc" }, options),
-    getIssues(
-      communityId,
-      { priority: "URGENT", limit: 2, order: "desc" },
-      options,
-    ),
-    getMeetings(communityId, { sort: "date", order: "asc", limit: 10 }, options),
-    getBookings(
-      communityId,
-      { sort: "created_at", order: "desc", limit: 10 },
-      options,
-    ),
-  ]);
-
-  // Próxima junta real (la misma que consume el calendario y la
-  // votación): futura y no cancelada, ordenadas por fecha.
-  const upcoming = (meetings.meetings ?? []).filter(
-    (meeting) => meeting.date >= hoy && meeting.state !== "CANCELLED",
-  );
-  const meeting = upcoming[0] ?? null;
+  const [issues, urgentPending, urgentProgress, meetings, bookings] =
+    await Promise.all([
+      getIssues(communityId, { limit: 5, order: "desc" }, options),
+      // Urgentes abiertas: PENDING + IN_PROGRESS (las resueltas o rechazadas no deben aparecer en el recuadro).
+      getIssues(
+        communityId,
+        { priority: "URGENT", status: "PENDING", limit: 5, order: "desc" },
+        options,
+      ),
+      getIssues(
+        communityId,
+        { priority: "URGENT", status: "IN_PROGRESS", limit: 5, order: "desc" },
+        options,
+      ),
+      getMeetings(communityId, { sort: "date", order: "asc", limit: 10 }, options),
+      getBookings(
+        communityId,
+        { sort: "created_at", order: "desc", limit: 10 },
+        options,
+      ),
+    ]);
+  // Estándar de fechas: timestamps de las incidencias en hora local (la bitácora del panel los formatea).
+  const issuesLocal = {
+    ...issues,
+    issues: (issues.issues ?? []).map(toLocalTimestamps),
+  };
+  // Recuadro de urgencias: solo abiertas (PENDING + IN_PROGRESS), sin duplicados y ordenadas por alta (más reciente primero).
+  const urgent = {
+    total: (urgentPending.total ?? 0) + (urgentProgress.total ?? 0),
+    issues: [...(urgentPending.issues ?? []), ...(urgentProgress.issues ?? [])]
+      .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
+      .slice(0, 2),
+  };
+  // Solo juntas programadas o en curso (las completadas/anuladas no son «próximas»), en hora local y ordenadas por fecha de celebración.
+  const openMeetings = (meetings.meetings ?? [])
+    .map(toLocalSchedule)
+    .filter(
+      (meeting) =>
+        meeting.date >= hoy &&
+        (meeting.state === "SCHEDULED" || meeting.state === "IN_PROGRESS"),
+    )
+    .sort((a, b) =>
+      a.date < b.date
+        ? -1
+        : a.date > b.date
+          ? 1
+          : String(a.start_time).localeCompare(String(b.start_time)),
+    );
+  const meeting = openMeetings[0] ?? null;
 
   let vote = null;
   let results = null;
@@ -185,23 +195,33 @@ async function fetchPanel(options, communityId) {
       options,
     );
     const votes = voteList.votes ?? [];
-    // Para un vecino los resultados solo se abren con la votación
-    // cerrada; el `PRESIDENT` también los pide cerrados (mismo dato).
+    // Para un vecino los resultados solo se abren con la votación cerrada; el `PRESIDENT` también los pide cerrados (mismo dato).
     vote = votes.find((item) => item.status === "OPEN") ?? votes[0] ?? null;
     if (vote && vote.status === "CLOSED") {
       results = await getVoteResults(vote.id_vote, options);
     }
   }
 
-  return { issues, urgent, meetings, bookings, meeting, vote, results };
+  if (vote) {
+    vote = {
+      ...vote,
+      opens_at: toLocalStamp(vote.opens_at),
+      closes_at: toLocalStamp(vote.closes_at),
+    };
+  }
+  return {
+    issues: issuesLocal,
+    urgent,
+    meetings: { meetings: openMeetings },
+    bookings,
+    meeting,
+    vote,
+    results,
+  };
 }
 
 /**
  * Extrae las métricas de comunidad si el bloque las trae.
- *
- * Doble condición: el rol de sesión debe ser `PRESIDENT` (regla UI
- * condicional, vía `hasRole`) y el payload debe traer
- * `active_members`. Así un vecino nunca ve la sección "Comunidad".
  *
  * @param {Record<string, unknown>|null} kpis - Bloque `kpis` del resumen.
  * @param {boolean} isPresident - `true` si la sesión es `PRESIDENT`.
@@ -218,8 +238,6 @@ function selectMetrics(kpis, isPresident) {
 
 /**
  * Un KPI numérico (aunque sea `0`), un próximo evento o las métricas
- * de comunidad cuentan como datos; solo un `kpis` ausente o sin
- * ninguno de ellos activa el `EmptyState`.
  *
  * @param {unknown} payload - Sobre `{ summary }` devuelto por `useApi`.
  * @returns {boolean} `true` si no hay nada que mostrar.
@@ -238,12 +256,6 @@ function isEmptySummary(payload) {
 /**
  * Panel de inicio del usuario autenticado (ruta índice `/`).
  *
- * Estructura: HUD con el único `h1` → `AsyncState` sobre
- * `dashboardApi.getSummary` para la fila de indicadores → rejilla
- * 7/5 con las dos columnas fijas siempre visibles. Los datos
- * complementarios (incidencias, juntas, reservas y votaciones) salen
- * de `fetchPanel` en un segundo `useApi`.
- *
  * @returns {JSX.Element} Sección de inicio con un único `h1`.
  */
 export default function Dashboard() {
@@ -254,8 +266,7 @@ export default function Dashboard() {
     immediate: true,
   });
 
-  // Comunidad activa: el detalle se carga una sola vez con
-  // `loadCommunity`; si falla, el saludo sigue funcionando.
+  // Comunidad activa: el detalle se carga una sola vez con `loadCommunity`; si falla, el saludo sigue funcionando.
   const membership = useCommunityStore(selectMembership);
   const community = useCommunityStore(selectCommunity);
   const communityId = membership?.id_community;
@@ -296,14 +307,14 @@ export default function Dashboard() {
   const listMeeting = panelData?.meeting ?? null;
   const vote = panelData?.vote ?? null;
   const voteResults = panelData?.results ?? null;
-  const recentBookings = panelData?.bookings?.bookings ?? [];
+  // Estándar de fechas: reservas del panel en hora local.
+  const recentBookings = (panelData?.bookings?.bookings ?? []).map((row) =>
+    toLocalSchedule(row, { dateKey: "booking_date" }),
+  );
   const hoy = todayIso();
 
-  // Calendario: próximas juntas + próximas reservas, fusionadas y
-  // ordenadas por fecha (máximo cuatro hitos).
-  const upcomingMeetings = (panelData?.meetings?.meetings ?? [])
-    .filter((meeting) => meeting.date >= hoy && meeting.state !== "CANCELLED")
-    .slice(0, 2);
+  // Calendario: próximas juntas (ya filtradas a programadas/en curso y ordenadas en el panel) + próximas reservas, fusionadas (máximo cuatro).
+  const upcomingMeetings = (panelData?.meetings?.meetings ?? []).slice(0, 2);
   const upcomingBookings = recentBookings
     .filter((booking) => booking.booking_date >= hoy)
     .sort((a, b) =>
@@ -433,10 +444,18 @@ export default function Dashboard() {
         {(payload) => {
           const rowKpis = payload?.summary?.kpis ?? null;
           const summaryMeeting = rowKpis?.next_meeting ?? null;
-          const booking = rowKpis?.next_booking ?? null;
-          // La junta real viene de la lista (trae tipo y orden del día);
-          // si aún no ha llegado, se usa la del resumen.
-          const meeting = listMeeting ?? summaryMeeting;
+          const booking = rowKpis?.next_booking
+            ? toLocalSchedule(rowKpis.next_booking, { dateKey: "booking_date" })
+            : null;
+          // El resumen (UTC) solo se usa como respaldo mientras carga el panel y únicamente si la junta que trae sigue abierta.
+          const summaryOpen =
+            summaryMeeting &&
+            (summaryMeeting.state === "SCHEDULED" ||
+              summaryMeeting.state === "IN_PROGRESS")
+              ? toLocalSchedule(summaryMeeting)
+              : null;
+          // La junta real viene de la lista, ya convertida a hora local por `fetchPanel` (no se vuelve a convertir: se desplazaría otra hora).
+          const meeting = listMeeting ?? summaryOpen;
           const openIssues = rowKpis?.open_issues;
           const hasMeeting = Boolean(meeting);
           const hasBooking = Boolean(booking);
@@ -470,14 +489,14 @@ export default function Dashboard() {
                     hasMeeting ? (
                       <Link
                         className={styles.cta}
-                        to={`/meetings/${meeting.id_meeting}`}
+                        to={`/meetings`}
                       >
-                        Ver Convocatoria y Votar
+                        Ver Convocatorias
                         <ArrowIcon width={16} height={16} />
                       </Link>
                     ) : (
                       <Button variant="primary" fullWidth disabled>
-                        Ver Convocatoria y Votar
+                        Ver Convocatorias
                         <ArrowIcon width={16} height={16} />
                       </Button>
                     )
@@ -572,7 +591,9 @@ export default function Dashboard() {
                   label="Club • Reserva Activa"
                   badge={
                     <Badge variant={hasBooking ? "success" : "neutral"} dot>
-                      {hasBooking ? "Confirmada" : "Sin reserva"}
+                      {hasBooking
+                        ? getBookingStatusLabel(booking.status ?? "IN_PROGRESS")
+                        : "Sin reserva"}
                     </Badge>
                   }
                   value={hasBooking ? booking.space_name : "Sin reserva activa"}
@@ -607,7 +628,7 @@ export default function Dashboard() {
                   ) : null}
                 </StatCard>
 
-                {/* Finanzas: sin endpoint en MVP (FE-09 pagos). */}
+                {/* Finanzas: sin endpoint en MVP. */}
                 <StatCard
                   className={styles.widget}
                   icon={<LockIcon width={16} height={16} />}
@@ -884,46 +905,6 @@ export default function Dashboard() {
             )}
           </Card>
 
-          {metrics && (members || issueCounts || bookingCounts) ? (
-            <section
-              className={styles.metrics}
-              aria-labelledby="community-metrics-title"
-            >
-              <h2 id="community-metrics-title">Comunidad</h2>
-              <div className={styles.metricsGrid}>
-                {members ? (
-                  <Card title="Miembros activos">
-                    <p className={styles.total}>{members.total}</p>
-                    <ul className={styles.counts}>
-                      {Object.entries(members.by_role ?? {}).map(([r, n]) => (
-                        <li key={r}>
-                          {getRoleLabel(r) ?? r}: {n}
-                        </li>
-                      ))}
-                    </ul>
-                  </Card>
-                ) : null}
-                {issueCounts ? (
-                  <Card title="Incidencias por estado">
-                    <ul className={styles.counts}>
-                      {Object.entries(issueCounts).map(([s, n]) => (
-                        <li key={s}>{getIssueStatusLabel(s)}: {n}</li>
-                      ))}
-                    </ul>
-                  </Card>
-                ) : null}
-                {bookingCounts ? (
-                  <Card title="Reservas por estado">
-                    <ul className={styles.counts}>
-                      {Object.entries(bookingCounts).map(([s, n]) => (
-                        <li key={s}>{getBookingStatusLabel(s)}: {n}</li>
-                      ))}
-                    </ul>
-                  </Card>
-                ) : null}
-              </div>
-            </section>
-          ) : null}
         </div>
 
         {/* Columna derecha: contactos, calendario y eficiencia. */}
@@ -1062,6 +1043,48 @@ export default function Dashboard() {
           </Card>
         </div>
       </div>
+
+                {/* ---------- Métricas de comunidad (solo PRESIDENT): fuera de la rejilla, al final de la vista ---------- */}
+      {metrics && (members || issueCounts || bookingCounts) ? (
+        <section
+          className={styles.metrics}
+          aria-labelledby="community-metrics-title"
+        >
+          <h2 id="community-metrics-title">Comunidad</h2>
+          <div className={styles.metricsGrid}>
+            {members ? (
+              <Card title="Miembros activos">
+                <p className={styles.total}>{members.total}</p>
+                <ul className={styles.counts}>
+                  {Object.entries(members.by_role ?? {}).map(([r, n]) => (
+                    <li key={r}>
+                      {getRoleLabel(r) ?? r}: {n}
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            ) : null}
+            {issueCounts ? (
+              <Card title="Incidencias por estado">
+                <ul className={styles.counts}>
+                  {Object.entries(issueCounts).map(([s, n]) => (
+                    <li key={s}>{getIssueStatusLabel(s)}: {n}</li>
+                  ))}
+                </ul>
+              </Card>
+            ) : null}
+            {bookingCounts ? (
+              <Card title="Reservas por estado">
+                <ul className={styles.counts}>
+                  {Object.entries(bookingCounts).map(([s, n]) => (
+                    <li key={s}>{getBookingStatusLabel(s)}: {n}</li>
+                  ))}
+                </ul>
+              </Card>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

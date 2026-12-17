@@ -1,8 +1,4 @@
-/* ============================================================
-   Vista 404 — Página no encontrada
-   Comodín del árbol de rutas: bloque centrado con el código
-   del error, título, descripción y enlace al inicio.
-   ============================================================ */
+   /* Vista 404 — Página no encontrada */
 
 .error-view {
   display: flex;
@@ -20,8 +16,6 @@
   font-size: var(--font-size-display);
   font-weight: var(--font-weight-bold);
   line-height: 1;
-  /* El `muted` original daba 2,45:1 sobre el fondo (ni siquiera el
-     umbral de 3:1 para texto grande); `slate` supera 4,5:1. */
   color: var(--color-text-slate);
   letter-spacing: 0.06em;
 }
@@ -60,7 +54,6 @@
   background-color: var(--color-primary-hover);
 }
 
-/* Pantallas estrechas: el bloque ocupa todo el ancho disponible */
 @media (max-width: 479px) {
   .error-view {
     min-height: 50vh;

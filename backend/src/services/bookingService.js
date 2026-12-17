@@ -50,7 +50,7 @@ function minutesToTime(total) {
 }
 
 /**
-   * Su propósito: generar los turnos de un espacio, desde `open_time` con paso `slot_minutes` y solo turnos completos (`start + slot ≤ close`).
+   * Generar los turnos de un espacio desde `open_time` con paso `slot_minutes`.
  * @param {object} space - Fila del catálogo (`spaces`).
  * @param {Array<{ start_time: string, end_time: string }>} occupied
  *   - Reservas que ocupan la fecha (horas `HH:MM:SS`).
@@ -97,22 +97,17 @@ function generateBookingReference() {
 }
 
 /**
-   * Máquina de transiciones de estado.
+   * Transiciones manuales: solo `CANCELLED`; `COMPLETED` lo asigna el sistema.
  * @type {Readonly<Record<string, readonly string[]>>}
  */
 export const BOOKING_TRANSITIONS = Object.freeze({
-  PENDING: Object.freeze([
-    BookingStatus.CONFIRMED,
-    BookingStatus.CANCELLED,
-    BookingStatus.REJECTED,
-  ]),
-  CONFIRMED: Object.freeze([BookingStatus.CANCELLED]),
+  IN_PROGRESS: Object.freeze([BookingStatus.CANCELLED]),
+  COMPLETED: Object.freeze([]),
   CANCELLED: Object.freeze([]),
-  REJECTED: Object.freeze([]),
 });
 
 /**
-   * Convertir una hora `HH:mm[:ss]` (o una columna `TIME` que mysql2 entregue como `Date`) a minutos desde medianoche, para comparar franjas.
+   * Convertir una hora (o columna `TIME`) a minutos desde medianoche.
  * @param {unknown} value - Hora a convertir.
  * @returns {null | number} Minutos o `null` si no es válida.
  */
@@ -127,6 +122,22 @@ function toMinutes(value) {
 }
 
 /**
+ * ¿La reserva ya ha empezado? (fecha u hora de inicio ≤ actual; UTC + hora local).
+ * @param {{booking_date: unknown, start_time: unknown}} row - Fila de la reserva.
+ * @returns {boolean} `true` si la franja de inicio ya venció.
+ */
+function hasStarted(row) {
+  const bookingDate = formatDate(row.booking_date);
+  if (bookingDate === null) return false;
+  const today = formatDate(new Date());
+  if (bookingDate < today) return true;
+  if (bookingDate > today) return false;
+  const start = toMinutes(row.start_time);
+  const now = new Date();
+  return start !== null && start <= now.getHours() * 60 + now.getMinutes();
+}
+
+/**
    * Llevar `notes` a `string` recortado o `null` (columna `TEXT` anulable).
  * @param {unknown} value - Notas recibidas.
  * @returns {null | string} Notas listas para guardar.
@@ -138,7 +149,7 @@ function normalizeNotes(value) {
 }
 
 /**
-   * Convertir los filtros de `req.query` del listado (`status`, `id_user`, `space_name`, `booking_date`, `date_from`, `date_to`) en valores ya validados.
+   * Convertir los filtros del listado en valores ya validados.
  * @param {object} [query] - `req.query`.
  * @returns {object} Filtros presentes (objeto vacío si no hay).
  * @throws {AppError} 400 si un filtro no es válido.
@@ -387,6 +398,8 @@ export class BookingService {
   async list(communityId, query = {}, userId) {
     const id = this.#parseId(communityId, "communityId");
 
+    await this.#bookingRepository.completeExpiredBookings();
+
     const params = parseListParams(query, {
       allowed: BOOKING_SORT_FIELDS,
       defaultField: "booking_date",
@@ -428,9 +441,7 @@ export class BookingService {
 
     await this.#membershipService.assertCommunityMember(userId, id);
 
-    // Catálogo: los turnos se generan con el horario y la
-    // duración del espacio; si no está en el catálogo, 400 (igual
-    // que en el alta de reservas).
+    // Catálogo: los turnos se generan con el horario y la duración del espacio; si no está en el catálogo, 400 (igual que en el alta de reservas).
     const space = await this.#spaceRepository.findByName(id, spaceName);
     if (!space) {
       throw AppError.validation(
@@ -507,10 +518,7 @@ export class BookingService {
       );
     }
 
-    // Cupo semanal: si el espacio tiene `weekly_quota`, las
-    // reservas activas de la semana ISO no pueden superarlo. `null`
-    // = sin límite. La semana excluye canceladas y rechazadas, que
-    // no consumen cupo.
+    // Cupo semanal: si el espacio tiene `weekly_quota`, las reservas activas de la semana ISO no pueden superarlo. `null` = sin límite. Solo las canceladas no consumen cupo.
     let quota = null;
     if (space.weekly_quota !== null) {
       const week = isoWeekRange(normalizeDate(data.booking_date));
@@ -540,8 +548,7 @@ export class BookingService {
       startTime,
       endTime,
       notes: normalizeNotes(data.notes),
-      // Fianza y REF: el estado inicial depende de si el espacio tiene fianza;
-      // el REF se genera en cada alta.
+      // Fianza (`depositStatus`, según el depósito del espacio) y REF: la reserva nace `IN_PROGRESS` ("En curso", decisión 2026-12-16); el REF se genera en cada alta.
       depositStatus: Number(space.deposit) > 0 ? "PENDING" : "NOT_REQUIRED",
       reference: generateBookingReference(),
     });
@@ -566,6 +573,7 @@ export class BookingService {
    */
   async getById(bookingId, userId, requesterRole) {
     const id = this.#parseId(bookingId, "bookingId");
+    await this.#bookingRepository.completeExpiredBookings();
     const row = await this.#loadBooking(id);
 
     await this.#membershipService.assertCommunityMember(userId, Number(row.id_community));
@@ -575,7 +583,7 @@ export class BookingService {
   }
 
   /**
-   * Edición de una reserva mientras está `PENDING` (`PATCH /bookings/:bookingId`), para el autor o el presidente.
+   * Edición de una reserva `IN_PROGRESS` sin empezado (`PATCH /bookings/:bookingId`).
    * @param {unknown} bookingId - `req.params.bookingId`.
    * @param {object} data - `req.body`.
    * @param {number} userId - Usuario autenticado.
@@ -591,21 +599,22 @@ export class BookingService {
       throw AppError.validation(errors.join(" "), { errors });
     }
 
+    await this.#bookingRepository.completeExpiredBookings();
     const row = await this.#loadBooking(id);
 
     await this.#membershipService.assertCommunityMember(userId, Number(row.id_community));
     this.#assertOwnerOrPresident(row, userId, requesterRole);
 
-    if (row.status !== BookingStatus.PENDING) {
-      throw AppError.forbidden("Solo se puede editar una reserva mientras está pendiente.");
+    if (row.status !== BookingStatus.IN_PROGRESS) {
+      throw AppError.forbidden("Solo se puede editar una reserva en curso.");
+    }
+    if (hasStarted(row)) {
+      throw AppError.forbidden(
+        "Solo se puede editar una reserva antes de que empiece.",
+      );
     }
 
-    // Valores definitivos: cuerpo + fila guardada. Ojo con la fecha:
-    // `mysql2` entrega la columna `DATE` como objeto `Date` y
-    // `normalizeDate` solo admite cadenas, así que la fila se pasa
-    // por `formatDate`. Usar `normalizeDate` aquí deja `booking_date`
-    // en `NULL` y el `WHERE booking_date = ?` del chequeo de
-    // solapamiento no encuentra nunca ninguna reserva.
+    // La fila pasa por `formatDate`: `mysql2` da `DATE` como `Date` y `normalizeDate` solo admite cadenas (si no, `booking_date` → `NULL` y el solapamiento falla).
     const spaceName =
       data.space_name !== undefined ? data.space_name.trim() : String(row.space_name);
     const bookingDate =
@@ -635,11 +644,7 @@ export class BookingService {
       else if (key === "notes") fields.notes = normalizeNotes(data.notes);
     }
 
-    // La comprobación de solapamiento y el `UPDATE` corren dentro de
-    // la MISMA transacción y bajo el candado de la comunidad: dos
-    // ediciones simultáneas de reservas distintas hacia la misma
-    // franja no pueden colarse entre la lectura y la escritura (la
-    // segunda espera, relee y recibe 409).
+    // Solapamiento y `UPDATE` en la MISMA transacción y candado de comunidad: dos ediciones simultáneas a la misma franja no se colan (la segunda espera y recibe 409).
     const { updated: affectedRows, conflicts } =
       await this.#bookingRepository.updateWithOverlapCheck({
         bookingId: id,
@@ -664,7 +669,7 @@ export class BookingService {
   }
 
   /**
-   * Resolver una reserva (`PATCH /bookings/:bookingId/status`).
+   * Cancelar una reserva (`PATCH /bookings/:bookingId/status`): la única transición manual.
    * @param {unknown} bookingId - `req.params.bookingId`.
    * @param {object} data - `req.body` con `status`.
    * @param {number} userId - Usuario autenticado.
@@ -680,6 +685,7 @@ export class BookingService {
       throw AppError.validation(errors.join(" "), { errors });
     }
 
+    await this.#bookingRepository.completeExpiredBookings();
     const row = await this.#loadBooking(id);
     await this.#membershipService.assertCommunityMember(userId, Number(row.id_community));
 
@@ -690,11 +696,13 @@ export class BookingService {
       if (Number(row.id_user) !== userId) {
         throw AppError.forbidden("Solo el autor o el presidente pueden gestionar esta reserva.");
       }
-      if (nextStatus !== BookingStatus.CANCELLED) {
-        throw AppError.forbidden("Solo el presidente puede confirmar o rechazar reservas.");
+      if (row.status !== BookingStatus.IN_PROGRESS) {
+        throw AppError.forbidden("Solo se puede cancelar una reserva en curso.");
       }
-      if (row.status !== BookingStatus.PENDING) {
-        throw AppError.forbidden("Solo se puede cancelar una reserva mientras está pendiente.");
+      if (hasStarted(row)) {
+        throw AppError.forbidden(
+          "Solo se puede cancelar una reserva antes de que empiece.",
+        );
       }
     }
 
@@ -707,7 +715,7 @@ export class BookingService {
       );
     }
 
-    // El presidente deja constancia de quién resolvió; cuando el
+    // El presidente deja constancia de quién canceló; cuando el
     // propio vecino cancela, `reviewed_by` queda en `NULL`.
     await this.#bookingRepository.changeStatus(id, {
       status: nextStatus,

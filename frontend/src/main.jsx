@@ -16,25 +16,23 @@ import ToastHost from './components/layout/ToastHost.jsx'
 import { registerAuthContext } from './api/client.js'
 import { useAuthStore } from './stores/authStore.js'
 
-// Cableado cliente <-> store sin ciclo de imports (inyección): el
-// cliente lee el token del store y, ante un 401, cierra la sesión.
+// Cableado cliente <-> store sin ciclo de imports (inyección): el cliente lee
+// el token del store y, ante un 401, cierra la sesión.
 registerAuthContext({
   getToken: () => useAuthStore.getState().token,
   onUnauthorized: () => useAuthStore.getState().logout(),
 })
 
-// Restauración de sesión en cargas directas (URL escrita a mano, F5,
-// pestaña nueva): el `authStore` recupera token/user del
-// `localStorage` (persist síncrono), pero la membresía de comunidad
-// vive solo en memoria — `hydrate()` la reconstruye con `GET
-// /auth/me` y revalida el token (401 → purga de sesión).
+// Restauración de sesión en cargas directas: el `authStore` recupera token/user
+// del `localStorage` (persist síncrono), pero la membresía de comunidad vive
+// solo en memoria — `hydrate()` la reconstruye con `GET /auth/me` y revalida
+// el token (401 → purga de sesión).
 void useAuthStore.getState().hydrate()
 
-// Límite de errores en la raíz: captura cualquier fallo de render del
-// árbol (vistas, layouts, guards) y muestra un fallback accesible con
-// reintento en lugar de una pantalla en blanco. El host de toasts vive
-// dentro del límite: un fallo al pintar un toast tampoco deja la app
-// sin cubrir.
+// Límite de errores en la raíz: captura cualquier fallo de render del árbol
+// (vistas, layouts, guards) y muestra un fallback accesible con reintento en
+// lugar de una pantalla en blanco. El host de toasts vive dentro del límite:
+// un fallo al pintar un toast tampoco deja la app sin cubrir.
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ErrorBoundary>

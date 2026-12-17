@@ -3,19 +3,10 @@ import { createPortal } from 'react-dom';
 import { useFocusTrap } from '../../hooks/useFocusTrap.js';
 import IconButton from './IconButton.jsx';
 import styles from './Modal.module.css';
+import CloseIcon from "../../assets/close_outline.svg?react";
 
 /**
  * Modal del kit de UI (superposición accesible).
- *
- * Superficie centrada sobre scrim (`--color-scrim`) con `role="dialog"`
- * (o `alertdialog` vía `role`), `aria-modal` y título asociado con
- * `aria-labelledby`. La lógica de accesibilidad vive en `useFocusTrap`:
- * trampa de foco, `Escape`, clic en el scrim, restauración del foco al
- * disparador y bloqueo de scroll.
- *
- * El componente es **controlado**: solo pinta cuando `open` es `true`
- * y todas las vías de cierre (botón `Cerrar`, `Escape`, scrim) invocan
- * `onClose`.
  *
  * @param {Object} props
  * @param {boolean} props.open - ¿Diálogo visible?
@@ -72,19 +63,7 @@ export default function Modal({
             {title}
           </Heading>
           <IconButton label={closeLabel} variant="ghost" onClick={onClose}>
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.75"
-              strokeLinecap="round"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
+            <CloseIcon width={20} height={20} />
           </IconButton>
         </div>
 

@@ -1,10 +1,4 @@
-/* ============================================================
-   Card — superficie del kit UI
-   ------------------------------------------------------------
-   Spec de frontend-rules.md: blanco, borde 1 px, radio 16 px
-   (`--radius-xl`), sombra de nivel 1 y padding 24 px
-   (`--space-lg`).
-   ============================================================ */
+   /* Card — superficie del kit UI */
 
 .card {
   background-color: var(--color-surface);
@@ -22,13 +16,11 @@
   margin-bottom: var(--space-md);
 }
 
-/* Cabecera con línea divisoria */
 .headerDivider {
   padding-bottom: var(--space-md);
   border-bottom: 1px solid var(--color-surface-dim);
 }
 
-/* Metadato de cabecera alineado a la derecha. */
 .headerMeta {
   flex-shrink: 0;
   font-family: var(--font-family-code);
@@ -50,7 +42,6 @@
   color: var(--color-text-dark-slate);
 }
 
-/* Pie separado por una línea de 1 px */
 .footer {
   margin-top: var(--space-md);
   padding-top: var(--space-md);

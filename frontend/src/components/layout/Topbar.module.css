@@ -1,12 +1,4 @@
-/* ============================================================
-   Barra superior (Topbar)
-   ------------------------------------------------------------
-   Fija arriba con `--header-height` (64 px). En escritorio
-   (≥ 1024 px) arranca donde termina el panel lateral; en
-   móvil/tablet ocupa todo el ancho por encima del contenido
-   (App.css ya reserva el espacio con `padding-top`).
-   z-index 20: por debajo del cajón (40) y de su velo (30).
-   ============================================================ */
+   /* Barra superior (Topbar) */
 
 .topbar {
   position: fixed;
@@ -42,15 +34,12 @@
   gap: var(--space-md);
 }
 
-/* ------------------------------------------------------------
-   Botón del cajón (solo se monta por debajo de 1024 px)
-   ------------------------------------------------------------ */
+   /* Botón del cajón (solo se monta por debajo de 1024 px) */
 .menu-toggle {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  /* El cajón solo se monta por debajo de 1024 px: 44 px táctiles. */
   width: 44px;
   height: 44px;
   padding: 0;
@@ -72,62 +61,17 @@
   outline-offset: 2px;
 }
 
-/* ------------------------------------------------------------
-   Migas de pan
-   ------------------------------------------------------------ */
-.breadcrumb {
+   /* Título de la vista (sin migas de pan) */
+.view-title {
   min-width: 0;
-}
-
-.breadcrumb__list {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.breadcrumb__item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  min-width: 0;
-  font-size: var(--font-size-label);
-  white-space: nowrap;
-}
-
-.breadcrumb__item + .breadcrumb__item::before {
-  content: '/';
-  color: var(--color-text-muted);
-}
-
-.breadcrumb__link {
-  color: var(--color-text-slate);
-  text-decoration: none;
-}
-
-.breadcrumb__link:hover {
-  color: var(--color-secondary);
-  text-decoration: underline;
-}
-
-.breadcrumb__link:focus-visible {
-  outline: 2px solid var(--color-secondary);
-  outline-offset: 2px;
-  border-radius: var(--radius-sm);
-}
-
-.breadcrumb__current {
   overflow: hidden;
+  font-size: var(--font-size-label);
   font-weight: var(--font-weight-medium);
   color: var(--color-text-main);
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
-
-/* ------------------------------------------------------------
-   Usuario (datos reales de `authStore`)
-   ------------------------------------------------------------ */
+   /* Usuario (datos reales de `authStore`) */
 .user {
   display: flex;
   align-items: center;
@@ -169,11 +113,7 @@
   color: var(--color-text-slate);
 }
 
-/* ------------------------------------------------------------
-   Cierre de sesión
-   ------------------------------------------------------------ */
-/* Enlace al perfil: mismo aspecto que el cierre de sesión pero
-   como enlace de navegación (`<a>`, no `<button>`). */
+   /* Cierre de sesión */
 .profile-link {
   display: inline-flex;
   align-items: center;
@@ -197,20 +137,15 @@
   outline-offset: 2px;
 }
 
-/* ------------------------------------------------------------
-   Escritorio: la barra arranca tras el panel lateral
-   ------------------------------------------------------------ */
+   /* Escritorio: la barra arranca tras el panel lateral */
 @media (min-width: 1024px) {
   .topbar {
     left: var(--sidebar-width);
   }
 }
 
-/* ------------------------------------------------------------
-   Pantallas estrechas: migas y rol ceden sitio al nombre
-   ------------------------------------------------------------ */
+   /* Pantallas estrechas: el rol cede sitio al nombre */
 @media (max-width: 639px) {
-  .breadcrumb,
   .user__role {
     display: none;
   }
@@ -229,16 +164,8 @@
   }
 }
 
-/* Objetivos táctiles ≥ 44 px en móvil o puntero grueso; en
-   escritorio con ratón se conserva la spec de 40 px. */
 @media (max-width: 767px), (pointer: coarse) {
   .profile-link {
-    min-height: 44px;
-  }
-
-  .breadcrumb__link {
-    display: inline-flex;
-    align-items: center;
     min-height: 44px;
   }
 }

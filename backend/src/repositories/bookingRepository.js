@@ -15,8 +15,8 @@ const BOOKING_COLUMNS = `
  * @type {ReadonlyArray<string>}
  */
 export const BOOKING_BLOCKING_STATUS_VALUES = Object.freeze([
-  BookingStatus.PENDING,
-  BookingStatus.CONFIRMED,
+  BookingStatus.IN_PROGRESS,
+  BookingStatus.COMPLETED,
 ]);
 
 /**
@@ -29,15 +29,18 @@ export const BOOKING_SORT_FIELDS = Object.freeze([
   "created_at",
   "space_name",
   "status",
+  // Compuesto: la franja real de la reserva (fecha + hora de inicio).
+  "start",
 ]);
 
-/** Mapa campo público → columna SQL del `ORDER BY`. */
+/** Mapa campo público → columnas SQL del `ORDER BY` (lista blanca). */
 const SORTABLE_FIELDS = Object.freeze({
-  booking_date: "booking_date",
-  start_time: "start_time",
-  created_at: "created_at",
-  space_name: "space_name",
-  status: "status",
+  booking_date: ["booking_date"],
+  start_time: ["start_time"],
+  created_at: ["created_at"],
+  space_name: ["space_name"],
+  status: ["status"],
+  start: ["booking_date", "start_time"],
 });
 
 /** Columnas que `updateBooking` admite modificar (lista blanca). */
@@ -111,7 +114,7 @@ function buildBookingWhere(communityId, filters = {}) {
 }
 
 /**
-   * Convertir campos ya normalizados en la cláusula `SET` con sus placeholders, ignorando cualquier clave fuera de la lista blanca de columnas editables.
+   * Convertir campos normalizados en la cláusula `SET` con lista blanca de columnas.
  * @param {object} fields - Campos normalizados por el servicio.
  * @returns {{ clause: string, values: unknown[], keys: string[] }}
  *   SQL, valores y claves efectivamente escritas.
@@ -148,14 +151,17 @@ export class BookingRepository {
    */
   async findByCommunityId(communityId, { limit, offset, sort, order, ...filters }) {
     const { clause, values } = buildBookingWhere(communityId, filters);
-    const sortColumn = SORTABLE_FIELDS[sort] ?? SORTABLE_FIELDS.booking_date;
+    const sortColumns = SORTABLE_FIELDS[sort] ?? SORTABLE_FIELDS.booking_date;
     const direction = order === "desc" ? "DESC" : "ASC";
+    const orderBy = [...sortColumns, "id_booking"]
+      .map((column) => `${column} ${direction}`)
+      .join(", ");
 
     const query = `
       SELECT ${BOOKING_COLUMNS}
       FROM bookings
       ${clause}
-      ORDER BY ${sortColumn} ${direction}, id_booking ${direction}
+      ORDER BY ${orderBy}
       LIMIT ? OFFSET ?;
     `;
     const [rows] = await pool.query(query, [...values, limit, offset]);
@@ -235,10 +241,7 @@ export class BookingRepository {
       );
     }
 
-    // Solapamiento de franjas semiabiertas [inicio, fin): la
-    // reservada existente empieza ANTES de que termine la nueva y
-    // termina DESPUÉS de que la nueva empiece. El primer `?` de esa
-    // pareja es, por tanto, `endTime` y el segundo `startTime`.
+    // Solapamiento semiabierto [inicio, fin): la existente empieza antes de que termine la nueva y acaba después de que empiece.
     const values = [
       communityId,
       spaceName,
@@ -272,7 +275,7 @@ export class BookingRepository {
   }
 
   /**
-   * Insertar una reserva nueva en estado inicial `PENDING`.
+   * Insertar una reserva nueva en estado inicial `IN_PROGRESS` ("En curso").
    * @param {import("mysql2/promise").PoolConnection} connection -
    * Conexión con transacción iniciada.
    * @param {object} fields - Datos ya normalizados.
@@ -317,7 +320,8 @@ export class BookingRepository {
       bookingDate,
       startTime,
       endTime,
-      BookingStatus.PENDING,
+      // Nace "En curso" (decisión2026-12-16): sin paso de aprobación; el sistema la pasa a `COMPLETED` al superar `end_time`, y el presidente o el autor pueden cancelarla.
+      BookingStatus.IN_PROGRESS,
       depositStatus,
       reference,
       notes ?? null,
@@ -341,11 +345,7 @@ export class BookingRepository {
       // `#lockCommunity` para el motivo (gap lock → interbloqueo).
       await this.#lockCommunity(connection, fields.idCommunity);
 
-      // `findOverlapsForUpdate` nombra la comunidad `communityId`,
-      // mientras que `createBooking` trabaja con `idCommunity`: aquí
-      // se traduce la forma, porque pasar `fields` tal cual deja la
-      // condición `id_community = NULL` y el solapamiento no se
-      // detecta nunca.
+      // Traducir `idCommunity` a `communityId`: con `fields` en crudo el `id_community` quedaría en `NULL` y el solapamiento no se detectaría.
       const conflicts = await this.findOverlapsForUpdate(connection, {
         communityId: fields.idCommunity,
         spaceName: fields.spaceName,
@@ -372,7 +372,7 @@ export class BookingRepository {
   }
 
   /**
-   * Su propósito: contar las reservas activas (no canceladas ni rechazadas) de un espacio en una semana ISO, para aplicar el cupo `spaces.weekly_quota` en `POST /bookings`.
+   * Contar reservas activas de un espacio en una semana ISO (cupo `weekly_quota`).
    * @param {object} params - Parámetros ya validados.
    * @param {number} params.idCommunity - Comunidad.
    * @param {string} params.spaceName - Nombre del espacio.
@@ -387,14 +387,14 @@ export class BookingRepository {
       WHERE id_community = ?
         AND space_name = ?
         AND booking_date BETWEEN ? AND ?
-        AND status NOT IN ('CANCELLED', 'REJECTED');
+        AND status IN ('IN_PROGRESS', 'COMPLETED');
     `;
     const [rows] = await pool.query(query, [idCommunity, spaceName, from, to]);
     return Number(rows[0]?.total ?? 0);
   }
 
   /**
-   * Actualizar los campos editables de una reserva en una sola sentencia (la lista blanca vive en `buildUpdateSet`; el servicio valida el estado).
+   * Actualizar los campos editables de una reserva en una sentencia (lista blanca).
    * @param {number} bookingId - `bookings.id_booking`.
    * @param {object} fields - Campos normalizados.
    * @returns {Promise<number>} Filas afectadas.
@@ -473,7 +473,7 @@ export class BookingRepository {
   }
 
   /**
-   * Ejecutar el `UPDATE` de una reserva sobre el executor indicado (la conexión de una transacción o el pool compartido), con la lista blanca de columnas de `buildUpdateSet`.
+   * Ejecutar el `UPDATE` de reserva sobre el executor indicado (transacción o pool).
    * @param {{ query: Function }} executor - Conexión o pool.
    * @param {number} bookingId - `bookings.id_booking`.
    * @param {object} fields - Campos normalizados.
@@ -489,7 +489,7 @@ export class BookingRepository {
   }
 
   /**
-   * Resolver una reserva (`CONFIRMED`, `CANCELLED` o `REJECTED`) y dejar rastro de quién y cuándo la revisó.
+   * Poner el estado indicado (hoy solo `CANCELLED`) y dejar rastro de quién y cuándo lo hizo.
    * @param {number} bookingId - `bookings.id_booking`.
    * @param {object} input - Resolución.
    * @param {string} input.status - `BookingStatus`.
@@ -505,6 +505,25 @@ export class BookingRepository {
       LIMIT 1;
     `;
     const [result] = await pool.query(query, [status, reviewedBy, bookingId]);
+    return result.affectedRows;
+  }
+
+  /**
+   * Marcar `COMPLETED` las reservas con `end_time` pasado (reloj en lectura; UTC + hora local).
+   * @returns {Promise<number>} Filas actualizadas.
+   */
+  async completeExpiredBookings() {
+    const query = `
+      UPDATE bookings
+      SET status = ?
+      WHERE status = ?
+        AND (booking_date < UTC_DATE()
+             OR (booking_date = UTC_DATE() AND end_time <= CURTIME()));
+    `;
+    const [result] = await pool.query(query, [
+      BookingStatus.COMPLETED,
+      BookingStatus.IN_PROGRESS,
+    ]);
     return result.affectedRows;
   }
 }

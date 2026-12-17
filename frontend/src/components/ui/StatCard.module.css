@@ -1,9 +1,4 @@
-/* ============================================================
-   StatCard — tarjeta de KPI del kit UI
-   ------------------------------------------------------------
-   Mismo molde que Card (borde 1 px, radio 16 px, sombra de
-   nivel 1, padding 24 px) con valor grande en cifras tabulares.
-   ============================================================ */
+   /* StatCard — tarjeta de KPI del kit UI */
 
 .card {
   display: flex;
@@ -19,13 +14,11 @@
     box-shadow 0.2s ease;
 }
 
-/* Elevación de nivel 2 al enfocar */
 .card:hover {
   border-color: var(--color-border-strong);
   box-shadow: var(--shadow-level-2);
 }
 
-/* Fila de cabecera: etiqueta (con icono opcional) + insignia. */
 .head {
   display: flex;
   gap: var(--space-sm);
@@ -75,9 +68,7 @@
   color: var(--color-text-slate);
 }
 
-/* ------------------------------------------------------------
-   Tendencia: color + icono + texto (nunca solo color)
-   ------------------------------------------------------------ */
+   /* Tendencia: color + icono + texto (nunca solo color) */
 .trend {
   display: inline-flex;
   align-items: center;
@@ -110,7 +101,6 @@
   color: var(--color-text-slate);
 }
 
-/* Contenido extra bajo el contexto (listas y bloques de datos). */
 .extra {
   display: flex;
   flex-direction: column;
@@ -118,11 +108,10 @@
   margin-top: var(--space-xs);
 }
 
-/* Acciones al pie, separadas por un divisor de 1 px. */
 .footer {
   display: flex;
   gap: var(--space-xs);
-  margin-top: var(--space-sm);
+  margin-top: auto;
   padding-top: var(--space-sm);
   border-top: 1px solid var(--color-surface-dim);
 }

@@ -8,19 +8,6 @@ const FORBIDDEN_PATH = '/403';
 /**
  * Guarda de roles.
  *
- * Compara el rol del usuario con la lista blanca `allowedRoles` y, si no está
- * admitido, redirige a `/403` conservando el origen en `location.state.from`.
- *
- * La comprobación `pathname !== '/403'` evita el bucle con la propia vista de
- * acceso denegado: un rol no autorizado que ya está en `/403` se queda ahí y
- * ve el mensaje en lugar de redirigirse a sí mismo.
- *
- * Uso:
- *
- * <Route element={<AllowedRoles allowedRoles={['PRESIDENT']}>}>
- *   <Route path="/meetings/new" element={<MeetingCreateView />} />
- * </Route>
- *
  * @param {Object} props
  * @param {readonly string[]} props.allowedRoles - Roles admitidos (`NEIGHBOR` | `PRESIDENT`).
  * @param {import('react').ReactNode} [props.children] - Contenido alternativo al `Outlet`.

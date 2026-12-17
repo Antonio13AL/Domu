@@ -4,9 +4,7 @@ import dotenv from "dotenv";
 
 dotenv.config({ quiet: true });
 
-// Las 16 variables de `.env.example`. Todas menos `DB_PASSWORD`
-// deben tener valor no vacío. La contraseña de
-// MySQL puede ser vacía en local, pero la clave debe estar definida.
+// Las 16 variables de `.env.example`. Todas menos `DB_PASSWORD` deben tener valor no vacío. La contraseña de MySQL puede ser vacía en local, pero la clave debe estar definida.
 const REQUIRED_ENV_VARS = [
   "NODE_ENV",
   "BACKEND_PORT",
@@ -74,7 +72,7 @@ function buildMissingError(missing) {
 }
 
 /**
-   * Construye el error estándar cuando el valor de alguna variable no cumple su regla, listando todos los problemas a la vez.
+   * Construye el error de variables que no cumplen su regla, listando todos los problemas.
  * @param {string[]} problems - Descripciones de cada problema.
  * @returns {Error}
  */
@@ -87,7 +85,7 @@ function buildInvalidError(problems) {
 }
 
 /**
-   * Convierte una variable a entero dentro de un rango, acumulando el problema en `problems` en lugar de lanzar, para que el usuario vea todos los errores de una sola vez.
+   * Convertir una variable a entero en un rango, acumulando el problema en `problems`.
  * @param {object} source - Entorno a validar.
  * @param {string} name - Nombre de la variable.
  * @param {object} range - `{ minimum, maximum }` (ambos opcionales).
@@ -111,7 +109,7 @@ function parseInteger(source, name, { minimum = 1, maximum = Number.MAX_SAFE_INT
 }
 
 /**
-   * Convierte `CORS_ORIGIN` (lista separada por comas) en un array de orígenes validados y normalizados: se elimina la barra final, porque las cabeceras `Origin` nunca la llevan y compararlos con ella provocaría un CORS rechazado en silencio.
+   * Convertir `CORS_ORIGIN` en orígenes validados (sin barra final: `Origin` no la lleva).
  * @param {string} raw - Valor de `CORS_ORIGIN`.
  * @param {string[]} problems - Lista acumuladora de errores.
  * @returns {string[]|null}
@@ -145,7 +143,7 @@ function parseOrigins(raw, problems) {
 }
 
 /**
-   * Valida y normaliza las variables de conexión MySQL sin lanzar: devuelve los valores convertidos junto con las listas de problemas.
+   * Validar y normalizar las variables MySQL sin lanzar (devuelve valores y problemas).
  * @param {object} source - Entorno a validar (por defecto `process.env`).
  * @returns {{ db: object, missing: string[], problems: string[] }}
  */

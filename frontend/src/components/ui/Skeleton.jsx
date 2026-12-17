@@ -3,26 +3,13 @@ import styles from './Skeleton.module.css';
 /**
  * Esqueleto de carga del kit de UI.
  *
- * Bloque de dimensiones estables que evita saltos de maquetación (CLS)
- * mientras la vista carga datos. La animación de pulso se desactiva bajo
- * `prefers-reduced-motion` (regla global de `index.css` + media query
- * propia de este módulo).
- *
- *
  * @param {Object} [props]
- * @param {'text'|'circle'|'rect'} [props.variant='text'] - Forma del
- *   esqueleto: línea de texto (por defecto), círculo (avatar) o rectángulo
- *   (imagen/bloque).
- * @param {string|number} [props.width] - Ancho CSS (ej. `'12rem'`, `240`);
- *   se aplica a la pila completa cuando hay varias líneas.
- * @param {string|number} [props.height] - Alto CSS; con `lines > 1` se
- *   aplica a cada línea.
- * @param {number} [props.lines=1] - Nº de líneas apiladas (solo `text`;
- *   la última se acorta al 60 % como fin de párrafo).
+ * @param {'text'|'circle'|'rect'} [props.variant='text'] - Forma del esqueleto: línea de texto (por defecto), círculo (avatar) o rectángulo (imagen/bloque).
+ * @param {string|number} [props.width] - Ancho CSS (ej. `'12rem'`, `240`); se aplica a la pila completa cuando hay varias líneas.
+ * @param {string|number} [props.height] - Alto CSS; con `lines > 1` se aplica a cada línea.
+ * @param {number} [props.lines=1] - Nº de líneas apiladas (solo `text`; la última se acorta al 60 % como fin de párrafo).
  * @param {string} [props.className] - Clase adicional para maquetación.
- * @param {Object} [props.style] - Estilos en línea adicionales (los
- *   valores dinámicos de dimensionado son la excepción permitida a la
- *   regla de no usar estilos en línea).
+ * @param {Object} [props.style] - Estilos en línea adicionales (los valores dinámicos de dimensionado son la excepción permitida a la regla de no usar estilos en línea).
  * @returns {JSX.Element} Esqueleto decorativo.
  */
 export default function Skeleton({

@@ -10,48 +10,60 @@ import { ROLES } from "./utils/permissions.js";
 import "./App.css";
 
 // Vistas cargadas bajo demanda: Vite emite un chunk por ruta.
-const Dashboard = lazy(() => import("./views/user/Dashboard.jsx"));
-const IssuesView = lazy(() => import("./views/user/issues/IssuesView.jsx"));
-const IssueCreateView = lazy(() =>
-  import("./views/user/issues/IssueCreateView.jsx")
-);
-const IssueDetailView = lazy(() =>
-  import("./views/user/issues/IssueDetailView.jsx")
-);
-const BookingsView = lazy(() =>
-  import("./views/user/bookings/BookingsView.jsx")
-);
-const BookingCreateView = lazy(() =>
-  import("./views/user/bookings/BookingCreateView.jsx")
-);
-const BookingEditView = lazy(() =>
-  import("./views/user/bookings/BookingEditView.jsx")
-);
-const MeetingsView = lazy(() => import("./views/user/meetings/MeetingsView.jsx"));
-const VotesView = lazy(() => import("./views/user/meetings/VotesView.jsx"));
-const MeetingCreateView = lazy(() =>
-  import("./views/user/meetings/MeetingCreateView.jsx")
-);
-const MeetingDetailView = lazy(() =>
-  import("./views/user/meetings/MeetingDetailView.jsx")
-);
-const MeetingEditView = lazy(() =>
-  import("./views/user/meetings/MeetingEditView.jsx")
-);
-const VoteDetailView = lazy(() =>
-  import("./views/user/meetings/VoteDetailView.jsx")
-);
-const ProfileView = lazy(() => import("./views/user/profile/ProfileView.jsx"));
-const ForbiddenView = lazy(() => import("./views/common/ForbiddenView.jsx"));
-const NotFoundView = lazy(() => import("./views/common/NotFoundView.jsx"));
 const LoginView = lazy(() => import("./views/auth/LoginView.jsx"));
 const RegisterView = lazy(() => import("./views/auth/RegisterView.jsx"));
+const Dashboard = lazy(() => import("./views/user/Dashboard.jsx"));
+
+const IssuesView = lazy(() => import("./views/user/issues/IssuesView.jsx"));
+const IssueCreateView = lazy(
+  () => import("./views/user/issues/IssueCreateView.jsx"),
+);
+const IssueDetailView = lazy(
+  () => import("./views/user/issues/IssueDetailView.jsx"),
+);
+
+const BookingsView = lazy(
+  () => import("./views/user/bookings/BookingsView.jsx"),
+);
+const BookingCreateView = lazy(
+  () => import("./views/user/bookings/BookingCreateView.jsx"),
+);
+const BookingDetailView = lazy(
+  () => import("./views/user/bookings/BookingDetailView.jsx"),
+);
+const BookingEditView = lazy(
+  () => import("./views/user/bookings/BookingEditView.jsx"),
+);
+
+const MeetingsView = lazy(
+  () => import("./views/user/meetings/MeetingsView.jsx"),
+);
+const MeetingCreateView = lazy(
+  () => import("./views/user/meetings/MeetingCreateView.jsx"),
+);
+const MeetingDetailView = lazy(
+  () => import("./views/user/meetings/MeetingDetailView.jsx"),
+);
+const MeetingEditView = lazy(
+  () => import("./views/user/meetings/MeetingEditView.jsx"),
+);
+
+const VotesView = lazy(() => import("./views/user/votes/VotesView.jsx"));
+const VoteCreateView = lazy(
+  () => import("./views/user/votes/VoteCreateView.jsx"),
+);
+const VoteDetailView = lazy(
+  () => import("./views/user/votes/VoteDetailView.jsx"),
+);
+const VoteEditView = lazy(() => import("./views/user/votes/VoteEditView.jsx"));
+
+const ProfileView = lazy(() => import("./views/user/profile/ProfileView.jsx"));
+
+const ForbiddenView = lazy(() => import("./views/common/ForbiddenView.jsx"));
+const NotFoundView = lazy(() => import("./views/common/NotFoundView.jsx"));
 
 /**
  * Fallback accesible mientras la vista de la ruta termina de cargar.
- *
- * `role="status"` + `aria-live="polite"` anuncia el cambio a lectores de
- * pantalla.
  *
  * @returns {JSX.Element} Indicador de carga de ruta.
  */
@@ -66,19 +78,6 @@ function RouteFallback() {
 /**
  * Árbol de rutas de Domu.
  *
- * - `BrowserRouter` envuelve la aplicación y cada vista se importa con
- *   `React.lazy` dentro de un `Suspense` común (bundle partido por ruta).
- * - Público (`GuestRoute`): `/login` y `/register`; con sesión redirige a `/`.
- * - Protegido (`ProtectedRoute`): sin sesión redirige a `/login`
- *   conservando el destino original sanitizado en `location.state.from`.
- * - Roles (`AllowedRoles`): solo `NEIGHBOR` y `PRESIDENT` entran al área;
- *   cualquier otro rol cae en `/403` (sin bucle, porque la propia vista queda
- *   fuera de la comprobación).
- * - Destino por rol (`RoleRedirect`): la ruta índice resuelve el destino
- *   del rol mediante `resolveHomePath()` y muestra el panel cuando ya se está
- *   en él.
- * - Comodín `*`: público, resuelve en `404` dentro del armazón general.
- *
  * @returns {JSX.Element} Router con el árbol de rutas.
  */
 export default function App() {
@@ -86,9 +85,7 @@ export default function App() {
     <BrowserRouter>
       <Suspense fallback={<RouteFallback />}>
         <Routes>
-          {/* Rutas públicas de acceso: sin sesión. Un único `AuthLayout`
-              decide el panel lateral con la ruta (confianza en
-              `/login`, guía de alta en `/register`). */}
+          {/* Rutas públicas de acceso: sin sesión. Un único `AuthLayout` decide el panel lateral con la ruta (confianza en `/login`, guía de alta en `/register`). */}
           <Route element={<GuestRoute />}>
             <Route element={<AuthLayout />}>
               <Route path="/login" element={<LoginView />} />
@@ -125,6 +122,11 @@ export default function App() {
                 <Route path="/bookings" element={<BookingsView />} />
                 {/* Alta de reserva (formulario con validación en cliente) */}
                 <Route path="/bookings/new" element={<BookingCreateView />} />
+                {/* Detalle de una reserva (autor o presidente) */}
+                <Route
+                  path="/bookings/:bookingId"
+                  element={<BookingDetailView />}
+                />
                 {/* Edición de una reserva pendiente (autor o presidente) */}
                 <Route
                   path="/bookings/:bookingId/edit"
@@ -134,16 +136,26 @@ export default function App() {
                 <Route path="/meetings" element={<MeetingsView />} />
                 {/* Todas las votaciones de la comunidad (agregado) */}
                 <Route path="/votes" element={<VotesView />} />
-                {/* Convocatoria y edición de juntas (solo presidentes) */}
-                <Route element={<AllowedRoles allowedRoles={[ROLES.PRESIDENT]} />}>
+                {/* Convocatoria y edición de juntas y creación/edición de votaciones (solo presidentes) */}
+                <Route
+                  element={<AllowedRoles allowedRoles={[ROLES.PRESIDENT]} />}
+                >
                   <Route path="/meetings/new" element={<MeetingCreateView />} />
                   <Route
                     path="/meetings/:meetingId/edit"
                     element={<MeetingEditView />}
                   />
+                  <Route path="/votes/new" element={<VoteCreateView />} />
+                  <Route
+                    path="/meetings/:meetingId/votes/:voteId/edit"
+                    element={<VoteEditView />}
+                  />
                 </Route>
                 {/* Detalle de junta: acta y asistencia */}
-                <Route path="/meetings/:meetingId" element={<MeetingDetailView />} />
+                <Route
+                  path="/meetings/:meetingId"
+                  element={<MeetingDetailView />}
+                />
                 {/* Votación de una junta: emisión del voto */}
                 <Route
                   path="/meetings/:meetingId/votes/:voteId"
@@ -151,9 +163,9 @@ export default function App() {
                 />
                 {/* Perfil: edición de datos personales y cuenta */}
                 <Route path="/profile" element={<ProfileView />} />
-                {/* Acceso denegado (AllowedRoles / CommunityGuard / OwnerGuard) */}
-                <Route path="/403" element={<ForbiddenView />} />
               </Route>
+              {/* Acceso denegado (AllowedRoles / CommunityGuard / OwnerGuard) */}
+              <Route path="/403" element={<ForbiddenView />} />
             </Route>
           </Route>
 

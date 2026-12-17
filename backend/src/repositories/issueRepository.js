@@ -117,9 +117,7 @@ export class IssueRepository {
   async findAllByCommunity(communityId, { limit, offset, sort, order, ...filters }) {
     const { clause, values } = buildWhere(communityId, filters);
 
-    // `sort`/`order` llegan ya validados de `ISSUE_SORT_FIELDS` y del
-    // validador `asc`/`desc` de `pagination.js`; se vuelve a mirar la
-    // lista blanca aquí por si se invoca el repositorio directamente.
+    // `sort`/`order` llegan ya validados de `ISSUE_SORT_FIELDS` y del validador `asc`/`desc` de `pagination.js`; se vuelve a mirar la lista blanca aquí por si se invoca el repositorio directamente.
     const sortColumn = SORTABLE_FIELDS[sort] ?? SORTABLE_FIELDS.created_at;
     const direction = order === "desc" ? "DESC" : "ASC";
 
@@ -259,7 +257,7 @@ export class IssueRepository {
   }
 
   /**
-   * Historial completo de una incidencia en orden cronológico (`GET /issues/:issueId/updates`), con el autor resuelto desde `users`.
+   * Historial de una incidencia en orden cronológico, con autor desde `users`.
    * @param {number} issueId - `issues.id_issue`.
    * @returns {Promise<object[]>} Filas de `issue_updates`.
    */

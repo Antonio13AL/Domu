@@ -1,12 +1,4 @@
-/* ============================================================
-   ListRow — fila de lista del kit UI
-   ------------------------------------------------------------
-   Chrome repetido de las listas (fondo recesivo, borde, radio,
-   hover y truncado). El consumidor aporta el contenido por props
-   y puede sobrescribir con su propia clase (se importa después
-   que este módulo, así que gana los empates: p. ej. la fila
-   destacada del calendario).
-   ============================================================ */
+   /* ListRow — fila de lista del kit UI */
 .row {
   display: flex;
   gap: var(--space-sm);
@@ -22,14 +14,12 @@
   background-color: var(--color-border);
 }
 
-/* Tramo inicial: icono/avatar/casilla (el consumidor lo estiliza) */
 .lead {
   display: flex;
   flex-shrink: 0;
   align-items: center;
 }
 
-/* Bloque de texto: título y meta, truncados si desbordan */
 .body {
   display: flex;
   flex: 1;
@@ -51,12 +41,11 @@
   overflow: hidden;
   font-family: var(--font-family-code);
   font-size: var(--font-size-label-sm);
-  color: var(--color-text-slate);
+  color: var(--color-text-dark-slate);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* Tramo final: hora, insignia o acción */
 .trailing {
   display: flex;
   flex-shrink: 0;
@@ -65,5 +54,5 @@
   font-family: var(--font-family-code);
   font-size: var(--font-size-label-sm);
   font-weight: var(--font-weight-medium);
-  color: var(--color-text-slate);
+  color: var(--color-text-dark-slate);
 }

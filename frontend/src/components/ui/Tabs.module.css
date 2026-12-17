@@ -1,9 +1,4 @@
-/* ============================================================
-   Tabs — pestañas con activación manual (kit UI)
-   ------------------------------------------------------------
-   Barra con divisor inferior; la pestaña activa se marca con
-   color de marca, peso semibold y subrayado de 2 px.
-   ============================================================ */
+   /* Tabs — pestañas con activación manual (kit UI) */
 
 .tablist {
   display: flex;
@@ -16,7 +11,6 @@
   appearance: none;
   flex: none;
   min-height: 40px;
-  /* El `-1px` superpone el subrayado al divisor del tablist. */
   margin-bottom: -1px;
   padding: var(--space-sm) var(--space-md);
   border: 0;
@@ -54,7 +48,6 @@
   padding-top: var(--space-md);
 }
 
-/* Objetivo táctil ≥ 44 px en móvil. */
 @media (max-width: 767px), (pointer: coarse) {
   .tab {
     min-height: 44px;
