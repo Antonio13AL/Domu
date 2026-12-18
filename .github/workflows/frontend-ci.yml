@@ -71,9 +71,9 @@ jobs:
       - name: Lint (ESLint)
         run: npm run lint
 
-      # El equivalente del `secrets:check` del backend: compilar el
-      # build de producción (Vite) antes de publicar. La guarda de
-      # secretos de la imagen vive en el propio `Dockerfile`.
+      # Compilar el build de producción (Vite) antes de publicar.
+      # La guarda de secretos de la imagen vive en el propio
+      # `Dockerfile`.
       - name: Build de producción (Vite)
         run: npm run build
 

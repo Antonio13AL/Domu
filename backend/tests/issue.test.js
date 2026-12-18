@@ -402,6 +402,8 @@ describe("GET /issues/:issueId — detalle", () => {
         "description",
         "id_issue",
         "id_community",
+        "location",
+        "assigned_technician",
         "priority",
         "id_user",
         "resolved_at",

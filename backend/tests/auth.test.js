@@ -188,6 +188,7 @@ describe("POST /api/v1/auth/register", () => {
       surname: "Vecina",
       email: emailA,
       password: PASSWORD,
+      invite_code: inviteCode,
     });
 
     // Comprueba que el código de estado HTTP recibido sea 409 Conflict
@@ -254,8 +255,8 @@ describe("POST /api/v1/auth/login", () => {
     // Asegura que el mensaje de error coincida con la constante genérica INVALID_CREDENTIALS
     // ("Las credenciales no son válidas."), evitando revelar si falló el usuario
     // o la contraseña
-    // Contra la enumeración de usuarios: no se distingue «no
-    // existe» de «contraseña mala».
+    // Contra la enumeración de usuarios: no se distingue "no
+    // existe" de "contraseña mala".
     expect(res.body.error.message).toBe(INVALID_CREDENTIALS);
   });
 });

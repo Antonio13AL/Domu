@@ -45,7 +45,7 @@ process.env.DB_NAME = testDatabase;
 // su propio límite (para probar el 429) no arrastra al siguiente.
 // Límite global de peticiones: la suite dispara decenas de
 // peticiones desde la misma IP (127.0.0.1) y con el
-// `RATE_LIMIT_MAX` de `.env` (100) se agotaría el presupuesto,
+// `RATE_LIMIT_MAX` de `.env` (500) se agotaría el presupuesto,
 // produciendo 429 espurios. Se sube SOLO en test: el middleware
 // sigue montado y activo, de modo que cualquier caso puede bajar su
 // propio límite (o usar `resetKey`) y comprobar el 429.

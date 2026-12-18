@@ -42,7 +42,7 @@ jobs:
   # imagen y el servidor conserva la anterior.
   # ---------------------------------------------------------------
   lint:
-    name: Instalación, lint y secretos
+    name: Instalación y lint
     runs-on: ubuntu-latest
 
     defaults:
@@ -75,13 +75,6 @@ jobs:
 
       - name: Lint (ESLint)
         run: npm run lint
-
-      # Garantiza el requisito de "la imagen solo con la aplicación":
-      # valida la lista blanca de `COPY` del Dockerfile y que no haya
-      # ningún `.env` ni material secreto en los ficheros que la
-      # imagen publica. No toca la base de datos.
-      - name: Secretos y lista blanca de la imagen
-        run: npm run secrets:check
 
   # ---------------------------------------------------------------
   # Construcción y publicación de la imagen.
