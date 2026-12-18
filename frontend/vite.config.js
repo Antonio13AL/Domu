@@ -50,14 +50,20 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: "jsdom",
       globals: true,
+      // Con vistas cargadas bajo demanda y suite en paralelo, el
+      // presupuesto por defecto se queda corto en el primer
+      // transform de un módulo.
+      testTimeout: 15000,
       fsModuleCachePath: join(tmpdir(), "domu-vite-cache", "vitest"),
       setupFiles: ["./test/setup.js"],
       include: [
         "src/**/*.{test,spec}.{js,jsx}",
         "test/**/*.{test,spec}.{js,jsx}",
       ],
+      // `e2e/**` es de Playwright y `test/e2e/**` del
+      // runner de E2E dentro de `test/`; ninguno corre con Vitest.
       // `**/._*` descarta los ficheros AppleDouble que macOS crea sobre la carpeta compartida.
-      exclude: ["node_modules/**", "e2e/**", "test-results/**", "**/._*"],
+      exclude: ["node_modules/**", "e2e/**", "test/e2e/**", "test-results/**", "**/._*"],
       coverage: {
         provider: "v8",
         include: ["src/**/*.{js,jsx}"],

@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom/vitest';
+import { configure } from '@testing-library/react';
 import { afterEach, afterAll, beforeAll, vi } from 'vitest';
 import { server } from './server.js';
 
@@ -9,6 +10,9 @@ import { server } from './server.js';
  * - `window.scrollTo` sustituido: jsdom no lo implementa y solo emitiría
  *   «Not implemented» en consola (los layouts lo usan para restaurar scroll).
  */
+
+
+configure({ asyncUtilTimeout: 5000 });
 
 beforeAll(() => {
   window.scrollTo = vi.fn();
